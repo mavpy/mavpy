@@ -3,7 +3,9 @@
 // each card is a 6-row subgrid (top, title, text, price, points, button), so the rows line up
 // across cards when a uk title wraps. Both prices are in the markup and cross-fade on the section's
 // data-pay (the design swaps the text with JS); without JS the pay-once price shows.
-// A plan's button presets the contact form's goal (input[name=goal], added in Contact).
+// A plan's button presets the contact form's goal and pay mode (input[name=goal|pay], in Contact).
+// New Year offer (uk only, src/data/promo.ts): the promo price with «з 1 січня — <price>» under it
+// and a banner above the cards; once <html data-promo-over> is set, the plan price shows alone.
 import Arrow from '../ui/Arrow.astro';
 import Button from '../ui/Button.astro';
 import Container from '../ui/Container.astro';
@@ -18,6 +20,10 @@ const fade =
   'col-start-1 row-start-1 transition-[opacity,visibility] duration-200 ease-mv';
 const onceCls = `${fade} group-data-[pay=3]/pay:invisible group-data-[pay=3]/pay:opacity-0`;
 const partsCls = `${fade} invisible opacity-0 group-data-[pay=3]/pay:visible group-data-[pay=3]/pay:opacity-100`;
+const promo = p.promo;
+// With the offer: promo prices until it ends, then the plan prices take their place.
+const now = promo ? 'promo-over:hidden' : '';
+const later = promo ? 'hidden promo-over:block' : '';
 ---
 
 <section
@@ -43,6 +49,15 @@ const partsCls = `${fade} invisible opacity-0 group-data-[pay=3]/pay:visible gro
         </button>
       ))}
     </div>
+    {promo && (
+      <p class="mb-[max(16px,calc(24*var(--u)))] flex items-start gap-[10px] rounded-[10px] border border-amber-300 bg-snow px-[16px] py-[12px] text-small leading-[1.45] text-ink before:mt-[0.55em] before:size-[7px] before:shrink-0 before:rounded-full before:bg-amber-500 before:content-[''] tab:px-[20px] tab:py-[14px] promo-over:hidden">
+        <span>
+          <b class="font-semibold">{promo.banner[0]}</b>{' '}
+          <span class="max-tab:hidden">{promo.banner[1]}</span>
+          <span class="tab:hidden">{promo.banner[2]}</span>
+        </span>
+      </p>
+    )}
     <ul class="grid gap-g desk:grid-cols-3 desk:grid-rows-[auto_auto_auto_auto_1fr_auto]">
       {p.plans.map((plan) => (
         <li
@@ -66,13 +81,27 @@ const partsCls = `${fade} invisible opacity-0 group-data-[pay=3]/pay:visible gro
           <p class="grid grid-cols-[auto_1fr] items-baseline gap-x-[0.4em] gap-y-[4px] text-[max(16px,calc(19*var(--u)))] leading-[1.45] text-text-2">
             <span class="text-text-3">{p.from}</span>
             <b class="grid justify-self-start font-head text-[max(40px,calc(64*var(--u)))] leading-none font-semibold tracking-[-0.02em] whitespace-nowrap text-black tabular-nums desk:font-medium uk:desk:font-normal">
-              <span class={onceCls}>{plan.once[0]}</span>
-              <span class={partsCls}>{plan.parts[0]}</span>
+              {promo && (
+                <>
+                  <span class={`${onceCls} ${now}`}>
+                    {promo.prices[plan.goal].once}
+                  </span>
+                  <span class={`${partsCls} ${now}`}>
+                    {promo.prices[plan.goal].parts}
+                  </span>
+                </>
+              )}
+              <span class={`${onceCls} ${later}`}>{plan.once}</span>
+              <span class={`${partsCls} ${later}`}>{plan.parts}</span>
             </b>
-            {plan.once[1] && (
-              <span class="col-start-2 grid text-small leading-[1.3] font-medium text-text-3">
-                <span class={onceCls}>{plan.once[1]}</span>
-                <span class={partsCls}>{plan.parts[1]}</span>
+            {promo && (
+              <span class="col-start-2 grid text-small leading-[1.3] font-medium whitespace-nowrap text-text-3 promo-over:hidden">
+                <span class={onceCls}>
+                  {promo.later} {plan.once}
+                </span>
+                <span class={partsCls}>
+                  {promo.later} {plan.parts}
+                </span>
               </span>
             )}
           </p>
@@ -118,5 +147,7 @@ const partsCls = `${fade} invisible opacity-0 group-data-[pay=3]/pay:visible gro
       const goal =
         document.querySelector<HTMLInputElement>('input[name="goal"]');
       if (goal) goal.value = a.dataset.goal!;
+      const pay = document.querySelector<HTMLInputElement>('input[name="pay"]');
+      if (pay) pay.value = section.dataset.pay!;
     });
 </script>

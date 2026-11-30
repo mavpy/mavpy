@@ -107,7 +107,9 @@ const bar =
   history.scrollRestoration = 'manual';
   const target =
     location.hash && document.getElementById(location.hash.slice(1));
-  if (location.hash) history.replaceState(null, '', location.pathname);
+  // The query (utm_*, ?date=) stays: analytics and the promo preview read it.
+  if (location.hash)
+    history.replaceState(null, '', location.pathname + location.search);
   if (target) target.scrollIntoView();
   else scrollTo(0, 0);
 

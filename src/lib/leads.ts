@@ -18,8 +18,10 @@ export type Lead = {
   phone: string;
   email: string;
   locale: string;
-  /** The pricing plan the visitor picked (Telegram only; Airtable has no column for it). */
+  /** The pricing plan the visitor picked, with the price they saw. */
   plan?: string;
+  /** utm_source of the visit, or 'direct'. */
+  source?: string;
   page?: string;
 };
 
@@ -58,26 +60,35 @@ export const isLeadId = (s: string) => /^rec[A-Za-z0-9]{14}$/.test(s);
 const airtableUrl = () =>
   `https://api.airtable.com/v0/${AIRTABLE_BASE_ID}/${encodeURIComponent(AIRTABLE_TABLE)}`;
 
-/** Creates the lead record and returns its id. */
+/**
+ * Creates the lead record and returns its id. Plan and Source are newer columns (Serhii, 2026-11-30):
+ * if the table doesn't have them yet, the record is saved again without them, so no lead is lost.
+ */
 async function toAirtable(lead: Lead): Promise<string> {
   if (!AIRTABLE_TOKEN || !AIRTABLE_BASE_ID) throw new Error('not configured');
-  const record = await send(
-    airtableUrl(),
-    { Authorization: `Bearer ${AIRTABLE_TOKEN}` },
-    {
-      // typecast lets Airtable create a missing select option instead of rejecting the record.
-      typecast: true,
-      fields: {
-        Name: lead.name,
-        Phone: lead.phone,
-        Email: lead.email,
-        Locale: lead.locale,
-        Page: lead.page,
-        Status: 'New',
-      },
-    },
-  );
-  return record.id;
+  const fields = {
+    Name: lead.name,
+    Phone: lead.phone,
+    Email: lead.email,
+    Locale: lead.locale,
+    Page: lead.page,
+    Status: 'New',
+  };
+  // typecast lets Airtable create a missing select option instead of rejecting the record.
+  const create = (f: Record<string, string | undefined>) =>
+    send(
+      airtableUrl(),
+      { Authorization: `Bearer ${AIRTABLE_TOKEN}` },
+      { typecast: true, fields: f },
+    );
+  try {
+    return (await create({ ...fields, Plan: lead.plan, Source: lead.source }))
+      .id;
+  } catch (err) {
+    if (!String(err).includes('UNKNOWN_FIELD_NAME')) throw err;
+    console.error('lead: Airtable has no Plan/Source column, saved without');
+    return (await create(fields)).id;
+  }
 }
 
 /** Updates a lead's fields and returns all its fields (the PATCH response carries the record). */
@@ -137,6 +148,7 @@ async function toTelegram(lead: Lead) {
     `Email: ${esc(lead.email)}`,
   ];
   if (lead.plan) lines.push(`Plan: ${esc(lead.plan)}`);
+  if (lead.source) lines.push(`Source: ${esc(lead.source)}`);
   if (lead.page) lines.push(`Page: ${esc(lead.page)}`);
   await toStudio(lines.join('\n'));
 }

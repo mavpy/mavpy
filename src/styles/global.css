@@ -36,6 +36,8 @@
 @custom-variant uk (&:lang(uk));
 /* Inside the header while the mobile menu (a popover) is open: the burger turns into a cross. */
 @custom-variant menu-open (header:has(#mobile-menu:popover-open) &);
+/* After the New Year offer ends: <html data-promo-over>, set by the inline script in Base.astro. */
+@custom-variant promo-over (&:where([data-promo-over] *));
 
 /* Design tokens (mavpy-design styles.css, :root + .mv).
    Sizes scale with --u: 1px at a 1920 frame, smaller below it; max() floors keep text readable. */
