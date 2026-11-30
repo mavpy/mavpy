@@ -5,6 +5,7 @@ import Footer from '../components/sections/Footer.astro';
 import Consent from '../components/Consent.astro';
 import { PUBLIC_GA_ID } from 'astro:env/client';
 import { defaultLang, getLang, langs, localizePath, t } from '../i18n/utils';
+import { PROMO_END } from '../data/promo';
 // Hero fonts are only discovered through the CSS, so preload the ones that swap visibly above the
 // fold. `?url` resolves to the same hashed file the Fontsource CSS points at.
 import hegartyLatin from '@fontsource/bbh-hegarty/files/bbh-hegarty-latin-400-normal.woff2?url';
@@ -42,6 +43,19 @@ const preloadFonts =
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline define:vars={{ promoEnd: PROMO_END }}>
+      // Before paint. 1) The New Year offer ends at promoEnd (src/data/promo.ts): from then on
+      // <html data-promo-over> shows the January prices (promo-over: in the CSS). ?date=2027-01-01
+      // previews any day. 2) utm_source is kept for this visit, so the form can send it as Source.
+      try {
+        var q = new URLSearchParams(location.search);
+        var d = q.get('date');
+        var now = d ? Date.parse(d + 'T00:00:00+02:00') : Date.now();
+        if (now >= promoEnd) document.documentElement.dataset.promoOver = '';
+        var src = q.get('utm_source');
+        if (src) sessionStorage.setItem('mavpy-source', src);
+      } catch (e) {}
+    </script>
     {isDefaultHome && <script is:inline define:vars={{ enHome }}>
       // Before paint: a saved choice (header switcher) wins, then the browser languages
       // (first uk/ru/en entry), else stay on Ukrainian. Bots stay put so / gets indexed as UA.

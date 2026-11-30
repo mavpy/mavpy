@@ -113,6 +113,8 @@ Technical and setup calls that are Nikita's alone.
 - Domain: mavpy.dev or mavpy.com.ua (when the design is final).
 - Whether Nikita's photo goes in the team block (waiting on Serhii's two variants).
 - When to move hosting to Cloudflare (can happen now, see Now).
+- Airtable gets `Plan` and `Source` columns (Serhii, 2026-11-30, v3.17; changes Nikita's 2026-11-27 «Telegram only»). Add both as text fields; until then records are saved without them.
+- New Year offer switches to January prices in the browser (inline script, `html[data-promo-over]`), no redeploy (Serhii, 2026-11-30). Without JS the promo prices stay. Remove the offer code in January.
 - Studio accounts (Airtable, Resend, GA, Cloudflare hosting) move to mavpy.studio@gmail.com (agreed with Serhii 2026-11-21). Telegram bot/group and the GitHub org stay as they are (Nikita, 2026-11-26).
 
 ## To settle with Serhii
@@ -124,6 +126,7 @@ Copy, translation, prices, contact details and brand content. Nikita and Serhii 
 - Default language, and whether to remember the visitor's choice.
 - Hero: add a stats line ("X projects · Y years · Upwork rating") and a second "See cases" button?
 - Which pricing tier is recommended.
+- New Year offer banner on phones uses a shorter text (`pricing.promo.banner[2]`) to fit 2 lines at 390px: approve the wording.
 - Button extra effects: shine or magnetic?
 - Testimonials autoplay: the previous card now peeks into the left gutter on desktop (Figma shows the row starting at the column).
 

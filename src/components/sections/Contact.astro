@@ -166,6 +166,8 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
             </Input>
           </div>
           <input type="hidden" name="goal" value="" />
+          <input type="hidden" name="pay" value="" />
+          <input type="hidden" name="source" value="" />
           <input type="hidden" name="locale" value={lang} />
           <!-- Honeypot: off-screen and out of the tab order; people never see it, bots fill it. -->
           <div class="absolute -left-[9999px]" aria-hidden="true">
@@ -190,6 +192,11 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
               {contact.reply}
             </span>
           </div>
+          {contact.promoNote && (
+            <p class="mt-[14px] text-small text-text-2 promo-over:hidden">
+              {contact.promoNote}
+            </p>
+          )}
           <!-- Form-level error (delivery failed); values stay in the form. -->
           <p
             role="status"
@@ -271,6 +278,11 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
   const success = document.getElementById('contact-success')!;
   const msg = JSON.parse(form.dataset.messages!);
   const loadedAt = Date.now();
+  // Where the visit came from (utm_source, kept by Base.astro), sent as the lead's Source.
+  try {
+    (form.elements.namedItem('source') as HTMLInputElement).value =
+      sessionStorage.getItem('mavpy-source') ?? '';
+  } catch {}
   const fields = [
     ...form.querySelectorAll<HTMLInputElement>('input[id^=field-]'),
   ];

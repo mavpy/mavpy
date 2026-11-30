@@ -3,6 +3,17 @@
 declare const __BUILD_YEAR__: number;
 export const copyright = `© 2022–${__BUILD_YEAR__} MAVPY Design & Dev`;
 
+/** The New Year offer (Ukrainian page). Prices by plan goal: the promo price once and in 3 parts. */
+export type Promo = {
+  /** The banner above the cards: bold lead-in, the text, and a shorter text for phones (2 lines at 390px). */
+  banner: [string, string, string];
+  /** Before the January price under the promo price: «з 1 січня —». */
+  later: string;
+  /** Added to the lead's plan line in Telegram and Airtable. */
+  label: string;
+  prices: Record<string, { once: string; parts: string }>;
+};
+
 export const en = {
   meta: {
     title: 'MAVPY: conversion-focused websites for growing businesses',
@@ -297,50 +308,52 @@ export const en = {
     badge: 'Popular',
     cta: 'Discuss your project',
     note: 'Need a Telegram bot, CRM or another feature? It can be added to any package.',
-    // price: [main, line under it ('' for none)], once and in 3 parts. goal: the contact form's preset.
+    // New Year offer, Ukrainian page only (see src/data/promo.ts); undefined here.
+    promo: undefined as Promo | undefined,
+    // Price once and in 3 parts. goal: the contact form's preset.
     plans: [
       {
         kind: 'Landing page',
         title: 'A site that brings enquiries',
-        text: 'One page that explains your offer and turns visitors into enquiries.',
+        text: 'One page that turns visitors into enquiries.',
         points: [
           'One-page site',
           'Copy that sells',
           'Form with instant alerts',
           '1 month of support after launch',
         ],
-        once: ['$399', ''],
-        parts: ['3 × $133', ''],
+        once: '$499',
+        parts: '3 × $167',
         goal: 'clients',
         popular: false,
       },
       {
         kind: 'Landing page + automation',
         title: 'A site that books clients for you',
-        text: 'Takes bookings online and sends every lead straight to your team.',
+        text: 'Clients book online, leads go straight to your team.',
         points: [
           'Everything in Landing page',
           'Online booking & calendar',
           'Leads to Telegram or CRM',
           '1 month of support after launch',
         ],
-        once: ['$699', ''],
-        parts: ['3 × $233', ''],
+        once: '$799',
+        parts: '3 × $267',
         goal: 'service',
         popular: true,
       },
       {
         kind: 'Multi-page website',
         title: 'A site for a growing business',
-        text: 'A page for every service, with booking and lead handling built in.',
+        text: 'A page for every service, booking built in.',
         points: [
           'Up to 5 pages',
           'Booking & lead handling',
           'Analytics & lead tracking',
           'Priority support for 1 month',
         ],
-        once: ['$1,200', ''],
-        parts: ['3 × $400', ''],
+        once: '$1,299',
+        parts: '3 × $433',
         goal: 'redesign',
         popular: false,
       },
@@ -368,6 +381,8 @@ export const en = {
     emailPlaceholder: 'you@company.com',
     cta: 'Book a free review',
     reply: 'We reply within 24 hours · no spam',
+    // Under the submit button while the New Year offer runs ('' for none).
+    promoNote: '',
     errors: {
       required: 'Please fill this in',
       email: 'Enter a valid e-mail',
