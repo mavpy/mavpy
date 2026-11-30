@@ -315,7 +315,7 @@ export const en = {
       {
         kind: 'Landing page',
         title: 'A site that brings enquiries',
-        text: 'One page that explains your offer and turns visitors into enquiries.',
+        text: 'One page that turns visitors into enquiries.',
         points: [
           'One-page site',
           'Copy that sells',
@@ -330,7 +330,7 @@ export const en = {
       {
         kind: 'Landing page + automation',
         title: 'A site that books clients for you',
-        text: 'Takes bookings online and sends every lead straight to your team.',
+        text: 'Clients book online, leads go straight to your team.',
         points: [
           'Everything in Landing page',
           'Online booking & calendar',
@@ -345,7 +345,7 @@ export const en = {
       {
         kind: 'Multi-page website',
         title: 'A site for a growing business',
-        text: 'A page for every service, with booking and lead handling built in.',
+        text: 'A page for every service, booking built in.',
         points: [
           'Up to 5 pages',
           'Booking & lead handling',

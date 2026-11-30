@@ -13,12 +13,12 @@ const { pricing } = t(lang);
 
 <!-- A floating pill, narrower than the screen and fully rounded like iOS/Android controls
      (Serhii, 2026-11-28). Behind it a frosted strip from the screen's bottom edge to a little above
-     the pill, full width, like an iOS tab bar (Serhii, 2026-11-30). Taps outside the pill go
+     the pill, full width, like an iOS tab bar: mostly blur, hardly any white (Serhii, 2026-11-30). Taps outside the pill go
      through to the page. -->
 <div
   data-sticky-cta
   inert
-  class="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex translate-y-[calc(100%+24px)] justify-center border-t border-black/5 bg-snow/70 px-[20px] pt-[14px] pb-[max(28px,calc(env(safe-area-inset-bottom)+14px))] backdrop-blur-xl backdrop-saturate-150 transition-transform duration-300 ease-mv tab:hidden data-[on]:translate-y-0 motion-reduce:transition-none"
+  class="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex translate-y-[calc(100%+24px)] justify-center border-t border-black/5 bg-snow/15 px-[20px] pt-[14px] pb-[max(28px,calc(env(safe-area-inset-bottom)+14px))] backdrop-blur-xl backdrop-saturate-[1.8] transition-transform duration-300 ease-mv tab:hidden data-[on]:translate-y-0 motion-reduce:transition-none"
 >
   <Button
     href={localizePath(lang, '#contact')}
