@@ -39,7 +39,7 @@ jobs:
             --data-urlencode "token=$TRELLO_TOKEN" \
             --data-urlencode "idList=$LIST_ID" \
             --data-urlencode "pos=top" \
-            --data-urlencode "name=PR #$NUMBER merged: $TITLE" \
+            --data-urlencode "name=🍻 PR #$NUMBER merged: $TITLE" \
             --data-urlencode "desc=$desc" \
             --data-urlencode "urlSource=$URL" \
             -o /dev/null
