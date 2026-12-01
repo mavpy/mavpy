@@ -39,7 +39,7 @@ jobs:
           # The "PR merged" label: found by name, created if the board has none.
           label=$(curl -fsS "https://api.trello.com/1/boards/$BOARD_ID/labels?fields=name&limit=1000&$auth" | jq -r '.[] | select(.name == "PR merged") | .id' | head -1)
           if [ -z "$label" ]; then
-            label=$(curl -fsS -X POST "https://api.trello.com/1/labels?$auth" --data-urlencode "idBoard=$BOARD_ID" --data-urlencode "name=PR merged" --data-urlencode "color=green" | jq -r .id)
+            label=$(curl -fsS -X POST "https://api.trello.com/1/labels?$auth" --data-urlencode "idBoard=$BOARD_ID" --data-urlencode "name=PR merged" --data-urlencode "color=purple_light" | jq -r .id)
           fi
           curl -fsS -X POST https://api.trello.com/1/cards \
             --data-urlencode "key=$TRELLO_KEY" \
