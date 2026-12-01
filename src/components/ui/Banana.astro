@@ -2,18 +2,22 @@
 // The banana game in the hero (Serhii, 2026-12-01; v3.18.1 flight, v3.18.2 game).
 // Flight: thrown up from below the section, it turns slowly a couple of times, glances off the
 // side walls and drops onto the empty space under «clients».
-// Play: the mouse makes it wobble; a click (or tap) throws it. Where you hit it aims the throw:
-// the right side sends it left, the left side right, the further from the middle the further.
-// Goal: the ledge right of «НОВІ». After 3 misses the ledge glows and the 4th throw lands on it.
-// On the ledge: «−5%» pops, confetti, and a note with the bonus (−5% on top of the New Year price,
-// on any package after 1.01). The bonus goes into the form (Contact.astro) and the lead.
+// Play: the mouse keeps it up — every touch of the cursor bounces it a little (juggling, even in
+// the air); a click (or a tap on phones) throws it, aimed by where you hit it: the right side sends
+// it left, the left side right, the further from the middle the further.
+// Goal: the ledge right of «НОВІ», sliding slowly towards «Не просто новий сайт» and back. After 3
+// missed throws it glows and the 4th throw lands on it. On the ledge: «−5%» pops, confetti, and a
+// note with the bonus (−5% on top of the New Year price, on any package after 1.01). The bonus goes
+// into the form (Contact.astro) and the lead. Resting on the ledge, the banana rides along.
 // Physics: it only rests where its box touches no letter, the button or an edge; the hero's text
-// ([data-solid]) is measured glyph by glyph (canvas metrics; line boxes are much taller). If it
-// lands with its middle over nothing, it tips over that side and falls to what is below.
+// ([data-solid]) is measured glyph by glyph (canvas metrics; line boxes are much taller). Falling at
+// some x, the first surface from above catches it. If it lands with its middle over nothing, it tips
+// over that side and falls further. It lands at an angle and rocks upright (a damped swing), never
+// snapping round.
 // Size: 72px on phones (it has to fit between the tagline and the ledge), ~140px at 1920.
-// Only `translate`/`rotate` change; one rAF loop that stops at rest. Off screen it skips to the
-// spot; with reduced motion it just lies there. Decorative for screen readers (the bonus note is
-// a status message).
+// Only `translate`/`rotate`/`left` change, in one rAF loop that runs while the hero is on screen.
+// With reduced motion it just lies there and the ledge stands still. Decorative for screen readers
+// (the bonus note is a status message).
 import banana from '../../assets/v3/banana.svg?url';
 import Arrow from './Arrow.astro';
 import { getLang, localizePath, t } from '../../i18n/utils';
@@ -24,7 +28,7 @@ const b = hero.banana;
 ---
 
 <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-10">
-  <!-- The target ledge: placed by the script right of «НОВІ», on its baseline. -->
+  <!-- The target ledge: placed and moved by the script, right of «НОВІ», on its baseline. -->
   <i
     data-ledge
     hidden
@@ -38,7 +42,7 @@ const b = hero.banana;
     height="606"
     draggable="false"
     decoding="async"
-    class="pointer-events-auto absolute top-0 left-0 h-auto w-[72px] cursor-pointer touch-manipulation opacity-0 transition-opacity duration-300 select-none data-on:opacity-100 tab:w-[max(96px,calc(140*var(--u)))] [@media(hover:hover)]:data-rest:hover:motion-safe:animate-wiggle"
+    class="pointer-events-auto absolute top-0 left-0 h-auto w-[72px] cursor-pointer touch-manipulation opacity-0 transition-opacity duration-300 select-none data-on:opacity-100 tab:w-[max(96px,calc(140*var(--u)))]"
   />
   <span
     data-pop
@@ -112,10 +116,11 @@ const b = hero.banana;
   const clients = document.querySelector<HTMLElement>('[data-clients]');
   const novi = document.querySelector<HTMLElement>('[data-novi]');
   const bars = document.querySelector<HTMLElement>('[data-bars]');
+  const statement = document.querySelector<HTMLElement>('[data-type]');
   if (img && clients && novi && bars) {
     const layer = img.parentElement!;
     const hero = layer.parentElement!;
-    const ledge = layer.querySelector<HTMLElement>('[data-ledge]')!;
+    const ledgeEl = layer.querySelector<HTMLElement>('[data-ledge]')!;
     const pop = layer.querySelector<HTMLElement>('[data-pop]')!;
     const toast = document.querySelector<HTMLElement>('[data-banana-toast]')!;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -149,13 +154,17 @@ const b = hero.banana;
       g: 0,
       r0: 0,
       r1: 0,
+      ledge0: 0, // the ledge's left edge at the throw (it moves while the banana flies)
       to: { x: 0, y: 0 } as Spot,
     };
-    let raf = 0;
+    let settle = { t0: 0, r: 0, T: 0 };
     let onScreen = true;
-    let thrown = false; // a click throw is in the air (a hit or a miss when it lands)
+    // A throw in the air: 'aim' (click) counts a hit or a miss, 'juggle' (hover) only a hit.
+    let thrown: '' | 'aim' | 'juggle' = '';
     let misses = 0;
+    let lastTouch = 0;
     let won = Boolean(store.get('mavpy-bonus'));
+    let riding = false; // resting on the ledge, so it moves with it
 
     // Exact (fractional) size: a rounded height let it touch a letter by a fraction of a pixel.
     const size = () => {
@@ -203,22 +212,55 @@ const b = hero.banana;
       }
     };
 
-    // The ledge: right of «НОВІ», on its baseline, ~1.5 bananas long, inside the section.
-    const placeLedge = (): Box => {
+    // The ledge's track: from just right of «НОВІ» to just short of «Не просто новий сайт» (or
+    // the section edge on phones, where that line sits lower). ~1.5 bananas long, on the
+    // baseline of «НОВІ». A full trip there and back takes about 2 × distance / 50 px/s.
+    const ledge = { from: 0, to: 0, l: 0, width: 0, top: 0, period: 1 };
+    const track = () => {
       const L = layer.getBoundingClientRect();
-      const { w, W } = size();
+      const { w, h, W } = size();
       const n = rel(novi.getBoundingClientRect(), L);
-      const base = bars.getBoundingClientRect().bottom - L.top;
-      const x1 = Math.min(W - 6, n.r + w * 1.75);
-      const x0 = Math.min(n.r + w * 0.25, x1 - w * 1.1);
-      Object.assign(ledge.style, {
-        left: `${x0}px`,
-        top: `${base}px`,
-        width: `${x1 - x0}px`,
+      ledge.top = bars.getBoundingClientRect().bottom - L.top;
+      ledge.from = n.r + w * 0.25;
+      ledge.width = Math.max(w * 1.05, Math.min(w * 1.5, W - 6 - ledge.from));
+      ledge.from = Math.min(ledge.from, W - 6 - ledge.width);
+      // Stop where a banana on it would reach the statement's letters.
+      let limit = W - 6;
+      if (statement) {
+        const s: Box[] = [];
+        glyphs(statement, s, L);
+        const band = s.filter(
+          (g) => g.b > ledge.top - h - 8 && g.t < ledge.top,
+        );
+        if (band.length)
+          limit = Math.min(...band.map((g) => g.l)) - w * 0.25 - 8;
+      }
+      ledge.to = Math.max(ledge.from, limit - ledge.width);
+      ledge.period = Math.max(4000, ((ledge.to - ledge.from) * 2 * 1000) / 50);
+      Object.assign(ledgeEl.style, {
+        top: `${ledge.top}px`,
+        width: `${ledge.width}px`,
       });
-      ledge.hidden = false;
-      return { l: x0, r: x1, t: base, b: base + 3, ledge: true };
+      ledgeEl.hidden = false;
     };
+    const t0 = performance.now();
+    const moveLedge = (now: number) => {
+      const p = reduce
+        ? 0
+        : 0.5 - 0.5 * Math.cos((2 * Math.PI * (now - t0)) / ledge.period);
+      const l = ledge.from + (ledge.to - ledge.from) * p;
+      const dl = l - ledge.l;
+      ledge.l = l;
+      ledgeEl.style.left = `${l}px`;
+      return dl;
+    };
+    const ledgeBox = (): Box => ({
+      l: ledge.l,
+      r: ledge.l + ledge.width,
+      t: ledge.top,
+      b: ledge.top + 3,
+      ledge: true,
+    });
 
     const solids = () => {
       const L = layer.getBoundingClientRect();
@@ -233,13 +275,14 @@ const b = hero.banana;
     };
 
     // Every place the banana can lie: on the floor under «clients», on top of letters or on the
-    // ledge, its box clear of everything. Plus «edge» spots: held at just one end, where it will
-    // tip over.
+    // ledge (where it is now), its box clear of everything. Plus «edge» spots: held at just one
+    // end, where it will tip over.
     const spots = () => {
       const { w, h, W, H } = size();
       const L = layer.getBoundingClientRect();
       const S = solids();
-      S.push(placeLedge());
+      const lg = ledgeBox();
+      S.push(lg);
       const word: Box[] = [];
       glyphs(clients, word, L);
       const floorY = Math.max(...word.map((g) => g.b)) + w * 0.08;
@@ -260,13 +303,11 @@ const b = hero.banana;
             sy + h <= s.t || // no gap below: it may sit on this one
             sy - pad >= s.b,
         );
-      const out: Spot[] = [];
-      // Every few px across the section, and every 2px along the ledge (on phones the room there
-      // is barely wider than the banana).
+      // Every few px across the section, and every 2px along the ledge.
       const xs: number[] = [];
       for (let sx = 4; sx <= W - w - 4; sx += Math.max(8, w / 6)) xs.push(sx);
-      const lg = S[S.length - 1];
       for (let sx = lg.l - w * 0.2; sx <= lg.r - w * 0.8; sx += 2) xs.push(sx);
+      const out: Spot[] = [];
       for (const sx of xs) {
         const under = supports.filter((s) => s.l < sx + w && s.r > sx);
         for (const t of new Set(under.map((s) => s.t))) {
@@ -301,13 +342,19 @@ const b = hero.banana;
     // The ledge spot closest to its middle.
     const onLedge = (all = spots()) => {
       const { w } = size();
-      const mid =
-        parseFloat(ledge.style.left) + parseFloat(ledge.style.width) / 2;
+      const mid = ledge.l + ledge.width / 2;
       return all
         .filter((s) => s.ledge)
         .sort(
           (a, b) => Math.abs(a.x + w / 2 - mid) - Math.abs(b.x + w / 2 - mid),
         )[0];
+    };
+    // Falling near x = want, the first surface from above catches it.
+    const catchNear = (all: Spot[], want: number, reach: number) => {
+      const near = all.filter((s) => Math.abs(s.x - want) < reach);
+      return near.length
+        ? near.sort((a, c) => a.y - c.y)[0]
+        : all.sort((a, c) => Math.abs(a.x - want) - Math.abs(c.x - want))[0];
     };
 
     const draw = () => {
@@ -320,9 +367,9 @@ const b = hero.banana;
       y = s.y;
       r = 0;
       state = 'rest';
+      riding = Boolean(s.ledge);
       draw();
       img.toggleAttribute('data-on', true);
-      img.toggleAttribute('data-rest', true);
     };
 
     // Folds a straight run into the space between the side walls: each fold is a bounce.
@@ -331,55 +378,57 @@ const b = hero.banana;
       return m <= L ? m : 2 * L - m;
     };
 
-    // A throw from (x0, y0) that peaks at apexY after tUp ms and lands on `to`, glancing off the
-    // side walls `bounces` times if that keeps it slow enough (else fewer).
+    // A throw from (x, y) that peaks at apexY after tUp ms and lands on `to`, glancing off the
+    // side walls `bounces` times if that keeps it slow enough (else fewer). It turns `spin`
+    // degrees on the way and lands a little tilted (`tilt`), then rocks upright.
     const throwTo = (
       to: Spot,
-      x0: number,
-      y0: number,
       apexY: number,
       tUp: number,
       bounces: number,
       turns: number,
+      tilt = (Math.random() - 0.5) * 50,
     ) => {
       const { w, W } = size();
       const L = Math.max(1, W - w);
-      const g = (2 * Math.max(1, y0 - apexY)) / (tUp * tUp);
+      const g = (2 * Math.max(1, y - apexY)) / (tUp * tUp);
       const T = tUp + Math.sqrt((2 * Math.max(1, to.y - apexY)) / g);
       const vmax = 0.15 + W * 0.0004; // px/ms
       let vx = 0;
       let best = Infinity;
       for (let j = -3; j <= 3; j++)
         for (const u of [to.x + 2 * L * j, -to.x + 2 * L * j]) {
-          const k = Math.abs(Math.floor(u / L) - Math.floor(x0 / L));
-          const v = (u - x0) / T;
+          const k = Math.abs(Math.floor(u / L) - Math.floor(x / L));
+          const v = (u - x) / T;
           const score =
             Math.abs(k - bounces) * 10 +
             (Math.abs(v) > vmax ? 100 : 0) +
             Math.abs(v);
           if (score < best) [best, vx] = [score, v];
         }
+      // Whole turns in the direction of travel, so it comes down close to upright.
+      const dir = vx >= 0 ? 1 : -1;
+      const r1 = Math.round((r + dir * 360 * turns) / 360) * 360 + tilt;
       flight = {
         t0: performance.now(),
         T,
-        x0,
+        x0: x,
         vx,
-        y0,
+        y0: y,
         vy: -g * tUp,
         g,
         r0: r,
-        r1: (vx >= 0 ? 1 : -1) * 360 * turns,
+        r1,
+        ledge0: ledge.l,
         to,
       };
       state = 'fly';
+      riding = false;
       img.toggleAttribute('data-on', true);
-      img.removeAttribute('data-rest');
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(loop);
     };
 
     // Landed on an edge: lean over the empty side, slide off, and fall to what is below.
-    let tip = { x: 0, y: 0, dir: 1 as -1 | 1 };
+    let tip = { t0: 0, x: 0, y: 0, r: 0, dir: 1 as -1 | 1 };
     const fallFrom = () => {
       const { w } = size();
       const below = steady(spots()).filter(
@@ -389,70 +438,95 @@ const b = hero.banana;
         below.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0] ??
         home();
       if (!to) return restAt(home());
-      throwTo(to, x, y, y - 6, 140, 0, 0.25 * tip.dir);
+      // It keeps turning a little the way it tipped and lands on its side, then rocks back.
+      throwTo(
+        to,
+        y - 6,
+        140,
+        0,
+        0,
+        r + tip.dir * 30 - Math.round(r / 360) * 360,
+      );
     };
 
-    const loop = (now: number) => {
-      const f = flight;
-      const t = now - f.t0;
-      if (!onScreen) {
-        thrown = false;
-        return restAt(f.to.edge ? home() : f.to);
+    // The swing back upright after landing: a damped rock from the landing angle to 0.
+    const startSettle = (now: number) => {
+      const a = (((r % 360) + 540) % 360) - 180;
+      settle = { t0: now, r: a, T: 700 + Math.abs(a) * 6 };
+      state = 'settle';
+    };
+
+    const frame = (now: number) => {
+      requestAnimationFrame(frame);
+      if (!onScreen) return;
+      const dl = moveLedge(now);
+      if (state === 'rest') {
+        if (riding && dl) {
+          x += dl;
+          draw();
+        }
+        return;
       }
+      if (state === 'idle') return;
       const { w, h, W } = size();
+      const f = flight;
       if (state === 'fly') {
+        const t = now - f.t0;
         if (t >= f.T) {
-          state = 'settle';
-          f.t0 = now;
-          x = f.to.x;
+          x = f.to.x + (f.to.ledge ? ledge.l - f.ledge0 : 0);
           y = f.to.y;
-          r = 0;
+          r = f.r1;
+          if (f.to.edge) {
+            state = 'tip';
+            tip = { t0: now, x, y, r: 0, dir: f.to.edge };
+            r = 0;
+          } else startSettle(now);
         } else {
           x = fold(f.x0 + f.vx * t, Math.max(1, W - w));
+          // Aimed at the ledge: follow it as it moves.
+          if (f.to.ledge) x += (ledge.l - f.ledge0) * (t / f.T);
           y = f.y0 + f.vy * t + 0.5 * f.g * t * t;
           r = f.r0 + (f.r1 - f.r0) * (t / f.T);
         }
       } else if (state === 'settle') {
-        if (f.to.edge) {
-          // On an edge it doesn't settle: it starts to lean right away.
-          state = 'tip';
-          f.t0 = now;
-          tip = { x, y, dir: f.to.edge };
-        } else {
-          // One small hop on landing and a little wobble, then still.
-          const s = t / 380;
-          y = f.to.y - (s < 1 ? Math.sin(Math.PI * s) * h * 0.12 : 0);
-          r =
-            t < 600 ? 6 * Math.sin((t / 600) * Math.PI * 3) * (1 - t / 600) : 0;
-          if (t >= 600) {
-            restAt(f.to);
-            return landed(f.to);
-          }
+        const t = now - settle.t0;
+        if (f.to.ledge) x = f.to.x + ledge.l - f.ledge0;
+        // A small hop on landing, then a swing that dies down.
+        const s = t / 360;
+        y = f.to.y - (s < 1 ? Math.sin(Math.PI * s) * h * 0.1 : 0);
+        r =
+          settle.r *
+          Math.exp(-t / (settle.T / 3.2)) *
+          Math.cos((t / settle.T) * Math.PI * 3.5);
+        if (t >= settle.T) {
+          const to = { ...f.to, x };
+          restAt(to);
+          return landed(to);
         }
       } else if (state === 'tip') {
-        const s = Math.min(t / 420, 1);
+        const s = Math.min((now - tip.t0) / 420, 1);
         const e = s * s; // speeds up as it goes over
         r = tip.dir * 70 * e;
         x = tip.x + tip.dir * w * 0.45 * e;
         y = tip.y + h * 0.2 * e;
-        if (s === 1) return fallFrom();
+        if (s === 1) fallFrom();
       }
       draw();
-      raf = requestAnimationFrame(loop);
     };
 
-    // A click throw has landed: the ledge wins the bonus (once), anything else is a miss.
+    // A throw has landed: the ledge wins the bonus (once); a missed aimed throw counts.
     const landed = (s: Spot) => {
-      if (!thrown) return;
-      thrown = false;
+      const kind = thrown;
+      thrown = '';
+      if (!kind) return;
       if (s.ledge) {
         if (!won) reward();
         return;
       }
-      if (won) return;
+      if (won || kind !== 'aim') return;
       misses++;
       window.posthog?.capture('banana_miss', { misses });
-      if (misses >= 3) ledge.toggleAttribute('data-hint', true);
+      if (misses >= 3) ledgeEl.toggleAttribute('data-hint', true);
     };
 
     // The win: the ledge lights up, «−5%» rises, confetti, and the bonus note.
@@ -461,8 +535,8 @@ const b = hero.banana;
       store.set('mavpy-bonus');
       dispatchEvent(new Event('mavpy:bonus'));
       window.posthog?.capture('banana_reward', { misses });
-      ledge.removeAttribute('data-hint');
-      ledge.toggleAttribute('data-hit', true);
+      ledgeEl.removeAttribute('data-hint');
+      ledgeEl.toggleAttribute('data-hit', true);
       const { w } = size();
       pop.style.translate = `${x + w * 0.3}px ${y - 10}px`;
       pop.animate(
@@ -478,7 +552,7 @@ const b = hero.banana;
         { duration: 1400, easing: 'ease-out' },
       );
       const cx = x + w / 2;
-      const cy = parseFloat(ledge.style.top);
+      const cy = ledge.top;
       for (let i = 0; i < 16; i++) {
         const dot = document.createElement('i');
         dot.className = `absolute top-0 left-0 size-[7px] rounded-full ${i % 3 ? 'bg-amber-500' : 'bg-black'}`;
@@ -509,8 +583,10 @@ const b = hero.banana;
 
     // First throw: from below the section, near the left, up high, down onto home.
     const launch = () => {
+      track();
+      moveLedge(performance.now());
+      if (won) ledgeEl.toggleAttribute('data-hit', true);
       const to = home();
-      if (won) ledge.toggleAttribute('data-hit', true);
       if (!to) return;
       if (reduce || !onScreen) return restAt(to);
       const { H, W } = size();
@@ -518,13 +594,14 @@ const b = hero.banana;
       y = H + 4;
       r = -30;
       draw();
-      throwTo(to, x, y, H * 0.08, 1500, 2, 2);
+      throwTo(to, H * 0.08, 1500, 2, 2, 0);
     };
 
-    // Click / tap: where it was hit aims the throw (right side → flies left; the further from
-    // the middle, the further). After 3 misses the 4th throw goes onto the ledge.
-    const hop = (e: PointerEvent) => {
-      if (reduce || state !== 'rest' || e.button > 0) return;
+    // Click / tap: an aimed throw (right side → flies left; the further from the middle, the
+    // further). After 3 misses the 4th throw goes onto the ledge.
+    const aimThrow = (e: PointerEvent) => {
+      if (reduce || state === 'idle' || state === 'tip' || e.button > 0) return;
+      lastTouch = performance.now();
       const { w, W, H } = size();
       const b = img.getBoundingClientRect();
       const aim = Math.max(
@@ -539,28 +616,54 @@ const b = hero.banana;
         // Reach: about half the hero on wide screens, most of it on phones.
         const reach = W * (W < 600 ? 0.8 : 0.55);
         const want = x + dir * (0.15 + 0.85 * Math.abs(aim)) * reach;
-        const away = all.filter(
-          (s) => Math.abs(s.x - x) > w * 0.3 || Math.abs(s.y - y) > 10,
+        to = catchNear(
+          all.filter(
+            (s) => Math.abs(s.x - x) > w * 0.3 || Math.abs(s.y - y) > 10,
+          ),
+          want,
+          w * 0.2,
         );
-        // Falling at that x, the first surface from above catches it: of the spots near the aim,
-        // the highest one (so the ledge or a letter beats the floor below it).
-        const near = away.filter((s) => Math.abs(s.x - want) < w * 0.2);
-        to = near.length
-          ? near.sort((a, c) => a.y - c.y)[0]
-          : away.sort((a, c) => Math.abs(a.x - want) - Math.abs(c.x - want))[0];
       }
       if (!to) return;
-      thrown = true;
+      thrown = 'aim';
       const apexY = Math.max(
         H * 0.04,
         Math.min(y, to.y) - Math.max(H * 0.22, 100),
       );
-      throwTo(to, x, y, apexY, 650, 0, Math.abs(to.x - x) > W * 0.3 ? 1 : 0.5);
+      throwTo(to, apexY, 650, 0, Math.abs(to.x - x) > W * 0.3 ? 1 : 0);
       window.posthog?.capture('banana_click', {
         aim: Math.round(aim * 100) / 100,
       });
     };
-    img.addEventListener('pointerdown', hop);
+
+    // Mouse over it: a soft bounce up, a little away from the cursor — even in the air, so it
+    // can be kept up. It comes down on the first surface below.
+    const juggle = (e: PointerEvent) => {
+      if (reduce || state === 'idle' || state === 'tip') return;
+      if (performance.now() - lastTouch < 280) return;
+      lastTouch = performance.now();
+      const { w, H } = size();
+      const b = img.getBoundingClientRect();
+      const away = b.left + b.width / 2 - e.clientX;
+      const drift = (away >= 0 ? 1 : -1) * w * (0.25 + Math.random() * 0.45);
+      const to = catchNear(
+        steady(spots()).concat(spots().filter((s) => s.edge)),
+        x + drift,
+        w * 0.3,
+      );
+      if (!to) return;
+      if (thrown !== 'aim') thrown = 'juggle';
+      const apexY = Math.max(
+        H * 0.03,
+        Math.min(y, to.y) - Math.max(H * 0.14, 60),
+      );
+      throwTo(to, apexY, 420, 0, 0);
+      window.posthog?.capture('banana_juggle');
+    };
+    img.addEventListener('pointerdown', aimThrow);
+    img.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') juggle(e);
+    });
 
     toast
       .querySelector('[data-toast-close]')!
@@ -571,17 +674,31 @@ const b = hero.banana;
 
     new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
+      // Off screen mid-flight: skip straight to where it was going.
+      if (!onScreen && state !== 'rest' && state !== 'idle') {
+        thrown = '';
+        restAt(flight.to.edge ? home() : flight.to);
+      }
     }).observe(layer);
     addEventListener(
       'resize',
       () => {
-        if (state !== 'rest') return;
-        const all = spots();
-        restAt(home(all));
+        if (state === 'idle') return;
+        track();
+        moveLedge(performance.now());
+        if (state === 'rest') restAt(home());
       },
       { passive: true },
     );
     // After the hero's intro and the typed line, so the text is where it stays.
-    document.fonts.ready.then(() => setTimeout(launch, reduce ? 0 : 2200));
+    document.fonts.ready.then(() =>
+      setTimeout(
+        () => {
+          launch();
+          requestAnimationFrame(frame);
+        },
+        reduce ? 0 : 2200,
+      ),
+    );
   }
 </script>
