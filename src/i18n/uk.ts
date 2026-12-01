@@ -19,7 +19,7 @@ export const uk: Dict = {
   },
   consent: {
     label: 'Згода на cookie',
-    text: 'Ми використовуємо cookie для анонімної аналітики (Google Analytics), щоб покращувати сайт.',
+    text: 'Ми використовуємо cookie для анонімної аналітики (PostHog), щоб покращувати сайт.',
     accept: 'Прийняти',
     decline: 'Відхилити',
   },

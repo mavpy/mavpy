@@ -3,7 +3,7 @@ import '../styles/global.css';
 import Header from '../components/sections/Header.astro';
 import Footer from '../components/sections/Footer.astro';
 import Consent from '../components/Consent.astro';
-import { PUBLIC_GA_ID } from 'astro:env/client';
+import { PUBLIC_POSTHOG_KEY } from 'astro:env/client';
 import { defaultLang, getLang, langs, localizePath, t } from '../i18n/utils';
 import { PROMO_END } from '../data/promo';
 import { site as studio } from '../data/site';
@@ -155,7 +155,9 @@ const preloadFonts =
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={meta.ogImageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
-    {!noindex && <script is:inline type="application/ld+json" set:html={jsonLd} />}
+    {!noindex && (
+      <script is:inline type="application/ld+json" set:html={jsonLd} />
+    )}
 
     <!-- .ico for browsers/crawlers that ask for /favicon.ico; SVG wins where supported. -->
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
@@ -180,6 +182,6 @@ const preloadFonts =
       <slot />
     </main>
     <Footer />
-    {PUBLIC_GA_ID && <Consent gaId={PUBLIC_GA_ID} />}
+    {PUBLIC_POSTHOG_KEY && <Consent posthogKey={PUBLIC_POSTHOG_KEY} />}
   </body>
 </html>

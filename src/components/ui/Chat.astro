@@ -344,6 +344,7 @@ const link =
     // Focus the field on open, except on phones, where the keyboard would cover the starter questions.
     box.addEventListener('toggle', (e) => {
       if ((e as ToggleEvent).newState !== 'open') return;
+      window.posthog?.capture('chat_opened');
       retire();
       if (matchMedia('(min-width: 37.5625rem)').matches) input.focus();
     });
