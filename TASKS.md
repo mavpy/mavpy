@@ -111,7 +111,7 @@ Same model and knowledge as the chat; all best effort (no AI = the flow works as
 
 - [x] Call brief: when the bot questionnaire finishes, the studio summary ends with «🤖 Brief» (likely need, package, two questions for the call). Only the answers go to the model, no name, phone or email.
 - [x] The bot answers free-text questions from the site's facts when no questionnaire is running (single question, no history; 8 a minute per chat). Falls back to the old hello text.
-- [x] Chat → lead: the chat widget fills a hidden `chat` field in the contact form; the action sums it up in 1–2 lines, and the Telegram lead shows `Chat: …` (Airtable too, once a `Chat` column exists; a missing optional column is now dropped on its own, not with Plan/Source).
+- [x] Chat → lead: the chat widget fills a hidden `chat` field in the contact form; the action sums it up in 1–2 lines, and the Telegram lead shows `Chat: …` (and in Airtable's `Chat` column, added by Nikita 2026-12-01; a missing optional column is now dropped on its own, not with Plan/Source).
 - [ ] Check on the preview URL: point the bot's webhook there (Nikita), ask the bot a question, finish a questionnaire (brief), and send a lead after chatting (Chat line).
 
 ## Later (ideas, not planned)
@@ -132,7 +132,6 @@ Technical and setup calls that are Nikita's alone.
 - Airtable gets `Plan` and `Source` columns (Serhii, 2026-11-30, v3.17; changes Nikita's 2026-11-27 «Telegram only»). Add both as text fields; until then records are saved without them.
 - New Year offer switches to January prices in the browser (inline script, `html[data-promo-over]`), no redeploy (Serhii, 2026-11-30). Without JS the promo prices stay. Remove the offer code in January.
 - Chat model: Gemini Flash-Lite, decided 2026-12-01. Free tier: Google may use prompts to improve its products (the widget says not to share personal data); the paid tier turns that off if it matters.
-- Airtable `Chat` column (long text) for the chat summary on leads: the code fills it once the column exists; until then it's Telegram only.
 - Studio accounts (Airtable, Resend, GA, Cloudflare hosting) move to mavpy.studio@gmail.com (agreed with Serhii 2026-11-21). Telegram bot/group and the GitHub org stay as they are (Nikita, 2026-11-26).
 
 ## To settle with Serhii
