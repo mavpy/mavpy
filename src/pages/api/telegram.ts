@@ -42,12 +42,13 @@ const fields = {
   slot: 'CallSlot',
   business: 'Business',
   site: 'CurrentSite',
-  budget: 'Budget',
-  timing: 'Timing',
 } as const;
 type Step = keyof typeof fields;
 const steps = Object.keys(fields) as Step[];
 const isStep = (s?: string): s is Step => !!s && s in fields;
+// A form lead already picked a call time (CallTime, v3.18.2): don't ask it again.
+const stepsFor = (lead: Fields) =>
+  steps.filter((s) => s !== 'slot' || !lead.CallTime);
 
 const ok = () => new Response(null, { status: 200 });
 const reply = (body: object) =>
@@ -122,34 +123,40 @@ function ask(
  * field untouched (undefined is dropped from the PATCH), so a redo only overwrites what's re-answered.
  */
 async function begin(
-  leadId: string,
+  lead: { id: string; fields: Fields },
   lang: Lang,
   chatId: number,
   prefix = '',
   extra: Fields = {},
 ) {
-  const lead = await updateLead(leadId, { ...extra, Step: steps[0] });
+  const first = stepsFor(lead.fields)[0];
+  const saved = await updateLead(lead.id, { ...extra, Step: first });
   return ask(
     lang,
-    steps[0],
+    first,
     chatId,
-    lead,
+    saved,
     `${prefix}${t(lang).contact.bot.intro}\n\n`,
   );
 }
 
 /** Saves the answer (undefined = skipped), moves Step on, returns the next message. */
 async function answer(
-  leadId: string,
+  lead: { id: string; fields: Fields },
   lang: Lang,
   step: Step,
   value: string | undefined,
   chatId: number,
 ) {
-  const next = steps[steps.indexOf(step) + 1] as Step | undefined;
-  if (!next) return finish(leadId, lang, chatId, { [fields[step]]: value });
-  const lead = await updateLead(leadId, { [fields[step]]: value, Step: next });
-  return ask(lang, next, chatId, lead);
+  const next = stepsFor(lead.fields).find(
+    (s) => steps.indexOf(s) > steps.indexOf(step),
+  );
+  if (!next) return finish(lead.id, lang, chatId, { [fields[step]]: value });
+  const saved = await updateLead(lead.id, {
+    [fields[step]]: value,
+    Step: next,
+  });
+  return ask(lang, next, chatId, saved);
 }
 
 /** Ends the questionnaire (last answer, or "Finish now"): summary to the studio, review to them. */
@@ -185,11 +192,10 @@ async function finish(
       `Name: ${esc(lead.Name ?? '')}`,
       `Phone: ${esc(lead.Phone ?? '')}`,
       '',
-      line('Call', fields.slot),
+      // The form's call time when they gave one there, else the bot's slot answer.
+      lead.CallTime ? `Call: ${esc(lead.CallTime)}` : line('Call', fields.slot),
       line('Business', fields.business),
       line('Site', fields.site),
-      line('Budget', fields.budget),
-      line('Timing', fields.timing),
       ...(brief ? ['', `<b>🤖 Brief</b>\n${esc(brief)}`] : []),
     ].join('\n'),
   ).catch((err) => console.error('telegram: summary failed:', err));
@@ -233,7 +239,7 @@ function parsePrevious(json?: string): Fields | undefined {
  */
 function review(lang: Lang, lead: Fields, chatId: number, head: string) {
   const bot = t(lang).contact.bot;
-  const list = steps.map(
+  const list = stepsFor(lead).map(
     (s) => `${bot.questions[s].label}: ${shown(lang, lead, s) || '—'}`,
   );
   return {
@@ -302,7 +308,7 @@ export const POST: APIRoute = async ({ request, site, url }) => {
         ]);
         return reply(q);
       }
-      return reply(await begin(lead.id, lang, chatId, `${confirmed}\n\n`));
+      return reply(await begin(lead, lang, chatId, `${confirmed}\n\n`));
     }
 
     // Free text answers the current question (a link, an "Other" value...). With no questionnaire
@@ -317,7 +323,7 @@ export const POST: APIRoute = async ({ request, site, url }) => {
       );
     const lang = langOf(lead.fields.Locale, userLang);
     return reply(
-      await answer(lead.id, lang, step, message.text.slice(0, 500), chatId),
+      await answer(lead, lang, step, message.text.slice(0, 500), chatId),
     );
   } catch (err) {
     console.error('telegram: update failed:', err);
@@ -396,7 +402,7 @@ async function onButton(cb: NonNullable<Update['callback_query']>) {
       Object.values(fields).map((col) => [col, lead.fields[col] ?? '']),
     );
     return reply(
-      await begin(lead.id, lang, msg.chat.id, '', {
+      await begin(lead, lang, msg.chat.id, '', {
         Redone: 'yes',
         PreviousAnswers: JSON.stringify(previous),
       }),
@@ -447,5 +453,5 @@ async function onButton(cb: NonNullable<Update['callback_query']>) {
   await edit(label ?? bot.skip);
   // Airtable gets the English label, so the studio reads one language.
   const value = label && t('en').contact.bot.questions[step].options[i];
-  return reply(await answer(lead.id, lang, step, value, msg.chat.id));
+  return reply(await answer(lead, lang, step, value, msg.chat.id));
 }

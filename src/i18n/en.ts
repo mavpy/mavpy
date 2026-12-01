@@ -492,23 +492,6 @@ export const en = {
           otherText: '🔗 I have a website',
           otherPrompt: '🔗 Send the link to your site:',
         },
-        budget: {
-          label: '💰 Budget',
-          text: "💰 What's your budget?",
-          options: [
-            'Under 10 000 UAH',
-            '10 000–20 000 UAH',
-            'More than 20 000 UAH',
-            'Not sure yet',
-          ],
-          other: false,
-        },
-        timing: {
-          label: '🚀 Launch',
-          text: '🚀 When do you want to launch?',
-          options: ['Urgently', 'In 1–2 months', 'No rush'],
-          other: false,
-        },
       },
     },
   },
@@ -519,7 +502,8 @@ export const en = {
     close: 'Close chat',
     // Under the title, and the greeting bubble next to the button (once per visit, tablets and up).
     status: 'MAVPY AI assistant',
-    teaser: 'Not sure which package fits? Tell me what you do and I’ll help in a minute.',
+    teaser:
+      'Not sure which package fits? Tell me what you do and I’ll help in a minute.',
     dismiss: 'Hide',
     intro:
       'Hi, I’m Marina, MAVPY’s AI assistant. I’ll help you pick a package and tell you what it costs.',
