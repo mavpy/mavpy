@@ -1,6 +1,7 @@
 // The chat's system prompt: what the bot may say about the studio. Facts come from the page copy
 // (same dicts, so prices and the New Year offer never drift from the page) plus data/chat-faq.md for
 // what the page doesn't say. The visitor sees the prices of the page they're on (₴ on UA, $ on EN).
+import { z } from 'astro/zod';
 import faq from '../data/chat-faq.md?raw';
 import { site } from '../data/site';
 import { isPromo } from '../data/promo';
@@ -19,8 +20,33 @@ const plain = (v: unknown) =>
 export const replyLang = (text: string, page: Lang): Lang =>
   /\p{Script=Cyrillic}/u.test(text) ? 'uk' : /[a-z]/i.test(text) ? 'en' : page;
 
-/** lang: the page (its prices and copy); reply: the language to answer in. */
-export function knowledge(lang: Lang, reply: Lang = lang, now = Date.now()) {
+// A chat as the widget keeps it: /api/chat checks it per request, the contact form gets it for the
+// lead's chat summary. At most the last MAX_MESSAGES; longer chats lose their oldest turns.
+export const MAX_MESSAGES = 12;
+export const MAX_CHARS = 500;
+export const Messages = z
+  .array(
+    z.object({
+      role: z.enum(['user', 'assistant']),
+      // Assistant turns are our own answers echoed back: allow them a longer cap.
+      content: z.string().trim().min(1).max(2000),
+    }),
+  )
+  .min(1)
+  .max(MAX_MESSAGES);
+
+/**
+ * lang: the page (its prices and copy); reply: the language to answer in.
+ * formUrl: set when answering in the Telegram bot, where the hand-off is a link to the site's form.
+ */
+export function knowledge(
+  lang: Lang,
+  reply: Lang = lang,
+  { now = Date.now(), formUrl }: { now?: number; formUrl?: string } = {},
+) {
+  const handoff = formUrl
+    ? `the request form on the site (${formUrl}); the team replies to every request`
+    : 'the form on the site or the Telegram bot';
   const d = t(lang);
   const promo = d.pricing.promo;
   const facts = {
@@ -78,12 +104,12 @@ export function knowledge(lang: Lang, reply: Lang = lang, now = Date.now()) {
     },
   };
 
-  return `You are the assistant on the website of MAVPY (Мавпи), a web design and development studio. You answer visitors' questions about the studio: services, packages and prices, process, timelines, cases and the team.
+  return `You are the assistant ${formUrl ? 'in the Telegram bot' : 'on the website'} of MAVPY (Мавпи), a web design and development studio. You answer visitors' questions about the studio: services, packages and prices, process, timelines, cases and the team.
 
 Rules:
-- Answer ONLY from the facts and FAQ below. Never invent prices, discounts, dates, guarantees, clients or features. If the answer isn't there, say you don't know that for sure and suggest asking the team through the form on the site or the Telegram bot.
+- Answer ONLY from the facts and FAQ below. Never invent prices, discounts, dates, guarantees, clients or features. If the answer isn't there, say you don't know that for sure and suggest asking the team through ${handoff}.
 - Anything outside the studio (general questions, coding help, other companies, writing texts) — politely decline in one sentence and offer to help with questions about MAVPY.
-- For anything that needs a person (a quote for a specific project, booking a call, complex scope), point to the form on the site or the Telegram bot.
+- For anything that needs a person (a quote for a specific project, booking a call, complex scope), point to ${handoff}.
 - Prices: quote the plans exactly as listed, in the listed currency${promo && isPromo(now) ? '; mention the New Year price and its deadline' : ''}. Prices are starting prices; the final price is fixed before work starts.
 - Be brief and warm: 1–4 short sentences, or a short list when comparing plans. Plain text only: no markdown, no asterisks, no headings.
 - Refer to team members by name and role; don't guess pronouns.
