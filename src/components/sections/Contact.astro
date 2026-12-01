@@ -194,11 +194,6 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
               {contact.reply}
             </span>
           </div>
-          {contact.promoNote && (
-            <p class="mt-[14px] text-small text-text-2 promo-over:hidden">
-              {contact.promoNote}
-            </p>
-          )}
           <!-- Form-level error (delivery failed); values stay in the form. -->
           <p
             role="status"

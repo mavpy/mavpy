@@ -55,7 +55,7 @@ export const en = {
     navTitle: 'Navigate',
     contactTitle: 'Contact',
     studioTitle: 'Studio',
-    studio: ['Design & development', 'Since 2022', 'UA / EN'],
+    studio: ['Design & development', 'Since 2022'],
     copyright,
     toTop: 'Back to top',
   },
@@ -91,7 +91,7 @@ export const en = {
       { value: '#1–2', label: 'in Google by clinic name and area' },
       { value: '$0', label: 'spent on ads' },
     ],
-    cta: 'Read the case',
+    cta: 'See all cases',
     live: 'Open live site',
     shotAlt: 'Doctor LOR website',
     url: 'https://www.drlor-kh.com/',
@@ -151,18 +151,6 @@ export const en = {
     // facts: before, what we did, after. HTML: <b> marks the key figures.
     items: [
       {
-        name: 'Doctor LOR',
-        kind: 'ENT clinic · Kharkiv',
-        shot: 'case-doctor-lor',
-        url: 'https://www.drlor-kh.com/',
-        host: 'drlor-kh.com',
-        facts: [
-          'Patients take months to choose a surgeon and fear the operation. Booking was by phone only, on a site from the early 2000s.',
-          'A first screen about the outcome: breathe freely, look natural. Price and sedation shown up front. Booking in <b>one click</b>.',
-          '<b>271</b> organic clicks and <b>#1–2</b> in Google within <b>2 months</b>, with <b>$0</b> on ads. Calls come in from search.',
-        ],
-      },
-      {
         name: 'Aurelia Dental',
         kind: 'Premium dentistry · Antalya',
         shot: 'case-aurelia-dental',
@@ -184,6 +172,18 @@ export const en = {
           'Clients come after years of pain and failed treatments. Booking took <b>half the administrator’s day</b>.',
           'The method explained step by step, <b>10+ years</b> of practice on the first screen. Online booking synced with the calendar.',
           'Booking runs on its own. The administrator got <b>half a day back</b>.',
+        ],
+      },
+      {
+        name: 'Doctor LOR',
+        kind: 'ENT clinic · Kharkiv',
+        shot: 'case-doctor-lor',
+        url: 'https://www.drlor-kh.com/',
+        host: 'drlor-kh.com',
+        facts: [
+          'Patients take months to choose a surgeon and fear the operation. Booking was by phone only, on a site from the early 2000s.',
+          'A first screen about the outcome: breathe freely, look natural. Price and sedation shown up front. Booking in <b>one click</b>.',
+          '<b>271</b> organic clicks and <b>#1–2</b> in Google within <b>2 months</b>, with <b>$0</b> on ads. Calls come in from search.',
         ],
       },
       {
@@ -381,8 +381,6 @@ export const en = {
     emailPlaceholder: 'you@company.com',
     cta: 'Book a free review',
     reply: 'We reply within 24 hours · no spam',
-    // Under the submit button while the New Year offer runs ('' for none).
-    promoNote: '',
     errors: {
       required: 'Please fill this in',
       email: 'Enter a valid e-mail',
