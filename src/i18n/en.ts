@@ -496,6 +496,30 @@ export const en = {
       },
     },
   },
+  // Chat widget (ui/Chat.astro, /api/chat). The answers themselves come from the model.
+  chat: {
+    open: 'Ask a question',
+    title: 'Questions about MAVPY',
+    close: 'Close chat',
+    intro:
+      'Hi! Ask about our packages, prices, timelines or how we work. For a quote on your project, leave a request or write to us in Telegram.',
+    starters: [
+      'How much is a landing page?',
+      'How long does it take?',
+      'What do I need to prepare?',
+    ],
+    label: 'Your question',
+    placeholder: 'Type your question…',
+    send: 'Send',
+    note: 'AI assistant: it can make mistakes, and the final price is set on a call. Please don’t share personal data here.',
+    toForm: 'Leave a request',
+    toTelegram: 'Telegram',
+    errors: {
+      limit: 'Too many messages. Please wait a minute and try again.',
+      failed:
+        'The assistant is unavailable right now. Leave a request or write to us in Telegram, and we’ll reply.',
+    },
+  },
 };
 
 export type Dict = typeof en;

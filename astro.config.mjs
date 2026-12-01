@@ -7,9 +7,14 @@ import sitemap from '@astrojs/sitemap';
 export default defineConfig({
   // TODO: replace with Serhii's domain (M8). Sitemap and canonical URLs need it.
   site: 'https://mavpy.mavpy-studio.workers.dev',
-  // Pages stay static (prerendered); only routes that opt out (form action, Telegram webhook) run
+  // Pages stay static (prerendered); only routes that opt out (form action, Telegram webhook, chat) run
   // in the Worker. `compile` optimizes images with sharp at build time (no Cloudflare Images binding).
-  adapter: cloudflare({ imageService: 'compile' }),
+  // Workers AI (the chat's second model) has no local version: with `CF_REMOTE=1 npm run dev` (after
+  // `wrangler login`) dev talks to the real binding; without it the dev server needs no Cloudflare login.
+  adapter: cloudflare({
+    imageService: 'compile',
+    remoteBindings: process.env.CF_REMOTE === '1',
+  }),
   // No Astro sessions used; without this the adapter provisions a KV namespace for them.
   session: false,
   i18n: {
@@ -35,6 +40,15 @@ export default defineConfig({
       AIRTABLE_BASE_ID: secret(),
       RESEND_API_KEY: secret(),
       MAIL_FROM: secret(),
+      // Chat widget (/api/chat): Gemini key from aistudio.google.com/apikey.
+      GOOGLE_GENERATIVE_AI_API_KEY: secret(),
+      // Which model answers the chat: Gemini Flash or Workers AI (Gemma, no key). See lib/chat-model.ts.
+      CHAT_PROVIDER: envField.enum({
+        values: ['google', 'workers'],
+        context: 'server',
+        access: 'public',
+        default: 'google',
+      }),
       // GA4 measurement id (G-...). Unset = no banner, no gtag. Public: it ends up in the page anyway.
       PUBLIC_GA_ID: envField.string({
         context: 'client',

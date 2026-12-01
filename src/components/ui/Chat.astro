@@ -1,0 +1,231 @@
+---
+// Chat widget: a round button bottom-right opens a native popover (Esc, outside click and focus return
+// come free, as with the header menu). Questions go to /api/chat, the answer streams in as plain text
+// (textContent only, so nothing the model writes is ever rendered as HTML). The form and Telegram links
+// are always under the input, so the hand-off never depends on the model.
+// No design from Serhii yet: built from the site's tokens (listed in TASKS.md, «To settle with Serhii»).
+import Arrow from './Arrow.astro';
+import { site } from '../../data/site';
+import { getLang, localizePath, t } from '../../i18n/utils';
+
+const lang = getLang(Astro.url);
+const { chat } = t(lang);
+const link =
+  'inline-flex h-9 items-center rounded-full px-3.5 text-[14px] font-medium inset-ring inset-ring-line transition-colors hover:bg-warm-100';
+---
+
+<button
+  type="button"
+  popovertarget="chat"
+  aria-label={chat.open}
+  title={chat.open}
+  data-chat-launcher
+  class="fixed right-[20px] bottom-[20px] z-40 inline-flex size-14 cursor-pointer items-center justify-center rounded-full bg-ink text-snow shadow-[0_10px_28px_-8px_rgb(15_15_15/0.45)] transition-[translate,bottom,background-color] duration-300 ease-mv hover:-translate-y-0.5 hover:bg-black max-tab:[body:has([data-sticky-cta][data-on])_&]:bottom-[108px] tab:right-[28px] tab:bottom-[28px] motion-reduce:transition-none"
+>
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+    class="size-6"
+  >
+    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"></path>
+    <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="2.6"></path>
+  </svg>
+</button>
+
+<section
+  id="chat"
+  popover
+  aria-labelledby="chat-title"
+  data-chat
+  data-lang={lang}
+  data-limit={chat.errors.limit}
+  data-failed={chat.errors.failed}
+  class="top-auto right-0 bottom-0 left-0 m-0 h-[85dvh] w-auto max-w-none flex-col overflow-hidden rounded-t-card border-0 bg-snow p-0 text-ink shadow-[0_-12px_40px_-12px_rgb(15_15_15/0.35)] open:flex tab:right-[28px] tab:bottom-[96px] tab:left-auto tab:h-[min(640px,calc(100dvh-128px))] tab:w-[400px] tab:rounded-card tab:shadow-[0_24px_60px_-20px_rgb(15_15_15/0.4)]"
+>
+  <header class="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
+    <h2 id="chat-title" class="text-[17px] font-semibold text-black">
+      {chat.title}
+    </h2>
+    <button
+      type="button"
+      popovertarget="chat"
+      popovertargetaction="hide"
+      aria-label={chat.close}
+      class="-mr-2 inline-flex size-10 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-warm-100"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+        class="size-5"
+      >
+        <path d="M6 6l12 12M18 6 6 18"></path>
+      </svg>
+    </button>
+  </header>
+
+  <!-- aria-busy while an answer streams, so screen readers read it once it's whole. -->
+  <div
+    role="log"
+    data-chat-log
+    class="flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-5 py-4 text-[15px] leading-[1.45]"
+  >
+    <p class="max-w-[88%] self-start rounded-sm rounded-bl-[4px] bg-warm-100 px-4 py-2.5">
+      {chat.intro}
+    </p>
+    <div data-chat-starters class="flex flex-wrap gap-2 pt-1">
+      {chat.starters.map((q) => (
+        <button
+          type="button"
+          data-chat-starter
+          class="cursor-pointer rounded-full bg-[#fff6e3] px-3.5 py-2 text-left text-[14px] inset-ring inset-ring-amber-500 transition-colors hover:bg-[#ffefcf]"
+        >
+          {q}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  <div class="border-t border-line px-5 pt-3 pb-[max(14px,env(safe-area-inset-bottom))]">
+    <form data-chat-form class="flex items-end gap-2">
+      <label for="chat-q" class="sr-only">
+        {chat.label}
+      </label>
+      <textarea
+        id="chat-q"
+        name="q"
+        rows="1"
+        maxlength="500"
+        required
+        placeholder={chat.placeholder}
+        class="field-sizing-content max-h-32 min-h-11 flex-1 resize-none rounded-btn bg-warm-50 px-3.5 py-2.5 text-[16px] leading-[1.4] inset-ring inset-ring-line placeholder:text-[#9a968f] focus-visible:inset-ring-amber-500"
+      ></textarea>
+      <button
+        type="submit"
+        aria-label={chat.send}
+        class="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-btn bg-amber-500 text-black transition-colors hover:bg-[#ffb829] aria-busy:cursor-wait aria-busy:opacity-60"
+      >
+        <Arrow dir="up" />
+      </button>
+    </form>
+    <div class="flex flex-wrap items-center gap-2 pt-3">
+      <a href={localizePath(lang, '#contact')} data-chat-close class={link}>
+        {chat.toForm}
+      </a>
+      <a href={site.telegram.href} target="_blank" rel="noopener" class={link}>
+        {chat.toTelegram}
+      </a>
+    </div>
+    <p class="pt-2.5 text-[12px] leading-[1.35] text-text-3">{chat.note}</p>
+  </div>
+</section>
+
+<script>
+  const MAX_MESSAGES = 12; // same cap as /api/chat
+  const box = document.querySelector<HTMLElement>('[data-chat]');
+  if (box) {
+    const log = box.querySelector<HTMLElement>('[data-chat-log]')!;
+    const form = box.querySelector<HTMLFormElement>('[data-chat-form]')!;
+    const input = form.querySelector('textarea')!;
+    const send = form.querySelector<HTMLButtonElement>('[type=submit]')!;
+    const { lang, limit, failed } = box.dataset;
+    const history: { role: 'user' | 'assistant'; content: string }[] = [];
+    let busy = false;
+
+    const bubble = (role: 'user' | 'assistant' | 'error', text = '') => {
+      const p = document.createElement('p');
+      p.className =
+        role === 'user'
+          ? 'max-w-[88%] self-end whitespace-pre-line rounded-sm rounded-br-[4px] bg-amber-500 px-4 py-2.5 text-black'
+          : `max-w-[88%] self-start whitespace-pre-line rounded-sm rounded-bl-[4px] bg-warm-100 px-4 py-2.5${role === 'error' ? ' text-error' : ''}`;
+      p.textContent = text;
+      log.append(p);
+      log.scrollTop = log.scrollHeight;
+      return p;
+    };
+
+    async function ask(text: string) {
+      if (busy || !text.trim()) return;
+      busy = true;
+      send.setAttribute('aria-busy', 'true');
+      box!.querySelector('[data-chat-starters]')?.remove();
+      bubble('user', text);
+      history.push({ role: 'user', content: text });
+      input.value = '';
+
+      const answer = bubble('assistant', '…');
+      answer.classList.add('animate-pulse', 'motion-reduce:animate-none');
+      log.setAttribute('aria-busy', 'true');
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            lang,
+            messages: history.slice(-MAX_MESSAGES),
+          }),
+        });
+        if (!res.ok || !res.body) throw res.status;
+        const reader = res.body.getReader();
+        const dec = new TextDecoder();
+        let out = '';
+        answer.classList.remove('animate-pulse');
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          out += dec.decode(value, { stream: true });
+          answer.textContent = out;
+          log.scrollTop = log.scrollHeight;
+        }
+        history.push({ role: 'assistant', content: out });
+      } catch (status) {
+        // The question goes back into the field and out of the history, so a retry is one tap.
+        answer.remove();
+        history.pop();
+        log.lastElementChild?.remove();
+        input.value = text;
+        bubble('error', status === 429 ? limit : failed);
+      } finally {
+        busy = false;
+        send.removeAttribute('aria-busy');
+        log.setAttribute('aria-busy', 'false');
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      ask(input.value.trim());
+    });
+    // Enter sends, Shift+Enter is a new line (not while an IME is composing).
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        form.requestSubmit();
+      }
+    });
+    box
+      .querySelectorAll<HTMLButtonElement>('[data-chat-starter]')
+      .forEach((b) =>
+        b.addEventListener('click', () => ask(b.textContent!.trim())),
+      );
+    box
+      .querySelector('[data-chat-close]')!
+      .addEventListener('click', () => box.hidePopover());
+    // Focus the field on open, except on phones, where the keyboard would cover the starter questions.
+    box.addEventListener('toggle', (e) => {
+      if (
+        (e as ToggleEvent).newState === 'open' &&
+        matchMedia('(min-width: 37.5625rem)').matches
+      )
+        input.focus();
+    });
+  }
+</script>
