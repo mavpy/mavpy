@@ -96,7 +96,7 @@ His Trello cards: **Update Figma**, **Block Design**, **Animations & Micro-inter
 - [ ] Pick the domain: mavpy.dev (820 UAH first year, then 1220) or mavpy.com.ua (720 UAH). Buy it on Cloudflare Registrar, attach it to the Cloudflare deployment, update `site` in astro.config.mjs, re-run the `setWebhook` curl from `.env.example`.
 - [ ] Airtable to mavpy.studio@gmail.com: base moved (2026-11-26); new token from the studio account on the host + local `.env`, then revoke the personal one.
 - [ ] E-mail sending: Resend → Domains → add the domain (one-click DNS on Cloudflare: DKIM, SPF/MX on `send.`, DMARC `p=none`), verify, then set `MAIL_FROM="MAVPY <hello@domain>"` + `RESEND_API_KEY` on the host. Optional: Cloudflare Email Routing to forward hello@ to Gmail.
-- [ ] **Allow search indexing:** set `indexable = true` in `src/pages/robots.txt.ts`, deploy, check /robots.txt lists the sitemap, submit it in Google Search Console.
+- [ ] **Allow search indexing:** set `indexable = true` in `src/pages/robots.txt.ts`, deploy, check /robots.txt lists the sitemap, submit it in Google Search Console. Run both pages through search.google.com/test/rich-results (Organization + WebSite JSON-LD in Base.astro, added 2026-12-01; URLs follow `site`).
 - [ ] Final check on production, then retake the README screenshots (1440 px @1x, method in the M8 notes under Done).
 
 ### Chat widget v1 (branch `feat/chat`, 2026-12-01)
