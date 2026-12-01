@@ -17,7 +17,8 @@ jobs:
       - env:
           TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
           TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
-          LIST_ID: 6b040d9ba836529309f0b292 # "In review" on the Mavpy website board
+          BOARD_ID: 6b040d850da6e246efd0abee # Mavpy website
+          LIST_ID: 6b040d9ba836529309f0b292 # "In review" on that board
           # PR fields come in through env, never inlined: titles and bodies are untrusted.
           NUMBER: ${{ github.event.pull_request.number }}
           TITLE: ${{ github.event.pull_request.title }}
@@ -34,6 +35,12 @@ jobs:
         run: |
           desc=$(printf '**Merged:** %s\n**Author:** %s · **Merged by:** %s · %s UTC\n**Branch:** %s → main\n**Changes:** %s commits, %s files, +%s / −%s\n\n---\n\n%s' \
             "$URL" "$AUTHOR" "$MERGER" "${MERGED_AT%Z}" "$HEAD" "$COMMITS" "$FILES" "$ADDS" "$DELS" "${BODY:0:4000}")
+          auth="key=$TRELLO_KEY&token=$TRELLO_TOKEN"
+          # The "PR" label: found by name, created if the board has none.
+          label=$(curl -fsS "https://api.trello.com/1/boards/$BOARD_ID/labels?fields=name&limit=1000&$auth" | jq -r '.[] | select(.name == "PR") | .id' | head -1)
+          if [ -z "$label" ]; then
+            label=$(curl -fsS -X POST "https://api.trello.com/1/labels?$auth" --data-urlencode "idBoard=$BOARD_ID" --data-urlencode "name=PR" --data-urlencode "color=black" | jq -r .id)
+          fi
           curl -fsS -X POST https://api.trello.com/1/cards \
             --data-urlencode "key=$TRELLO_KEY" \
             --data-urlencode "token=$TRELLO_TOKEN" \
@@ -42,4 +49,5 @@ jobs:
             --data-urlencode "name=🍻 PR #$NUMBER merged: $TITLE" \
             --data-urlencode "desc=$desc" \
             --data-urlencode "urlSource=$URL" \
+            --data-urlencode "idLabels=$label" \
             -o /dev/null
