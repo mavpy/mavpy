@@ -1,6 +1,6 @@
 ---
-// Chat widget: the mascot (the design's mascot-3d.png) sits bottom-right (on desktop, on the
-// content column's right edge, Serhii 2026-12-01) and opens a native popover
+// Chat widget: the mascot (the design's mascot-3d.png) sits in the bottom-right corner of the
+// screen, outside the content column so it covers nothing (Serhii 2026-12-01, back from v3.18.1) and opens a native popover
 // (Esc, outside click and focus return come free, as with the header menu). Questions go to /api/chat;
 // the answer streams in as plain text (textContent only, so nothing the model writes is rendered as
 // HTML). The form and Telegram links are always under the input, so the hand-off never depends on the model.
@@ -27,7 +27,7 @@ const link =
 <div
   data-chat-teaser
   hidden
-  class="fixed right-[28px] bottom-[112px] z-40 w-[260px] desk:right-[calc((100%-var(--container-site))/2)] rounded-card rounded-br-[6px] bg-snow p-4 pr-9 text-[15px] leading-[1.4] text-black shadow-[0_18px_40px_-16px_rgb(15_15_15/0.35)] inset-ring inset-ring-line max-tab:hidden! motion-safe:animate-rise-in"
+  class="fixed right-[28px] bottom-[112px] z-40 w-[260px] rounded-card rounded-br-[6px] bg-snow p-4 pr-9 text-[15px] leading-[1.4] text-black shadow-[0_18px_40px_-16px_rgb(15_15_15/0.35)] inset-ring inset-ring-line max-tab:hidden! motion-safe:animate-rise-in"
 >
   <button
     type="button"
@@ -62,7 +62,7 @@ const link =
   aria-label={chat.open}
   title={chat.open}
   data-chat-launcher
-  class="group/chat fixed right-[20px] bottom-[20px] z-40 size-16 cursor-pointer rounded-full bg-amber-500 shadow-[0_12px_30px_-10px_rgb(204_136_0/0.7)] ring-[3px] ring-snow transition-[translate,bottom,box-shadow] duration-300 ease-mv hover:-translate-y-1 hover:shadow-[0_16px_34px_-10px_rgb(204_136_0/0.8)] max-tab:[body:has([data-sticky-cta][data-on])_&]:bottom-[108px] tab:right-[28px] tab:bottom-[28px] desk:right-[calc((100%-var(--container-site))/2)] motion-reduce:transition-none"
+  class="group/chat fixed right-[20px] bottom-[20px] z-40 size-16 cursor-pointer rounded-full bg-amber-500 shadow-[0_12px_30px_-10px_rgb(204_136_0/0.7)] ring-[3px] ring-snow transition-[translate,bottom,box-shadow] duration-300 ease-mv hover:-translate-y-1 hover:shadow-[0_16px_34px_-10px_rgb(204_136_0/0.8)] max-tab:[body:has([data-sticky-cta][data-on])_&]:bottom-[108px] tab:right-[28px] tab:bottom-[28px] motion-reduce:transition-none"
 >
   <span class="block size-full overflow-hidden rounded-full">
     <Image
@@ -86,7 +86,7 @@ const link =
   data-lang={lang}
   data-limit={chat.errors.limit}
   data-failed={chat.errors.failed}
-  class="top-auto right-0 bottom-0 left-0 m-0 h-[88dvh] w-auto max-w-none flex-col overflow-hidden rounded-t-card border-0 bg-warm-50 p-0 text-ink shadow-[0_-12px_40px_-12px_rgb(15_15_15/0.35)] open:flex motion-safe:open:animate-rise-in tab:right-[28px] tab:bottom-[108px] tab:left-auto desk:right-[calc((100%-var(--container-site))/2)] tab:h-[min(660px,calc(100dvh-140px))] tab:w-[400px] tab:rounded-card tab:shadow-[0_28px_70px_-24px_rgb(15_15_15/0.45)]"
+  class="top-auto right-0 bottom-0 left-0 m-0 h-[88dvh] w-auto max-w-none flex-col overflow-hidden rounded-t-card border-0 bg-warm-50 p-0 text-ink shadow-[0_-12px_40px_-12px_rgb(15_15_15/0.35)] open:flex motion-safe:open:animate-rise-in tab:right-[28px] tab:bottom-[108px] tab:left-auto tab:h-[min(660px,calc(100dvh-140px))] tab:w-[400px] tab:rounded-card tab:shadow-[0_28px_70px_-24px_rgb(15_15_15/0.45)]"
 >
   <header class="flex items-center gap-3 bg-ink py-3.5 pr-3 pl-4 text-snow">
     <Image
