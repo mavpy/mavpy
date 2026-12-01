@@ -4,13 +4,10 @@ import {
   AIRTABLE_BASE_ID,
   AIRTABLE_TABLE,
   AIRTABLE_TOKEN,
-  MAIL_FROM,
-  RESEND_API_KEY,
   TELEGRAM_BOT_TOKEN,
   TELEGRAM_BOT_USERNAME,
   TELEGRAM_CHAT_ID,
 } from 'astro:env/server';
-import { site } from '../data/site';
 
 export type Lead = {
   name: string;
@@ -190,29 +187,6 @@ export async function toStudio(html: string) {
     parse_mode: 'HTML',
     link_preview_options: { is_disabled: true },
   });
-}
-
-/**
- * Auto-reply to the person who submitted the form (Resend). Not a delivery channel: it's
- * separate from sendLead so a failure here never fails a lead. Skipped when no key is set.
- * Replies go to the studio inbox. Content comes from autoreply-email.ts.
- */
-export async function sendAutoReply(
-  to: string,
-  mail: { subject: string; html: string; text: string },
-) {
-  if (!RESEND_API_KEY) return;
-  await send(
-    'https://api.resend.com/emails',
-    { Authorization: `Bearer ${RESEND_API_KEY}` },
-    {
-      // Resend's shared test sender until our domain is verified (it only delivers to the account owner).
-      from: MAIL_FROM || 'MAVPY <onboarding@resend.dev>',
-      to,
-      reply_to: site.email,
-      ...mail,
-    },
-  );
 }
 
 async function send(

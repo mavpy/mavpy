@@ -33,8 +33,6 @@ export default defineConfig({
       TELEGRAM_WEBHOOK_SECRET: secret(),
       AIRTABLE_TOKEN: secret(),
       AIRTABLE_BASE_ID: secret(),
-      RESEND_API_KEY: secret(),
-      MAIL_FROM: secret(),
       // Chat widget (/api/chat): Gemini key from aistudio.google.com/apikey.
       GOOGLE_GENERATIVE_AI_API_KEY: secret(),
       // PostHog project API key (phc_..., EU cloud). Unset = no banner, no analytics. Public by design.

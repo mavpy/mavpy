@@ -435,24 +435,6 @@ export const en = {
     write: 'Rather text?',
     // Delivery failed: {phone} and {telegram} become links.
     error: 'It didn’t go through. Call us at {phone} or write to {telegram}.',
-    // Auto-reply e-mail to the person who submitted the form. {name} is replaced.
-    // TODO(copy): draft, check with Serhii.
-    autoReply: {
-      subject: 'Thanks for reaching out to MAVPY',
-      // Inbox preview line (hidden in the e-mail body).
-      preheader: "We've got your request and will reply within 24 hours.",
-      title: 'Thank you, {name}!',
-      intro:
-        "Thanks for your interest in working with us. We've got your request.",
-      next: "We'll get back to you within 24 hours with next steps and a short call to agree on the exact price.",
-      details:
-        'Want to add details, like a link to your current site, deadlines or examples you like? Just reply to this e-mail.',
-      cta: 'See our recent work',
-      signoff: 'MAVPY design studio',
-      // Line with the bot link, only when the lead has one.
-      telegram: 'Prefer Telegram? Confirm your request with our bot:',
-      telegramLink: 'Open in Telegram',
-    },
     // Telegram bot replies. {name} is replaced. TODO(copy)
     bot: {
       confirmed:
