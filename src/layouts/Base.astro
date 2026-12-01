@@ -6,6 +6,7 @@ import Consent from '../components/Consent.astro';
 import { PUBLIC_GA_ID } from 'astro:env/client';
 import { defaultLang, getLang, langs, localizePath, t } from '../i18n/utils';
 import { PROMO_END } from '../data/promo';
+import { site as studio } from '../data/site';
 // Hero fonts are only discovered through the CSS, so preload the ones that swap visibly above the
 // fold. `?url` resolves to the same hashed file the Fontsource CSS points at.
 import hegartyLatin from '@fontsource/bbh-hegarty/files/bbh-hegarty-latin-400-normal.woff2?url';
@@ -32,6 +33,42 @@ const ogLocale = { en: 'en_US', uk: 'uk_UA' } as const;
 const isDefaultHome =
   !noindex && Astro.url.pathname === localizePath(defaultLang);
 const enHome = localizePath('en');
+// Structured data for search engines: who runs the site. Organization, not LocalBusiness:
+// that one expects a street address, and the studio works remotely (Ukraine + worldwide).
+// No priceRange: prices change with offers. Telegram is a bot, not a profile, so not in sameAs.
+const home = new URL(localizePath(defaultLang), site).href;
+const jsonLd = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': `${home}#org`,
+      name: studio.brand,
+      url: home,
+      logo: new URL('/apple-touch-icon.png', site).href,
+      description: meta.description,
+      email: studio.email,
+      telephone: studio.phone.href.replace('tel:', ''),
+      areaServed: [{ '@type': 'Country', name: 'Ukraine' }, 'Worldwide'],
+      sameAs: [studio.instagram.href],
+      contactPoint: {
+        '@type': 'ContactPoint',
+        contactType: 'sales',
+        email: studio.email,
+        telephone: studio.phone.href.replace('tel:', ''),
+        availableLanguage: ['uk', 'en'],
+      },
+    },
+    {
+      '@type': 'WebSite',
+      '@id': `${home}#website`,
+      name: studio.brand,
+      url: home,
+      inLanguage: langs,
+      publisher: { '@id': `${home}#org` },
+    },
+  ],
+}).replace(/</g, '\\u003c');
 // Helvetica Thin is "clients" (the LCP) on both pages. On UA "НОВІ" is Montserrat (no Cyrillic in Hegarty).
 const preloadFonts =
   lang === 'uk'
@@ -118,6 +155,7 @@ const preloadFonts =
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={meta.ogImageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
+    {!noindex && <script is:inline type="application/ld+json" set:html={jsonLd} />}
 
     <!-- .ico for browsers/crawlers that ask for /favicon.ico; SVG wins where supported. -->
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
