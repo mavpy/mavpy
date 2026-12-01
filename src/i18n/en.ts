@@ -442,6 +442,14 @@ export const en = {
       // /start without a valid lead (opened the bot directly, or an old link).
       hello:
         "👋 Hi! This is the MAVPY studio bot.\n\nLeave a request on our site and we'll get in touch: {site}",
+      // /start from a site link (footer, contacts, «Done») with no lead yet. {name}, {form} are replaced.
+      welcome:
+        '👋 Hi, {name}! This is MAVPY.\n\nAsk me anything about sites and prices, or book a free 15-minute call: {form}',
+      // The same after a failed form submit (site_error): asks for the phone the form didn't send.
+      welcomeError:
+        "😔 Sorry, {name}, the form didn't go through.\n\nSend your phone number and a convenient time here, and Serhii will call you. Questions about sites and prices are welcome too.",
+      // Reply when a Telegram contact sends their phone number.
+      gotPhone: '✅ Thank you! Serhii will call you soon.',
       // Pre-call questionnaire, sent after `confirmed` (the first question in the same message).
       // Button labels are saved to Airtable in English. TODO(copy): agree with Serhii.
       intro:

@@ -81,14 +81,7 @@ async function toAirtable(lead: Lead): Promise<string> {
     Page: lead.page,
     Status: 'New',
   };
-  // typecast lets Airtable create a missing select option instead of rejecting the record.
-  const create = (f: Record<string, string | undefined>) =>
-    send(
-      airtableUrl(),
-      { Authorization: `Bearer ${AIRTABLE_TOKEN}` },
-      { typecast: true, fields: f },
-    );
-  const optional: Record<string, string | undefined> = {
+  return createRecord(fields, {
     Plan: lead.plan,
     Price: lead.price,
     // v3.18.2 (Serhii): new optional columns; dropped one by one if the table lacks them.
@@ -96,7 +89,21 @@ async function toAirtable(lead: Lead): Promise<string> {
     Bonus: lead.bonus,
     Source: lead.source,
     Chat: lead.chat,
-  };
+  });
+}
+
+type Fields = Record<string, string | undefined>;
+
+/** Creates a record and returns its id; an `optional` column the table lacks is dropped, not fatal. */
+async function createRecord(fields: Fields, optional: Fields): Promise<string> {
+  if (!AIRTABLE_TOKEN || !AIRTABLE_BASE_ID) throw new Error('not configured');
+  // typecast lets Airtable create a missing select option instead of rejecting the record.
+  const create = (f: Fields) =>
+    send(
+      airtableUrl(),
+      { Authorization: `Bearer ${AIRTABLE_TOKEN}` },
+      { typecast: true, fields: f },
+    );
   for (;;) {
     try {
       return (await create({ ...fields, ...optional })).id;
@@ -109,6 +116,30 @@ async function toAirtable(lead: Lead): Promise<string> {
     }
   }
 }
+
+/**
+ * Someone who opened the bot from a site link (site_footer…) without a lead (v3.18.2): a record
+ * with their Telegram name and chat id, no phone until they send one. Source: tg_<link>.
+ */
+export const saveContact = (
+  chatId: number,
+  name: string,
+  locale: string,
+  source: string,
+) =>
+  createRecord(
+    {
+      Name: name,
+      Locale: locale,
+      Status: 'New',
+      TelegramChatId: String(chatId),
+    },
+    { Source: `tg_${source}` },
+  );
+
+/** This chat's contact record (saveContact): linked to the chat, never started the questionnaire. */
+export const findContact = (chatId: number) =>
+  findLead(`AND({TelegramChatId}='${chatId}', {Step}='')`);
 
 /** Updates a lead's fields and returns all its fields (the PATCH response carries the record). */
 export async function updateLead(
@@ -127,11 +158,13 @@ export async function updateLead(
 
 /**
  * The newest lead that started the bot questionnaire in this chat (Step set; may be "done").
- * Needs data.records:read on the token.
  */
-export async function findChatLead(chatId: number) {
+export const findChatLead = (chatId: number) =>
+  findLead(`AND({TelegramChatId}='${chatId}', {Step}!='')`);
+
+/** The newest record matching an Airtable formula. Needs data.records:read on the token. */
+async function findLead(formula: string) {
   if (!AIRTABLE_TOKEN || !AIRTABLE_BASE_ID) throw new Error('not configured');
-  const formula = `AND({TelegramChatId}='${chatId}', {Step}!='')`;
   const res = await fetch(
     `${airtableUrl()}?filterByFormula=${encodeURIComponent(formula)}&sort%5B0%5D%5Bfield%5D=Created`,
     {
@@ -141,9 +174,9 @@ export async function findChatLead(chatId: number) {
   );
   if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
   const { records } = (await res.json()) as {
-    records: { id: string; fields: Record<string, string | undefined> }[];
+    records: { id: string; fields: Fields }[];
   };
-  // Two requests from one chat: the newest one.
+  // Two matches (two requests from one chat): the newest one.
   return records.at(-1);
 }
 

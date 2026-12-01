@@ -11,7 +11,9 @@ import { TELEGRAM_WEBHOOK_SECRET } from 'astro:env/server';
 import {
   esc,
   findChatLead,
+  findContact,
   isLeadId,
+  saveContact,
   telegram,
   toStudio,
   updateLead,
@@ -23,11 +25,12 @@ import { knowledge, replyLang } from '../../lib/chat-knowledge';
 export const prerender = false;
 
 type Chat = { id: number; type: string };
+type From = { language_code?: string; first_name?: string; username?: string };
 type Update = {
   message?: {
     text?: string;
     chat: Chat;
-    from?: { language_code?: string };
+    from?: From;
   };
   callback_query?: {
     id: string;
@@ -57,6 +60,16 @@ const langOf = (locale?: string, fallback?: string): Lang =>
   locale === 'uk' || locale === 'en' ? locale : fallback === 'uk' ? 'uk' : 'en';
 
 type Fields = Record<string, string | undefined>;
+
+// The site's own bot links (v3.18.2): where on the site they tapped «Telegram».
+const SOURCES = ['site_contact', 'site_footer', 'site_done', 'site_error'];
+// A phone number inside a message (they were asked for one after a failed form).
+const PHONE = /\+?\d[\d\s().-]{7,18}\d/;
+
+/** The person for the studio group: their name as a link to the chat, plus @username. */
+const who = (chatId: number, from?: From) =>
+  `<a href="tg://user?id=${chatId}">${esc(from?.first_name || 'Visitor')}</a>` +
+  (from?.username ? ` @${esc(from.username)}` : '');
 
 /** A saved answer in their language (Airtable holds the English button label; typed text as is). */
 function shown(lang: Lang, lead: Fields, step: Step) {
@@ -285,7 +298,10 @@ export const POST: APIRoute = async ({ request, site, url }) => {
               .then((fields) => ({ id: payload, fields }))
               .catch((err) => console.error('telegram: link failed:', err))
           : await findChatLead(chatId);
-      if (!lead) return hello(chatId, langOf(undefined, userLang));
+      if (!lead)
+        return payload && SOURCES.includes(payload)
+          ? welcome(chatId, message.from, langOf(undefined, userLang), payload)
+          : hello(chatId, langOf(undefined, userLang));
       const { Name, Locale, Step } = lead.fields;
       const lang = langOf(Locale, userLang);
       const bot = t(lang).contact.bot;
@@ -315,12 +331,13 @@ export const POST: APIRoute = async ({ request, site, url }) => {
     // running, it's a question about the studio: the AI answers it, as the site chat does.
     const lead = await findChatLead(chatId);
     const step = lead?.fields.Step;
-    if (!lead || !isStep(step))
-      return question(
-        chatId,
-        langOf(lead?.fields.Locale, userLang),
-        message.text.slice(0, 500),
-      );
+    if (!lead || !isStep(step)) {
+      const text = message.text.slice(0, 500);
+      const lang = langOf(lead?.fields.Locale, userLang);
+      const contact = lead ? undefined : await findContact(chatId);
+      if (!contact) return question(chatId, lang, text);
+      return fromContact(contact, chatId, message.from, lang, text);
+    }
     const lang = langOf(lead.fields.Locale, userLang);
     return reply(
       await answer(lead, lang, step, message.text.slice(0, 500), chatId),
@@ -345,6 +362,73 @@ export const POST: APIRoute = async ({ request, site, url }) => {
     if (!answer) return hello(chatId, lang);
     // Plain text (no parse_mode): nothing the model writes is read as markup.
     return reply({ method: 'sendMessage', chat_id: chatId, text: answer });
+  }
+
+  /**
+   * First /start from a site link with no lead in this chat: a record (once per chat), a note to
+   * the studio group, and a greeting; site_error asks for the phone the form didn't deliver.
+   */
+  async function welcome(
+    chatId: number,
+    from: From | undefined,
+    lang: Lang,
+    source: string,
+  ) {
+    if (!(await findContact(chatId))) {
+      const name = [from?.first_name, from?.username && `@${from.username}`]
+        .filter(Boolean)
+        .join(' ');
+      await Promise.all([
+        saveContact(chatId, name || 'Telegram', lang, source).catch((err) =>
+          console.error('telegram: contact not saved:', err),
+        ),
+        toStudio(
+          `<b>💬 Telegram contact</b> (${lang.toUpperCase()}) from ${source}\n\n${who(chatId, from)}`,
+        ).catch((err) => console.error('telegram: note failed:', err)),
+      ]);
+    }
+    const bot = t(lang).contact.bot;
+    const form = new URL(localizePath(lang, '#contact'), site ?? url).href;
+    return reply({
+      method: 'sendMessage',
+      chat_id: chatId,
+      text: (source === 'site_error' ? bot.welcomeError : bot.welcome)
+        .replace('{name}', from?.first_name ?? '')
+        .replace('{form}', form),
+    });
+  }
+
+  /**
+   * A message from a Telegram contact: the studio group sees it; a phone number is saved on the
+   * record and thanked, anything else gets the AI answer as before.
+   */
+  async function fromContact(
+    contact: { id: string; fields: Fields },
+    chatId: number,
+    from: From | undefined,
+    lang: Lang,
+    text: string,
+  ) {
+    const match = text.match(PHONE)?.[0];
+    // 10+ digits: a Ukrainian number (067…) or longer; budgets like «10 000-20 000» stay text.
+    const phone =
+      match && match.replace(/\D/g, '').length >= 10 ? match : undefined;
+    await Promise.all([
+      toStudio(
+        `💬 ${who(chatId, from)} (${esc(contact.fields.Source ?? 'Telegram')}):\n${esc(text)}${phone ? `\n📞 <b>${esc(phone)}</b>` : ''}`,
+      ).catch((err) => console.error('telegram: forward failed:', err)),
+      phone &&
+        updateLead(contact.id, { Phone: phone }).catch((err) =>
+          console.error('telegram: phone not saved:', err),
+        ),
+    ]);
+    if (phone)
+      return reply({
+        method: 'sendMessage',
+        chat_id: chatId,
+        text: t(lang).contact.bot.gotPhone,
+      });
+    return question(chatId, lang, text);
   }
 
   function hello(chatId: number, lang: Lang) {

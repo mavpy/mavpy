@@ -126,7 +126,7 @@ Same model and knowledge as the chat; all best effort (no AI = the flow works as
 - [ ] Cookie banner: a "change cookie settings" link (only matters once `PUBLIC_GA_ID` is set).
 
 ## Decisions for Nikita
-- **v3.18.2 (Serhii, 2026-12-01), Nikita's side of the call path:** Airtable columns `CallTime`, `Bonus` (text; added by Nikita 2026-12-01; `Channel` dropped, the form no longer asks it); merge duplicate leads by phone; budget/launch questions dropped and call time skipped when the form gave one (done 2026-12-01); the group card «call by …» with Take / No answer / Call done; the bot: site language, `start=chat_<id>` picks up the chat summary, `start=site_contact|site_footer|site_done|site_error` as sources; `/api/chat` `suggestedPlan` (the «Book a call» button in the chat then picks that package).
+- **v3.18.2 (Serhii, 2026-12-01), Nikita's side of the call path:** Airtable columns `CallTime`, `Bonus` (text; added by Nikita 2026-12-01; `Channel` dropped, the form no longer asks it); merge duplicate leads by phone; budget/launch questions dropped and call time skipped when the form gave one (done 2026-12-01); the group card «call by …» with Take / No answer / Call done; the bot: site language, `start=chat_<id>` picks up the chat summary, `start=site_contact|site_footer|site_done|site_error` as sources (done 2026-12-01: a greeting, a contact record `Source=tg_<link>` with no phone until they send one, a note to the group, their messages forwarded to the group); `/api/chat` `suggestedPlan` (the «Book a call» button in the chat then picks that package).
 - **New bot username** without «Leads» (Serhii, 2026-12-01: keep @MavpyLeadsBot for now, rename later). Change `src/data/site.ts` and `FLOW.telegramBot` in `src/data/flow-config.ts`.
 
 Technical and setup calls that are Nikita's alone.
@@ -146,6 +146,7 @@ Copy, translation, prices, contact details and brand content. Nikita and Serhii 
 
 - Bot questionnaire (already built): confirm the questions and button options (call slot, skipped when the form gave a call time; business; current site. Budget and launch dropped in v3.18.2), plus the "Start over" copy (intro line, button, "already have your answers" reply).
 - The cookie banner copy.
+- Bot greetings for the site's Telegram links (`contact.bot.welcome`, `welcomeError`, `gotPhone`, v3.18.2): drafted by Nikita's side, `// review: Serhii`.
 - Default language, and whether to remember the visitor's choice.
 - Hero: add a stats line ("X projects · Y years · Upwork rating") and a second "See cases" button?
 - Which pricing tier is recommended.
