@@ -3,7 +3,9 @@
 // each card is a 6-row subgrid (top, title, text, price, points, button), so the rows line up
 // across cards when a uk title wraps. Both prices are in the markup and cross-fade on the section's
 // data-pay (the design swaps the text with JS); without JS the pay-once price shows.
-// A plan's button presets the contact form's goal and pay mode (input[name=goal|pay], in Contact).
+// A plan's button picks that package in the contact form (the «Package» chips) and keeps the pay
+// mode; «Not sure which one?» under the cards picks «Not sure yet». Contact's script handles every
+// [data-goal] link on the page (v3.18.2).
 // New Year offer (uk only, src/data/promo.ts): the promo price with «з 1 січня — <price>» under it
 // and a banner above the cards; once <html data-promo-over> is set, the plan price shows alone.
 import Arrow from '../ui/Arrow.astro';
@@ -115,6 +117,7 @@ const later = promo ? 'hidden promo-over:block' : '';
           <Button
             href={contact}
             data-goal={plan.goal}
+            data-cta="pricing_card"
             block
             class="tab:max-desk:w-auto tab:max-desk:self-start desk:self-end"
           >
@@ -129,6 +132,22 @@ const later = promo ? 'hidden promo-over:block' : '';
         </li>
       ))}
     </ul>
+    <p class="mt-[max(16px,calc(24*var(--u)))] text-center">
+      <a
+        href={contact}
+        data-goal="unsure"
+        data-cta="pricing_unsure"
+        class="group/u inline-flex items-center gap-[8px] text-small text-text-2 underline decoration-line underline-offset-4 transition-colors hover:text-black hover:decoration-amber-500"
+      >
+        {p.unsure}
+        <span
+          aria-hidden="true"
+          class="inline-flex transition-transform duration-200 ease-mv group-hover/u:translate-x-[4px]"
+        >
+          <Arrow />
+        </span>
+      </a>
+    </p>
     <p class="mt-[20px] text-small text-text-2">{p.note}</p>
   </Container>
 </section>
@@ -141,13 +160,5 @@ const later = promo ? 'hidden promo-over:block' : '';
       section.dataset.pay = btn.value;
       for (const b of payBtns)
         b.setAttribute('aria-pressed', String(b === btn));
-    });
-  for (const a of section.querySelectorAll<HTMLElement>('[data-goal]'))
-    a.addEventListener('click', () => {
-      const goal =
-        document.querySelector<HTMLInputElement>('input[name="goal"]');
-      if (goal) goal.value = a.dataset.goal!;
-      const pay = document.querySelector<HTMLInputElement>('input[name="pay"]');
-      if (pay) pay.value = section.dataset.pay!;
     });
 </script>
