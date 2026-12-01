@@ -8,6 +8,11 @@ export const site = {
     handle: '@MavpyLeadsBot',
     href: 'https://t.me/MavpyLeadsBot',
   },
+  // Viber on the same number (Serhii, 2026-12-01). Opens the app on phones; desktops need Viber installed.
+  viber: {
+    handle: '+380 99 220 83 43',
+    href: 'viber://chat?number=%2B380992208343',
+  },
   instagram: {
     handle: '@mavpy_agency',
     href: 'https://www.instagram.com/mavpy_agency/',
