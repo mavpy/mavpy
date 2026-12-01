@@ -99,7 +99,15 @@ His Trello cards: **Update Figma**, **Block Design**, **Animations & Micro-inter
 - [ ] **Allow search indexing:** set `indexable = true` in `src/pages/robots.txt.ts`, deploy, check /robots.txt lists the sitemap, submit it in Google Search Console.
 - [ ] Final check on production, then retake the README screenshots (1440 px @1x, method in the M8 notes under Done).
 
+### Chat widget v1 (branch `feat/chat`, 2026-12-01)
+
+- [x] AI chat bottom-right (`ui/Chat.astro`, `/api/chat`): answers from the page copy plus `src/data/chat-faq.md`, streams plain text, form + Telegram links always under the input. Same-origin check, 8 messages a minute per IP (`CHAT_LIMIT` binding), 500-char questions, last 12 messages.
+  - Model: `gemini-3.5-flash-lite` (the full Flash models answered 503 «high demand» on the free tier). Workers AI dropped (Nikita, 2026-12-01: Gemini works well). The reply language comes from the question's script (Cyrillic → UA, Latin → EN) because the model followed the page copy otherwise.
+- [ ] Lighthouse with the widget, `/` and `/en/`.
+
 ## Later (ideas, not planned)
+
+- [ ] Chat v2: book a call slot through the bot flow (tools). Log questions somewhere to see what visitors ask (personal data: decide first).
 
 - [ ] Bot: AI follow-up questions and a short lead summary for the call.
 - [ ] Cookie banner: a "change cookie settings" link (only matters once `PUBLIC_GA_ID` is set).
@@ -115,6 +123,7 @@ Technical and setup calls that are Nikita's alone.
 - When to move hosting to Cloudflare (can happen now, see Now).
 - Airtable gets `Plan` and `Source` columns (Serhii, 2026-11-30, v3.17; changes Nikita's 2026-11-27 «Telegram only»). Add both as text fields; until then records are saved without them.
 - New Year offer switches to January prices in the browser (inline script, `html[data-promo-over]`), no redeploy (Serhii, 2026-11-30). Without JS the promo prices stay. Remove the offer code in January.
+- Chat model: Gemini Flash-Lite, decided 2026-12-01. Free tier: Google may use prompts to improve its products (the widget says not to share personal data); the paid tier turns that off if it matters.
 - Studio accounts (Airtable, Resend, GA, Cloudflare hosting) move to mavpy.studio@gmail.com (agreed with Serhii 2026-11-21). Telegram bot/group and the GitHub org stay as they are (Nikita, 2026-11-26).
 
 ## To settle with Serhii
@@ -128,6 +137,7 @@ Copy, translation, prices, contact details and brand content. Nikita and Serhii 
 - Which pricing tier is recommended.
 - New Year offer banner on phones uses a shorter text (`pricing.promo.banner[2]`) to fit 2 lines at 390px: approve the wording.
 - Button extra effects: shine or magnetic?
+- Chat widget: its look (no design yet; built from the site's tokens: dark round button, white panel, amber user bubbles), the UA strings (`chat`, marked review), the FAQ in `src/data/chat-faq.md` (lines marked `TODO(copy)` are guesses: revisions, hosting, ownership, platforms, languages, ads), and whether it shows on both languages from launch.
 - Testimonials autoplay: the previous card now peeks into the left gutter on desktop (Figma shows the row starting at the column).
 
 ## Done
