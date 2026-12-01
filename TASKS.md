@@ -286,6 +286,7 @@ Notes are kept: they explain why things are built the way they are.
 - [x] Hero bar merged with the first letter of MORE / БІЛЬШЕ, same height as the letters (Nikita, 2026-11-21)
   - The bar is a run of the font's own I glyphs (`aria-hidden`), not a box: Chrome snaps box backgrounds to whole pixels but draws text at sub-pixel positions, so a box was up to 1 device px off. Glyphs step by exactly half their ink width so every pixel is covered twice and the edges stay smooth. Measured at 2x from 320 to 1920 in both languages: same top and bottom rows as the letters; effective edges within 0.25 device px. `--color-ink` removed (the bar now uses the text colour).
 - [x] GA4 prepped but off: `PUBLIC_GA_ID` + cookie banner (EN/UK)
+  - Replaced by PostHog (Nikita, 2026-12-01): EU cloud, project in the mavpy.studio account, key in `PUBLIC_POSTHOG_KEY` (set only on production builds). Same banner; the loader runs only after Accept. Events: autocapture + pageviews + session replay, plus `lead_submitted` (prop `goal`) and `chat_opened`. Telegram clicks come from autocapture (links to t.me).
   - `components/Consent.astro`, rendered from Base only when the var is set. Consent Mode v2 defaults all denied; Accept grants `analytics_storage` only (no ads). gtag.js is never requested before Accept; choice in localStorage (`mavpy-consent`). No "change cookie settings" link yet: clearing site data brings the banner back.
 
 ### M10: After Serhii's call (2026-11-21)

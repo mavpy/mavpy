@@ -53,7 +53,7 @@ Set them in `.env` locally and in the host's project settings for production. Al
 | `AIRTABLE_TABLE`     | Table name, default `Leads`. Fields: Name, Phone, Email, Locale, Page, Status                                                 |
 | `RESEND_API_KEY`     | Auto-reply e-mail to the visitor. No key means no auto-reply                                                                  |
 | `MAIL_FROM`          | Sender, e.g. `MAVPY <hello@your-domain>`. Needs a domain verified in Resend; empty uses Resend's test sender                  |
-| `PUBLIC_GA_ID`       | GA4 measurement id (`G-...`). Empty = no analytics. Set = cookie banner; gtag loads only after Accept. Baked in at build time |
+| `PUBLIC_POSTHOG_KEY` | PostHog project API key (`phc_...`, EU cloud). Empty = no analytics. Set = cookie banner; PostHog loads only after Accept. Baked in at build time |
 
 Delivery code is in `src/lib/leads.ts`; the form action and its validation are in `src/actions/index.ts`.
 

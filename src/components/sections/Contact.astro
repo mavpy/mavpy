@@ -373,6 +373,10 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
         success.querySelector<HTMLElement>('[data-tg]')!.hidden = false;
         success.querySelector<HTMLElement>('[data-plain]')!.hidden = true;
       }
+      // Analytics (no personal data): the plan the visitor picked, if any.
+      window.posthog?.capture('lead_submitted', {
+        goal: data.get('goal') || undefined,
+      });
       form.hidden = true;
       success.hidden = false;
       success.focus();

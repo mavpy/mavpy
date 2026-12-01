@@ -30,10 +30,10 @@ export const en = {
   a11y: {
     skipToContent: 'Skip to content',
   },
-  // Cookie banner; only shown when GA is configured (PUBLIC_GA_ID).
+  // Cookie banner; only shown when PostHog is configured (PUBLIC_POSTHOG_KEY).
   consent: {
     label: 'Cookie consent',
-    text: 'We use cookies for anonymous analytics (Google Analytics) to improve the site.',
+    text: 'We use cookies for anonymous analytics (PostHog) to improve the site.',
     accept: 'Accept',
     decline: 'Decline',
   },

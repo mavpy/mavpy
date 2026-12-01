@@ -37,8 +37,8 @@ export default defineConfig({
       MAIL_FROM: secret(),
       // Chat widget (/api/chat): Gemini key from aistudio.google.com/apikey.
       GOOGLE_GENERATIVE_AI_API_KEY: secret(),
-      // GA4 measurement id (G-...). Unset = no banner, no gtag. Public: it ends up in the page anyway.
-      PUBLIC_GA_ID: envField.string({
+      // PostHog project API key (phc_..., EU cloud). Unset = no banner, no analytics. Public by design.
+      PUBLIC_POSTHOG_KEY: envField.string({
         context: 'client',
         access: 'public',
         optional: true,
