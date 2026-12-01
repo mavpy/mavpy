@@ -22,6 +22,8 @@ export type Lead = {
   plan?: string;
   /** utm_source of the visit, or 'direct'. */
   source?: string;
+  /** What they asked in the site chat, summed up by the AI (Telegram only, no Airtable column). */
+  chat?: string;
   page?: string;
 };
 
@@ -149,6 +151,7 @@ async function toTelegram(lead: Lead) {
   ];
   if (lead.plan) lines.push(`Plan: ${esc(lead.plan)}`);
   if (lead.source) lines.push(`Source: ${esc(lead.source)}`);
+  if (lead.chat) lines.push(`Chat: ${esc(lead.chat)}`);
   if (lead.page) lines.push(`Page: ${esc(lead.page)}`);
   await toStudio(lines.join('\n'));
 }

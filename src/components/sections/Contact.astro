@@ -168,6 +168,8 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
           <input type="hidden" name="goal" value="" />
           <input type="hidden" name="pay" value="" />
           <input type="hidden" name="source" value="" />
+          <!-- The chat widget's conversation (JSON), so the lead says what they already asked. -->
+          <input type="hidden" name="chat" value="" />
           <input type="hidden" name="locale" value={lang} />
           <!-- Honeypot: off-screen and out of the tab order; people never see it, bots fill it. -->
           <div class="absolute -left-[9999px]" aria-hidden="true">

@@ -287,6 +287,11 @@ const link =
           log.scrollTop = log.scrollHeight;
         }
         history.push({ role: 'assistant', content: out });
+        // The contact form sends the chat along, so the studio sees what was already asked.
+        const field = document.querySelector<HTMLInputElement>(
+          'form input[name=chat]',
+        );
+        if (field) field.value = JSON.stringify(history.slice(-MAX_MESSAGES));
       } catch (status) {
         // The question goes back into the field and out of the history, so a retry is one tap.
         answer.parentElement!.remove();
