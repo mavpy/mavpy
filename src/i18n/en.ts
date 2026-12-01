@@ -75,7 +75,7 @@ export const en = {
       '30+ projects since 2022',
       'Fixed price, no surprises',
       'Founder-led, direct',
-      'Reply within 24h',
+      'A call within the hour',
       'Pay in 3 parts',
       'Booking, CRM and bot wired in',
       'You own the site and the code',
@@ -306,7 +306,9 @@ export const en = {
     pay: { once: 'Pay once', parts: 'Pay in 3 parts' },
     from: 'from',
     badge: 'Popular',
-    cta: 'Discuss your project',
+    cta: 'Book a call',
+    // Under the cards: to the form with «Not sure yet».
+    unsure: 'Not sure which one? Serhii will help on a free call',
     note: 'Need a Telegram bot, CRM or another feature? It can be added to any package.',
     // New Year offer, Ukrainian page only (see src/data/promo.ts); undefined here.
     promo: undefined as Promo | undefined,
@@ -361,12 +363,13 @@ export const en = {
   },
   contact: {
     label: 'Contact',
-    title: 'Free 15‑minute\nsite review',
-    sub: 'We’ll look at your site or idea together and show what will bring more enquiries. Free, no obligation.',
+    title: 'Free\n15‑minute call',
+    sub: 'Serhii will give you an exact price for your business and suggest what will bring more leads. No obligation.',
     // The contacts column next to the form.
     side: {
       title: 'Prefer to talk directly?',
       phone: 'Phone',
+      viber: 'Viber',
       email: 'Email',
       instagram: 'Instagram',
       telegram: 'Telegram',
@@ -377,28 +380,54 @@ export const en = {
     // Country-code picker (screen-reader name) and the number hint for the default +380.
     country: 'Country code',
     phoneHint: '67 123 45 67',
-    email: 'Email',
-    emailPlaceholder: 'you@company.com',
-    cta: 'Book a free review',
-    reply: 'We reply within 24 hours · no spam',
+    cta: 'Book a call',
+    // While the form is sending.
+    sending: 'Booking…',
+    // Under the button: within working hours / outside them (Kyiv time, src/data/flow-config.ts).
+    reply: 'We’ll call within an hour · no spam',
+    replyLater: 'We’ll call at the time you pick · no spam',
+    // Next to the button: who calls (photo from the team section).
+    caller: 'Serhii will call you',
+    callerName: 'Serhii',
+    // Choice chips (v3.18.2). Values are fixed; the labels are the copy.
+    callTime: {
+      label: 'When should we call?',
+      options: {
+        hour: 'Within an hour',
+        today_later: 'Later today',
+        tomorrow_morning: 'Tomorrow morning',
+        tomorrow_afternoon: 'Tomorrow afternoon',
+        next_morning: 'Monday morning',
+        next_afternoon: 'Monday afternoon',
+      },
+    },
+    plan: { label: 'Package', unsure: 'Not sure yet' },
+    channel: {
+      label: 'Preferred contact',
+      options: { call: 'Call', telegram: 'Telegram', viber: 'Viber' },
+    },
+    // Next to the button once the banana game was won (Hero).
+    bonus: '🍌 −5% bonus applied',
     errors: {
       required: 'Please fill this in',
-      email: 'Enter a valid e-mail',
       phone: 'Enter a valid phone number',
       short: 'Too short',
     },
-    // Replaces the form after a successful submit.
-    // After the form (variant A, Serhii 2026-11-28). plain*: when there is no bot link.
-    successTitle: 'Got it. One step left',
-    success:
-      'Confirm it in Telegram: we’ll get in touch faster and ask 2–⁠3 quick questions right away.',
-    successNote: 'Opens Telegram · @MavpyLeadsBot',
-    plainTitle: 'Got it, thanks',
-    plain: 'We’ll get back within 24 hours to set a time for the call.',
-    // Success-card button to the studio bot (shown when the lead got an id). TODO(copy)
-    telegram: 'Confirm in Telegram',
-    // The studio e-mail is appended, so people can still reach us.
-    error: 'The request didn’t go through. Try again or write to',
+    // The success screen in place of the form (v3.18.2): who calls and when, no further steps.
+    // {name}, {caller}, {when}, {phone} are filled in. «when» by the call time picked.
+    doneTitle: 'Done, {name}!',
+    doneText: '{caller} will call you {when} from {phone}.',
+    when: {
+      hour: 'within an hour',
+      today_later: 'today before 7 pm (Kyiv time)',
+      tomorrow_morning: 'tomorrow between 9 am and 12 pm (Kyiv time)',
+      tomorrow_afternoon: 'tomorrow between 1 pm and 6 pm (Kyiv time)',
+      next_morning: 'on Monday between 9 am and 12 pm (Kyiv time)',
+      next_afternoon: 'on Monday between 1 pm and 6 pm (Kyiv time)',
+    },
+    write: 'Rather text?',
+    // Delivery failed: {phone} and {telegram} become links.
+    error: 'It didn’t go through. Call us at {phone} or write to {telegram}.',
     // Auto-reply e-mail to the person who submitted the form. {name} is replaced.
     // TODO(copy): draft, check with Serhii.
     autoReply: {
@@ -497,29 +526,29 @@ export const en = {
   // Chat widget (ui/Chat.astro, /api/chat). The answers themselves come from the model.
   chat: {
     open: 'Ask a question',
-    title: 'Questions about MAVPY',
+    title: 'Marina',
     close: 'Close chat',
     // Under the title, and the greeting bubble next to the button (once per visit, tablets and up).
-    status: 'AI assistant · online',
-    teaser: 'Hi! Ask me about prices, timelines or how we work.',
+    status: 'MAVPY AI assistant',
+    teaser: 'Not sure which package fits? Tell me what you do and I’ll help in a minute.',
     dismiss: 'Hide',
     intro:
-      'Hi! Ask about our packages, prices, timelines or how we work. For a quote on your project, leave a request or write to us in Telegram.',
+      'Hi, I’m Marina, MAVPY’s AI assistant. I’ll help you pick a package and tell you what it costs.',
     starters: [
+      'Which package fits me?',
       'How much is a landing page?',
       'How long does it take?',
-      'What do I need to prepare?',
     ],
     label: 'Your question',
     placeholder: 'Type your question…',
     send: 'Send',
-    note: 'It can make mistakes, and the final price is set on a call. Please don’t share personal data here.',
-    toForm: 'Leave a request',
-    toTelegram: 'Telegram',
+    note: 'I’m an AI and can make mistakes. Serhii gives the exact price on the call.',
+    toForm: 'Book a call',
+    toTelegram: 'Continue in Telegram',
     errors: {
       limit: 'Too many messages. Please wait a minute and try again.',
       failed:
-        'The assistant is unavailable right now. Leave a request or write to us in Telegram, and we’ll reply.',
+        'Marina is unavailable right now. Book a call or write to us in Telegram.',
     },
   },
 };
