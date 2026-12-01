@@ -105,11 +105,19 @@ His Trello cards: **Update Figma**, **Block Design**, **Animations & Micro-inter
   - Model: `gemini-3.5-flash-lite` (the full Flash models answered 503 «high demand» on the free tier). Workers AI dropped (Nikita, 2026-12-01: Gemini works well). The reply language comes from the question's script (Cyrillic → UA, Latin → EN) because the model followed the page copy otherwise.
 - [ ] Lighthouse with the widget, `/` and `/en/`.
 
+### AI round 2 (branch `feat/ai-round2`, 2026-12-01)
+
+Same model and knowledge as the chat; all best effort (no AI = the flow works as before). One helper: `generate()` in `lib/chat-model.ts`.
+
+- [x] Call brief: when the bot questionnaire finishes, the studio summary ends with «🤖 Brief» (likely need, package, two questions for the call). Only the answers go to the model, no name, phone or email.
+- [x] The bot answers free-text questions from the site's facts when no questionnaire is running (single question, no history; 8 a minute per chat). Falls back to the old hello text.
+- [x] Chat → lead: the chat widget fills a hidden `chat` field in the contact form; the action sums it up in 1–2 lines, and the Telegram lead shows `Chat: …` (and in Airtable's `Chat` column; Nikita added `Chat`, `Plan` and `Source` 2026-12-01; a missing optional column is now dropped on its own, not with Plan/Source).
+- [ ] Check on the preview URL: point the bot's webhook there (Nikita), ask the bot a question, finish a questionnaire (brief), and send a lead after chatting (Chat line).
+
 ## Later (ideas, not planned)
 
 - [ ] Chat v2: book a call slot through the bot flow (tools). Log questions somewhere to see what visitors ask (personal data: decide first).
 
-- [ ] Bot: AI follow-up questions and a short lead summary for the call.
 - [ ] Cookie banner: a "change cookie settings" link (only matters once `PUBLIC_GA_ID` is set).
 
 ## Decisions for Nikita
@@ -121,7 +129,6 @@ Technical and setup calls that are Nikita's alone.
 - Domain: mavpy.dev or mavpy.com.ua (when the design is final).
 - Whether Nikita's photo goes in the team block (waiting on Serhii's two variants).
 - When to move hosting to Cloudflare (can happen now, see Now).
-- Airtable gets `Plan` and `Source` columns (Serhii, 2026-11-30, v3.17; changes Nikita's 2026-11-27 «Telegram only»). Add both as text fields; until then records are saved without them.
 - New Year offer switches to January prices in the browser (inline script, `html[data-promo-over]`), no redeploy (Serhii, 2026-11-30). Without JS the promo prices stay. Remove the offer code in January.
 - Chat model: Gemini Flash-Lite, decided 2026-12-01. Free tier: Google may use prompts to improve its products (the widget says not to share personal data); the paid tier turns that off if it matters.
 - Studio accounts (Airtable, Resend, GA, Cloudflare hosting) move to mavpy.studio@gmail.com (agreed with Serhii 2026-11-21). Telegram bot/group and the GitHub org stay as they are (Nikita, 2026-11-26).
@@ -138,6 +145,7 @@ Copy, translation, prices, contact details and brand content. Nikita and Serhii 
 - New Year offer banner on phones uses a shorter text (`pricing.promo.banner[2]`) to fit 2 lines at 390px: approve the wording.
 - Button extra effects: shine or magnetic?
 - Chat widget: its look (no design yet; built from the site's tokens: dark round button, white panel, amber user bubbles), the UA strings (`chat`, marked review), the FAQ in `src/data/chat-faq.md` (lines marked `TODO(copy)` are guesses: revisions, hosting, ownership, platforms, languages, ads), and whether it shows on both languages from launch.
+- AI in the bot and leads: the «🤖 Brief» format in the studio summary, and whether the bot's answers sound right.
 - Testimonials autoplay: the previous card now peeks into the left gutter on desktop (Figma shows the row starting at the column).
 
 ## Done

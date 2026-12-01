@@ -6,29 +6,21 @@ import { env } from 'cloudflare:workers';
 import { z } from 'astro/zod';
 import { streamText } from 'ai';
 import { chatModel } from '../../lib/chat-model';
-import { knowledge, replyLang } from '../../lib/chat-knowledge';
+import {
+  MAX_CHARS,
+  Messages,
+  knowledge,
+  replyLang,
+} from '../../lib/chat-knowledge';
 
 export const prerender = false;
 
-// The widget sends at most the last MAX_MESSAGES; longer conversations lose their oldest turns.
-export const MAX_MESSAGES = 12;
-export const MAX_CHARS = 500;
-
 const Body = z.object({
   lang: z.enum(['uk', 'en']),
-  messages: z
-    .array(
-      z.object({
-        role: z.enum(['user', 'assistant']),
-        // Assistant turns are our own answers echoed back: allow them a longer cap.
-        content: z.string().trim().min(1).max(2000),
-      }),
-    )
-    .min(1)
-    .max(MAX_MESSAGES)
-    .refine(
-      (m) => m.at(-1)!.role === 'user' && m.at(-1)!.content.length <= MAX_CHARS,
-    ),
+  // The last turn is the visitor's new question.
+  messages: Messages.refine(
+    (m) => m.at(-1)!.role === 'user' && m.at(-1)!.content.length <= MAX_CHARS,
+  ),
 });
 
 export const POST: APIRoute = async ({ request, url }) => {
