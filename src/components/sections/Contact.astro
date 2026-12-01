@@ -1,9 +1,10 @@
 ---
 // Contact: one white card, contacts on the left (4fr) and the form in an amber frame on the right
 // (8fr); below 1200px they stack, and on phones the form comes first.
-// v3.18.2 (the path «site → call», Serhii 2026-12-01): name + phone, then three rows of chips —
-// when to call (only times we can keep: src/data/flow-config.ts), the package (a pricing card or
-// «Not sure which one?» picks it), how to reach them. No e-mail. Next to the button: who calls.
+// v3.18.2 (the path «site → call», Serhii 2026-12-01): name, phone, the package (a dropdown; a
+// pricing card or «Not sure which one?» picks it) and one row of chips: when to call (only times we
+// can keep: src/data/flow-config.ts). No e-mail; Telegram and Viber are offered on «Done» instead of
+// a third question (form slimmed down the same evening). Next to the button: who calls.
 // After sending, the form turns into «Done»: who calls, when, from which number. No further steps.
 // Pages are static, so the form posts through the `contact` action from a script (JS required).
 // Validation: native constraints, shown as our own localized inline errors; the server re-checks.
@@ -83,9 +84,6 @@ const plans = [
   ...pricing.plans.map((p) => ({ value: p.goal, label: p.kind })),
   { value: 'unsure', label: contact.plan.unsure },
 ];
-const channels = Object.entries(contact.channel.options).map(
-  ([value, label]) => ({ value, label }),
-);
 // Error text with the phone and Telegram as links.
 const [errBefore, errRest] = contact.error.split('{phone}');
 const [errMid, errAfter] = errRest.split('{telegram}');
@@ -142,7 +140,7 @@ const link =
 
       <div class="rounded-[12px] border-2 border-amber-500 bg-snow p-[20px] max-tab:order-first desk:p-[max(24px,calc(56*var(--u)))]">
         <form method="post" novalidate data-messages={JSON.stringify(messages)}>
-          <div class="grid gap-x-g gap-y-[28px] desk:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div class="grid gap-x-g gap-y-[28px] desk:grid-cols-2">
             <Input
               label={contact.name}
               name="name"
@@ -196,26 +194,45 @@ const link =
                 </select>
               </div>
             </Input>
+            <div class="col-span-full flex flex-col gap-[10px]">
+              <label
+                for="field-goal"
+                class="text-[15px] font-medium text-text-2"
+              >
+                {contact.plan.label}
+              </label>
+              <div class="relative">
+                <select
+                  id="field-goal"
+                  name="goal"
+                  class="frame w-full cursor-pointer appearance-none pr-[44px] pl-[16px]"
+                >
+                  {plans.map((o) => (
+                    <option value={o.value} selected={o.value === 'unsure'}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+                <svg
+                  viewBox="0 0 89 45"
+                  class="pointer-events-none absolute top-1/2 right-[16px] w-[12px] -translate-y-1/2"
+                  fill="none"
+                  stroke="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M1 1 44.5 44 88 1"
+                    stroke-width="2"
+                    vector-effect="non-scaling-stroke"
+                  />
+                </svg>
+              </div>
+            </div>
             <Chips
               legend={contact.callTime.label}
               name="callTime"
               options={times}
               checked="tomorrow_morning"
-              class="col-span-full"
-            />
-            <Chips
-              legend={contact.plan.label}
-              name="goal"
-              options={plans}
-              checked="unsure"
-              class="col-span-full"
-            />
-            <Chips
-              legend={contact.channel.label}
-              name="channel"
-              options={channels}
-              checked="call"
-              size="sm"
               class="col-span-full"
             />
           </div>
@@ -418,10 +435,8 @@ const link =
     );
     if (!el) return;
     if (el.dataset.goal) {
-      const radio = form.querySelector<HTMLInputElement>(
-        `input[name=goal][value="${el.dataset.goal}"]`,
-      );
-      if (radio) radio.checked = true;
+      (form.elements.namedItem('goal') as HTMLSelectElement).value =
+        el.dataset.goal;
       const pay = document.getElementById('pricing')?.dataset.pay;
       if (pay && el.closest('#pricing')) field('pay').value = pay;
     }
@@ -551,7 +566,6 @@ const link =
       capture('form_submit', {
         plan: data.get('goal'),
         callTime: data.get('callTime'),
-        channel: data.get('channel'),
         bonus: Boolean(data.get('bonus')),
         lang: data.get('locale'),
         utm_source: data.get('source') || undefined,

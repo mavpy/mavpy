@@ -401,10 +401,6 @@ export const uk: Dict = {
       },
     },
     plan: { label: 'Пакет', unsure: 'Ще не знаю' },
-    channel: {
-      label: 'Як зручніше зв’язатися?',
-      options: { call: 'Дзвінок', telegram: 'Telegram', viber: 'Viber' },
-    },
     bonus: '🍌 Бонус −5% застосовано',
     errors: {
       required: 'Заповніть це поле',

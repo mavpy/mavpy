@@ -413,10 +413,6 @@ export const en = {
       },
     },
     plan: { label: 'Package', unsure: 'Not sure yet' },
-    channel: {
-      label: 'Preferred contact',
-      options: { call: 'Call', telegram: 'Telegram', viber: 'Viber' },
-    },
     // Next to the button once the banana game was won (Hero).
     bonus: '🍌 −5% bonus applied',
     errors: {
