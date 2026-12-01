@@ -68,6 +68,17 @@ export const en = {
     statement: ['Not just', 'a new', 'website'],
     note: ['Scoped, priced upfront,', 'delivered end-to-end.'],
     cta: 'Get my estimate',
+    // The banana game (Banana.astro): land it on the ledge right of «MORE» for a −5% bonus.
+    banana: {
+      hit: 'Nice shot!',
+      // Until 31.12 / from 1.01 (src/data/promo.ts).
+      text: 'Your bonus: −5% on top of the New Year price.',
+      textAfter: 'Your bonus: −5% on any package.',
+      note: 'It’s already in the form.',
+      cta: 'Book a call',
+      close: 'Close',
+      points: '−5%',
+    },
   },
   trust: {
     label: 'Why clients work with us',

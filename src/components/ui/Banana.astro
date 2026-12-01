@@ -1,18 +1,35 @@
 ---
-// The banana in the hero (Serhii, 2026-12-01, v3.18.1). It is thrown up from below the section,
-// turns slowly a couple of times, glances off the side walls and drops onto the empty space under
-// «clients». Hover (mouse) or tap (touch): a soft hop, and it drops somewhere else — on the empty
-// space or on top of letters, never over them.
-// Where it may rest: the hero's text ([data-solid]) is measured glyph by glyph (canvas metrics give
-// the real letter shapes; line boxes are much taller), and a spot is valid only if the banana's box
-// touches no glyph, the button or a section edge. The flight is a ballistic arc (gravity) with the
-// side walls folded in, timed to land exactly on the chosen spot.
-// Only `translate`/`rotate` change, one rAF loop that stops at rest. Off screen it skips straight
-// to the spot; with reduced motion it just lies there. Decorative: hidden from screen readers.
+// The banana game in the hero (Serhii, 2026-12-01; v3.18.1 flight, v3.18.2 game).
+// Flight: thrown up from below the section, it turns slowly a couple of times, glances off the
+// side walls and drops onto the empty space under «clients».
+// Play: the mouse makes it wobble; a click (or tap) throws it. Where you hit it aims the throw:
+// the right side sends it left, the left side right, the further from the middle the further.
+// Goal: the ledge right of «НОВІ». After 3 misses the ledge glows and the 4th throw lands on it.
+// On the ledge: «−5%» pops, confetti, and a note with the bonus (−5% on top of the New Year price,
+// on any package after 1.01). The bonus goes into the form (Contact.astro) and the lead.
+// Physics: it only rests where its box touches no letter, the button or an edge; the hero's text
+// ([data-solid]) is measured glyph by glyph (canvas metrics; line boxes are much taller). If it
+// lands with its middle over nothing, it tips over that side and falls to what is below.
+// Size: 72px on phones (it has to fit between the tagline and the ledge), ~140px at 1920.
+// Only `translate`/`rotate` change; one rAF loop that stops at rest. Off screen it skips to the
+// spot; with reduced motion it just lies there. Decorative for screen readers (the bonus note is
+// a status message).
 import banana from '../../assets/v3/banana.svg?url';
+import Arrow from './Arrow.astro';
+import { getLang, localizePath, t } from '../../i18n/utils';
+
+const lang = getLang(Astro.url);
+const { hero } = t(lang);
+const b = hero.banana;
 ---
 
 <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-10">
+  <!-- The target ledge: placed by the script right of «НОВІ», on its baseline. -->
+  <i
+    data-ledge
+    hidden
+    class="absolute h-[3px] rounded-full bg-black transition-colors duration-300 data-hint:bg-amber-500 data-hint:motion-safe:animate-ledge data-hit:bg-amber-500 [&[hidden]]:hidden"
+  ></i>
   <img
     data-banana
     src={banana}
@@ -21,26 +38,107 @@ import banana from '../../assets/v3/banana.svg?url';
     height="606"
     draggable="false"
     decoding="async"
-    class="pointer-events-auto absolute top-0 left-0 h-auto w-[96px] cursor-pointer touch-manipulation opacity-0 transition-opacity duration-300 select-none data-on:opacity-100 tab:w-[max(96px,calc(140*var(--u)))]"
+    class="pointer-events-auto absolute top-0 left-0 h-auto w-[72px] cursor-pointer touch-manipulation opacity-0 transition-opacity duration-300 select-none data-on:opacity-100 tab:w-[max(96px,calc(140*var(--u)))] [@media(hover:hover)]:data-rest:hover:motion-safe:animate-wiggle"
   />
+  <span
+    data-pop
+    class="absolute top-0 left-0 font-head text-[28px] font-extrabold text-amber-600 opacity-0"
+  >
+    {b.points}
+  </span>
+</div>
+
+<div
+  data-banana-toast
+  role="status"
+  hidden
+  class="fixed bottom-[20px] left-[20px] z-50 w-[min(380px,calc(100%-40px))] rounded-card bg-snow p-4 pr-11 text-black shadow-[0_18px_40px_-16px_rgb(15_15_15/0.35)] inset-ring inset-ring-line max-tab:bottom-[104px] motion-safe:animate-rise-in desk:left-[calc((100%-var(--container-site))/2)] [&[hidden]]:hidden"
+>
+  <p class="font-head text-[18px] leading-tight font-bold">🍌 {b.hit}</p>
+  <p class="mt-1 text-[15px] leading-[1.4] text-text-2">
+    <span class="promo-over:hidden">{b.text}</span>
+    <span class="hidden promo-over:inline">{b.textAfter}</span>
+    {b.note}
+  </p>
+  <a
+    href={localizePath(lang, '#contact')}
+    data-cta="banana"
+    data-toast-go
+    class="mt-3 inline-flex h-10 items-center gap-2 rounded-btn bg-amber-500 px-4 text-[15px] font-semibold text-black transition-colors hover:bg-amber-400"
+  >
+    {b.cta}
+    <Arrow />
+  </a>
+  <button
+    type="button"
+    data-toast-close
+    aria-label={b.close}
+    class="absolute top-2 right-2 inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-text-3 transition-colors hover:bg-warm-100 hover:text-black"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.25"
+      stroke-linecap="round"
+      aria-hidden="true"
+      class="size-4"
+    >
+      <path d="M6 6l12 12M18 6 6 18"></path>
+    </svg>
+  </button>
 </div>
 
 <script>
-  type Box = { l: number; t: number; r: number; b: number; floor?: boolean };
-  type Spot = { x: number; y: number; floor?: boolean };
+  type Box = {
+    l: number;
+    t: number;
+    r: number;
+    b: number;
+    floor?: boolean;
+    ledge?: boolean;
+    button?: boolean;
+  };
+  /** edge: it would tip over to that side (−1 left, 1 right). */
+  type Spot = {
+    x: number;
+    y: number;
+    floor?: boolean;
+    ledge?: boolean;
+    edge?: -1 | 1;
+  };
 
   const img = document.querySelector<HTMLImageElement>('[data-banana]');
   const clients = document.querySelector<HTMLElement>('[data-clients]');
-  if (img && clients) {
+  const novi = document.querySelector<HTMLElement>('[data-novi]');
+  const bars = document.querySelector<HTMLElement>('[data-bars]');
+  if (img && clients && novi && bars) {
     const layer = img.parentElement!;
     const hero = layer.parentElement!;
+    const ledge = layer.querySelector<HTMLElement>('[data-ledge]')!;
+    const pop = layer.querySelector<HTMLElement>('[data-pop]')!;
+    const toast = document.querySelector<HTMLElement>('[data-banana-toast]')!;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ctx = document.createElement('canvas').getContext('2d')!;
+    const store = {
+      get: (k: string) => {
+        try {
+          return sessionStorage.getItem(k);
+        } catch {
+          return null;
+        }
+      },
+      set: (k: string) => {
+        try {
+          sessionStorage.setItem(k, '1');
+        } catch {}
+      },
+    };
 
     let x = 0;
     let y = 0;
     let r = 0;
-    let state: 'idle' | 'fly' | 'settle' | 'rest' = 'idle';
+    let state: 'idle' | 'fly' | 'settle' | 'tip' | 'rest' = 'idle';
     let flight = {
       t0: 0,
       T: 0,
@@ -54,8 +152,10 @@ import banana from '../../assets/v3/banana.svg?url';
       to: { x: 0, y: 0 } as Spot,
     };
     let raf = 0;
-    let lastHop = 0;
     let onScreen = true;
+    let thrown = false; // a click throw is in the air (a hit or a miss when it lands)
+    let misses = 0;
+    let won = Boolean(store.get('mavpy-bonus'));
 
     // Exact (fractional) size: a rounded height let it touch a letter by a fraction of a pixel.
     const size = () => {
@@ -67,9 +167,15 @@ import banana from '../../assets/v3/banana.svg?url';
         H: layer.clientHeight,
       };
     };
+    const rel = (b: DOMRect, L: DOMRect) => ({
+      l: b.left - L.left,
+      r: b.right - L.left,
+      t: b.top - L.top,
+      b: b.bottom - L.top,
+    });
 
-    // The outline of each letter, relative to the layer: x from the text range, y from the font's
-    // glyph metrics.
+    // The outline of each letter, relative to the layer: x from the text range, y from the
+    // font's glyph metrics.
     const glyphs = (el: HTMLElement, out: Box[], L: DOMRect) => {
       const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       const range = document.createRange();
@@ -96,38 +202,49 @@ import banana from '../../assets/v3/banana.svg?url';
         }
       }
     };
+
+    // The ledge: right of «НОВІ», on its baseline, ~1.5 bananas long, inside the section.
+    const placeLedge = (): Box => {
+      const L = layer.getBoundingClientRect();
+      const { w, W } = size();
+      const n = rel(novi.getBoundingClientRect(), L);
+      const base = bars.getBoundingClientRect().bottom - L.top;
+      const x1 = Math.min(W - 6, n.r + w * 1.75);
+      const x0 = Math.min(n.r + w * 0.25, x1 - w * 1.1);
+      Object.assign(ledge.style, {
+        left: `${x0}px`,
+        top: `${base}px`,
+        width: `${x1 - x0}px`,
+      });
+      ledge.hidden = false;
+      return { l: x0, r: x1, t: base, b: base + 3, ledge: true };
+    };
+
     const solids = () => {
       const L = layer.getBoundingClientRect();
       const out: Box[] = [];
       for (const el of hero.querySelectorAll<HTMLElement>('[data-solid]')) {
         const button = el.matches('a');
-        if (button || !el.textContent?.trim()) {
-          const b = el.getBoundingClientRect();
-          out.push({
-            l: b.left - L.left,
-            r: b.right - L.left,
-            t: b.top - L.top,
-            b: b.bottom - L.top,
-            // Never rests on the button (it would cover the click).
-            floor: button ? false : undefined,
-          });
-        } else glyphs(el, out, L);
+        if (button || !el.textContent?.trim())
+          out.push({ ...rel(el.getBoundingClientRect(), L), button });
+        else glyphs(el, out, L);
       }
       return out;
     };
 
-    // Every place the banana can lie: on the floor under «clients» or on top of letters, its box
-    // clear of all glyphs, the button and the section edges.
+    // Every place the banana can lie: on the floor under «clients», on top of letters or on the
+    // ledge, its box clear of everything. Plus «edge» spots: held at just one end, where it will
+    // tip over.
     const spots = () => {
       const { w, h, W, H } = size();
-      const S = solids();
       const L = layer.getBoundingClientRect();
-      // The floor: just below the baseline of «clients».
+      const S = solids();
+      S.push(placeLedge());
       const word: Box[] = [];
       glyphs(clients, word, L);
       const floorY = Math.max(...word.map((g) => g.b)) + w * 0.08;
       const supports: Box[] = [
-        ...S.filter((s) => s.floor !== false),
+        ...S.filter((s) => !s.button),
         { l: 0, r: W, t: floorY + h, b: floorY + h, floor: true },
       ];
       const pad = 4;
@@ -140,34 +257,39 @@ import banana from '../../assets/v3/banana.svg?url';
           (s) =>
             sx + w + pad <= s.l ||
             sx - pad >= s.r ||
-            sy + h <= s.t || // no gap below: it may sit on this letter
+            sy + h <= s.t || // no gap below: it may sit on this one
             sy - pad >= s.b,
         );
       const out: Spot[] = [];
-      const step = Math.max(8, w / 6);
-      for (let sx = 4; sx <= W - w - 4; sx += step) {
-        // Heights it could rest at here: on any letter under it, or on the floor.
+      // Every few px across the section, and every 2px along the ledge (on phones the room there
+      // is barely wider than the banana).
+      const xs: number[] = [];
+      for (let sx = 4; sx <= W - w - 4; sx += Math.max(8, w / 6)) xs.push(sx);
+      const lg = S[S.length - 1];
+      for (let sx = lg.l - w * 0.2; sx <= lg.r - w * 0.8; sx += 2) xs.push(sx);
+      for (const sx of xs) {
         const under = supports.filter((s) => s.l < sx + w && s.r > sx);
         for (const t of new Set(under.map((s) => s.t))) {
           const sy = t - h - 1;
-          // Balanced: something it rests on has to be under its middle.
-          const held = under.some(
-            (s) =>
-              s.t >= t - 1 &&
-              s.t <= t + 8 &&
-              s.l < sx + w * 0.7 &&
-              s.r > sx + w * 0.3,
-          );
-          if (held && free(sx, sy))
+          if (!free(sx, sy)) continue;
+          const touching = under.filter((s) => s.t >= t - 1 && s.t <= t + 8);
+          const over = (a: number, b: number) =>
+            touching.some((s) => s.l < sx + w * b && s.r > sx + w * a);
+          if (over(0.3, 0.7))
             out.push({
               x: sx,
               y: sy,
-              floor: under.some((s) => s.floor && s.t === t),
+              floor: touching.some((s) => s.floor),
+              ledge: touching.some((s) => s.ledge),
             });
+          // Only an end is held: it lands, then tips towards the empty side.
+          else if (over(0, 0.25)) out.push({ x: sx, y: sy, edge: 1 });
+          else if (over(0.75, 1)) out.push({ x: sx, y: sy, edge: -1 });
         }
       }
       return out;
     };
+    const steady = (all: Spot[]) => all.filter((s) => !s.edge);
     // Home: the floor spot closest to the start of «clients».
     const home = (all = spots()) => {
       const L = layer.getBoundingClientRect();
@@ -175,6 +297,17 @@ import banana from '../../assets/v3/banana.svg?url';
       return all
         .filter((s) => s.floor)
         .sort((a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx))[0];
+    };
+    // The ledge spot closest to its middle.
+    const onLedge = (all = spots()) => {
+      const { w } = size();
+      const mid =
+        parseFloat(ledge.style.left) + parseFloat(ledge.style.width) / 2;
+      return all
+        .filter((s) => s.ledge)
+        .sort(
+          (a, b) => Math.abs(a.x + w / 2 - mid) - Math.abs(b.x + w / 2 - mid),
+        )[0];
     };
 
     const draw = () => {
@@ -189,6 +322,7 @@ import banana from '../../assets/v3/banana.svg?url';
       state = 'rest';
       draw();
       img.toggleAttribute('data-on', true);
+      img.toggleAttribute('data-rest', true);
     };
 
     // Folds a straight run into the space between the side walls: each fold is a bounce.
@@ -210,8 +344,8 @@ import banana from '../../assets/v3/banana.svg?url';
     ) => {
       const { w, W } = size();
       const L = Math.max(1, W - w);
-      const g = (2 * (y0 - apexY)) / (tUp * tUp);
-      const T = tUp + Math.sqrt((2 * (to.y - apexY)) / g);
+      const g = (2 * Math.max(1, y0 - apexY)) / (tUp * tUp);
+      const T = tUp + Math.sqrt((2 * Math.max(1, to.y - apexY)) / g);
       const vmax = 0.15 + W * 0.0004; // px/ms
       let vx = 0;
       let best = Infinity;
@@ -239,14 +373,33 @@ import banana from '../../assets/v3/banana.svg?url';
       };
       state = 'fly';
       img.toggleAttribute('data-on', true);
+      img.removeAttribute('data-rest');
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(loop);
+    };
+
+    // Landed on an edge: lean over the empty side, slide off, and fall to what is below.
+    let tip = { x: 0, y: 0, dir: 1 as -1 | 1 };
+    const fallFrom = () => {
+      const { w } = size();
+      const below = steady(spots()).filter(
+        (s) => s.y > y + 4 && Math.abs(s.x - x) < w * 0.8,
+      );
+      const to =
+        below.sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0] ??
+        home();
+      if (!to) return restAt(home());
+      throwTo(to, x, y, y - 6, 140, 0, 0.25 * tip.dir);
     };
 
     const loop = (now: number) => {
       const f = flight;
       const t = now - f.t0;
-      if (!onScreen) return restAt(f.to);
+      if (!onScreen) {
+        thrown = false;
+        return restAt(f.to.edge ? home() : f.to);
+      }
+      const { w, h, W } = size();
       if (state === 'fly') {
         if (t >= f.T) {
           state = 'settle';
@@ -255,26 +408,109 @@ import banana from '../../assets/v3/banana.svg?url';
           y = f.to.y;
           r = 0;
         } else {
-          const { w, W } = size();
           x = fold(f.x0 + f.vx * t, Math.max(1, W - w));
           y = f.y0 + f.vy * t + 0.5 * f.g * t * t;
           r = f.r0 + (f.r1 - f.r0) * (t / f.T);
         }
       } else if (state === 'settle') {
-        // One small hop on landing and a little wobble, then still.
-        const { h } = size();
-        const s = t / 380;
-        y = f.to.y - (s < 1 ? Math.sin(Math.PI * s) * h * 0.12 : 0);
-        r = t < 600 ? 6 * Math.sin((t / 600) * Math.PI * 3) * (1 - t / 600) : 0;
-        if (t >= 600) return restAt(f.to);
+        if (f.to.edge) {
+          // On an edge it doesn't settle: it starts to lean right away.
+          state = 'tip';
+          f.t0 = now;
+          tip = { x, y, dir: f.to.edge };
+        } else {
+          // One small hop on landing and a little wobble, then still.
+          const s = t / 380;
+          y = f.to.y - (s < 1 ? Math.sin(Math.PI * s) * h * 0.12 : 0);
+          r =
+            t < 600 ? 6 * Math.sin((t / 600) * Math.PI * 3) * (1 - t / 600) : 0;
+          if (t >= 600) {
+            restAt(f.to);
+            return landed(f.to);
+          }
+        }
+      } else if (state === 'tip') {
+        const s = Math.min(t / 420, 1);
+        const e = s * s; // speeds up as it goes over
+        r = tip.dir * 70 * e;
+        x = tip.x + tip.dir * w * 0.45 * e;
+        y = tip.y + h * 0.2 * e;
+        if (s === 1) return fallFrom();
       }
       draw();
       raf = requestAnimationFrame(loop);
     };
 
+    // A click throw has landed: the ledge wins the bonus (once), anything else is a miss.
+    const landed = (s: Spot) => {
+      if (!thrown) return;
+      thrown = false;
+      if (s.ledge) {
+        if (!won) reward();
+        return;
+      }
+      if (won) return;
+      misses++;
+      window.posthog?.capture('banana_miss', { misses });
+      if (misses >= 3) ledge.toggleAttribute('data-hint', true);
+    };
+
+    // The win: the ledge lights up, «−5%» rises, confetti, and the bonus note.
+    const reward = () => {
+      won = true;
+      store.set('mavpy-bonus');
+      dispatchEvent(new Event('mavpy:bonus'));
+      window.posthog?.capture('banana_reward', { misses });
+      ledge.removeAttribute('data-hint');
+      ledge.toggleAttribute('data-hit', true);
+      const { w } = size();
+      pop.style.translate = `${x + w * 0.3}px ${y - 10}px`;
+      pop.animate(
+        [
+          { opacity: 0, transform: 'translateY(0) scale(0.8)' },
+          {
+            opacity: 1,
+            transform: 'translateY(-24px) scale(1.1)',
+            offset: 0.3,
+          },
+          { opacity: 0, transform: 'translateY(-60px) scale(1)' },
+        ],
+        { duration: 1400, easing: 'ease-out' },
+      );
+      const cx = x + w / 2;
+      const cy = parseFloat(ledge.style.top);
+      for (let i = 0; i < 16; i++) {
+        const dot = document.createElement('i');
+        dot.className = `absolute top-0 left-0 size-[7px] rounded-full ${i % 3 ? 'bg-amber-500' : 'bg-black'}`;
+        dot.style.translate = `${cx}px ${cy}px`;
+        layer.append(dot);
+        const a = Math.PI * (1.1 + Math.random() * 0.8); // an upward fan
+        const d = 50 + Math.random() * 70;
+        dot
+          .animate(
+            [
+              { transform: 'translate(0, 0)', opacity: 1 },
+              {
+                transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px)`,
+                opacity: 1,
+                offset: 0.6,
+              },
+              {
+                transform: `translate(${Math.cos(a) * d * 1.2}px, ${Math.sin(a) * d + 40}px)`,
+                opacity: 0,
+              },
+            ],
+            { duration: 1000, easing: 'cubic-bezier(.2,.7,.4,1)' },
+          )
+          .finished.then(() => dot.remove());
+      }
+      setTimeout(() => (toast.hidden = false), 500);
+    };
+
     // First throw: from below the section, near the left, up high, down onto home.
     const launch = () => {
       const to = home();
+      if (won) ledge.toggleAttribute('data-hit', true);
       if (!to) return;
       if (reduce || !onScreen) return restAt(to);
       const { H, W } = size();
@@ -285,40 +521,66 @@ import banana from '../../assets/v3/banana.svg?url';
       throwTo(to, x, y, H * 0.08, 1500, 2, 2);
     };
 
-    // Hover or tap: a soft hop and a drop somewhere else.
+    // Click / tap: where it was hit aims the throw (right side → flies left; the further from
+    // the middle, the further). After 3 misses the 4th throw goes onto the ledge.
     const hop = (e: PointerEvent) => {
-      if (reduce || state !== 'rest' || performance.now() - lastHop < 500)
-        return;
-      lastHop = performance.now();
-      const { W, H } = size();
-      const all = spots().filter(
-        (s) => Math.abs(s.x - x) > W * 0.2 || Math.abs(s.y - y) > H * 0.15,
+      if (reduce || state !== 'rest' || e.button > 0) return;
+      const { w, W, H } = size();
+      const b = img.getBoundingClientRect();
+      const aim = Math.max(
+        -1,
+        Math.min(1, (e.clientX - (b.left + b.width / 2)) / (b.width / 2)),
       );
-      if (!all.length) return;
-      // Half the time onto letters, when there is room on them.
-      const tops = all.filter((s) => !s.floor);
-      const pool = tops.length && Math.random() < 0.5 ? tops : all;
-      const to = pool[Math.floor(Math.random() * pool.length)];
+      const all = spots();
+      let to: Spot | undefined;
+      if (misses >= 3 && !won) to = onLedge(all);
+      if (!to) {
+        const dir = aim > 0 ? -1 : 1;
+        // Reach: about half the hero on wide screens, most of it on phones.
+        const reach = W * (W < 600 ? 0.8 : 0.55);
+        const want = x + dir * (0.15 + 0.85 * Math.abs(aim)) * reach;
+        const away = all.filter(
+          (s) => Math.abs(s.x - x) > w * 0.3 || Math.abs(s.y - y) > 10,
+        );
+        // Falling at that x, the first surface from above catches it: of the spots near the aim,
+        // the highest one (so the ledge or a letter beats the floor below it).
+        const near = away.filter((s) => Math.abs(s.x - want) < w * 0.2);
+        to = near.length
+          ? near.sort((a, c) => a.y - c.y)[0]
+          : away.sort((a, c) => Math.abs(a.x - want) - Math.abs(c.x - want))[0];
+      }
+      if (!to) return;
+      thrown = true;
       const apexY = Math.max(
-        H * 0.06,
-        Math.min(y, to.y) - Math.max(H * 0.2, 90),
+        H * 0.04,
+        Math.min(y, to.y) - Math.max(H * 0.22, 100),
       );
-      throwTo(to, x, y, apexY, 700, 1, 1);
-      window.posthog?.capture('banana_dodge', { input: e.pointerType });
+      throwTo(to, x, y, apexY, 650, 0, Math.abs(to.x - x) > W * 0.3 ? 1 : 0.5);
+      window.posthog?.capture('banana_click', {
+        aim: Math.round(aim * 100) / 100,
+      });
     };
-    img.addEventListener('pointerenter', (e) => {
-      if (e.pointerType === 'mouse') hop(e);
-    });
-    img.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'mouse') hop(e);
-    });
+    img.addEventListener('pointerdown', hop);
+
+    toast
+      .querySelector('[data-toast-close]')!
+      .addEventListener('click', () => (toast.hidden = true));
+    toast
+      .querySelector('[data-toast-go]')!
+      .addEventListener('click', () => (toast.hidden = true));
 
     new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
     }).observe(layer);
-    addEventListener('resize', () => state === 'rest' && restAt(home()), {
-      passive: true,
-    });
+    addEventListener(
+      'resize',
+      () => {
+        if (state !== 'rest') return;
+        const all = spots();
+        restAt(home(all));
+      },
+      { passive: true },
+    );
     // After the hero's intro and the typed line, so the text is where it stays.
     document.fonts.ready.then(() => setTimeout(launch, reduce ? 0 : 2200));
   }
