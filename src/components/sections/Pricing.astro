@@ -26,6 +26,8 @@ const promo = p.promo;
 // With the offer: promo prices until it ends, then the plan prices take their place.
 const now = promo ? 'promo-over:hidden' : '';
 const later = promo ? 'hidden promo-over:block' : '';
+// «3 × ₴17 200» is longer than «₴17 100»: smaller on phones so it stays inside the card (v3.18.3).
+const partsBig = 'max-tab:text-[0.78em]';
 ---
 
 <section
@@ -88,13 +90,13 @@ const later = promo ? 'hidden promo-over:block' : '';
                   <span class={`${onceCls} ${now}`}>
                     {promo.prices[plan.goal].once}
                   </span>
-                  <span class={`${partsCls} ${now}`}>
+                  <span class={`${partsCls} ${now} ${partsBig}`}>
                     {promo.prices[plan.goal].parts}
                   </span>
                 </>
               )}
               <span class={`${onceCls} ${later}`}>{plan.once}</span>
-              <span class={`${partsCls} ${later}`}>{plan.parts}</span>
+              <span class={`${partsCls} ${later} ${partsBig}`}>{plan.parts}</span>
             </b>
             {promo && (
               <span class="col-start-2 grid text-small leading-[1.3] font-medium whitespace-nowrap text-text-3 promo-over:hidden">

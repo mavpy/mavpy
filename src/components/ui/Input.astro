@@ -19,7 +19,8 @@ const errorId = `${id}-error`;
 ---
 
 <div class:list={['flex flex-col gap-[8px]', className]}>
-  <label for={id} class="text-[15px] font-medium text-text-2">
+  <!-- Phones (v3.18.3, the form fits one screen): the label is read out, the placeholder shows. -->
+  <label for={id} class="text-[15px] font-medium text-text-2 max-tab:sr-only">
     {label}
   </label>
   <div class:list={[Astro.slots.has('prefix') && 'flex gap-[8px]']}>
