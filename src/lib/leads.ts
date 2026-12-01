@@ -22,7 +22,7 @@ export type Lead = {
   plan?: string;
   /** utm_source of the visit, or 'direct'. */
   source?: string;
-  /** What they asked in the site chat, summed up by the AI (Telegram only, no Airtable column). */
+  /** What they asked in the site chat, summed up by the AI (Telegram, and Airtable's Chat column if it exists). */
   chat?: string;
   page?: string;
 };
@@ -63,8 +63,9 @@ const airtableUrl = () =>
   `https://api.airtable.com/v0/${AIRTABLE_BASE_ID}/${encodeURIComponent(AIRTABLE_TABLE)}`;
 
 /**
- * Creates the lead record and returns its id. Plan and Source are newer columns (Serhii, 2026-11-30):
- * if the table doesn't have them yet, the record is saved again without them, so no lead is lost.
+ * Creates the lead record and returns its id. Plan, Source (Serhii, 2026-11-30) and Chat (2026-12-01)
+ * are newer, optional columns: if the table lacks one, Airtable names it and the record is saved
+ * again without just that one, so no lead is lost and the other columns still fill.
  */
 async function toAirtable(lead: Lead): Promise<string> {
   if (!AIRTABLE_TOKEN || !AIRTABLE_BASE_ID) throw new Error('not configured');
@@ -83,13 +84,21 @@ async function toAirtable(lead: Lead): Promise<string> {
       { Authorization: `Bearer ${AIRTABLE_TOKEN}` },
       { typecast: true, fields: f },
     );
-  try {
-    return (await create({ ...fields, Plan: lead.plan, Source: lead.source }))
-      .id;
-  } catch (err) {
-    if (!String(err).includes('UNKNOWN_FIELD_NAME')) throw err;
-    console.error('lead: Airtable has no Plan/Source column, saved without');
-    return (await create(fields)).id;
+  const optional: Record<string, string | undefined> = {
+    Plan: lead.plan,
+    Source: lead.source,
+    Chat: lead.chat,
+  };
+  for (;;) {
+    try {
+      return (await create({ ...fields, ...optional })).id;
+    } catch (err) {
+      // Airtable's message: Unknown field name: "Chat" (escaped inside the JSON body).
+      const col = String(err).match(/Unknown field name: \\?"([^"\\]+)/)?.[1];
+      if (!col || !(col in optional)) throw err;
+      console.error(`lead: Airtable has no ${col} column, saved without`);
+      delete optional[col];
+    }
   }
 }
 
