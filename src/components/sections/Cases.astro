@@ -3,8 +3,8 @@
 // <details name>, so the browser handles "one open at a time", keyboard and ARIA state; the open
 // animation (.case in global.css) needs `interpolate-size`, other browsers just snap open.
 // Differences from the design: the whole row toggles (not just the round button); the first case
-// is open from the start instead of opening when the block scrolls in (on phones it starts closed:
-// the featured case above already shows it; its «View case» button opens it, 2026-11-28); and the design's script that
+// is open from the start instead of opening when the block scrolls in, on every screen size (Aurelia
+// since 2026-12-01; the featured Doctor LOR above links to the whole section); and the design's script that
 // holds the clicked row still while a panel above collapses is left to native scroll anchoring
 // (ponytail: Safari has no scroll anchoring, so the row can jump there; port the design's rAF hold
 // if that matters).
@@ -130,11 +130,3 @@ const shot = (name: string) =>
     </div>
   </Container>
 </section>
-
-<script>
-  // Phones: case 01 starts closed (the featured case shows it just above); «View case» opens it.
-  const first = document.querySelector<HTMLDetailsElement>('#cases details');
-  if (first && matchMedia('(width < 37.5625rem)').matches) first.open = false;
-  for (const a of document.querySelectorAll('[data-open-case]'))
-    a.addEventListener('click', () => first && (first.open = true));
-</script>

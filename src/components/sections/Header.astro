@@ -22,11 +22,14 @@ const bar =
 
 <header
   data-head
-  class="sticky top-0 z-60 border-b border-black/[0.045] transition-colors duration-300 ease-mv data-stuck:bg-warm-50/94 data-stuck:backdrop-blur-[8px]"
+  class="group/head sticky top-0 z-60 border-b border-black/[0.045] transition-[background-color,translate] duration-300 ease-mv data-stuck:bg-warm-50/94 data-stuck:backdrop-blur-[8px] max-tab:data-stuck:mb-[16px] max-tab:data-hidden:-translate-y-full motion-reduce:transition-none"
 >
-  <Container class="flex h-head items-center justify-between">
+  <Container class="flex h-head items-center justify-between max-tab:group-data-stuck/head:h-[56px]">
     <a href={home} aria-label={nav.home} class="flex items-center">
-      <Logo aria-hidden="true" class="h-[max(30px,calc(44*var(--u)))] w-auto" />
+      <Logo
+        aria-hidden="true"
+        class="h-[max(30px,calc(44*var(--u)))] w-auto max-tab:group-data-stuck/head:h-[26px]"
+      />
     </a>
 
     <nav
@@ -68,7 +71,7 @@ const bar =
     id="mobile-menu"
     popover
     aria-label={nav.label}
-    class="inset-x-0 top-head bottom-auto m-0 w-auto max-w-none gap-1 border-0 border-b border-line bg-warm-50 px-5 pt-2 pb-6 text-black shadow-[0_24px_32px_-24px_rgb(15_15_15/0.35)] open:grid desk:hidden"
+    class="inset-x-0 top-[var(--head-now)] bottom-auto m-0 backdrop:top-[var(--head-now)] backdrop:bg-warm-50/25 backdrop:backdrop-blur-[10px] w-auto max-w-none gap-1 border-0 border-b border-line bg-warm-50 px-5 pt-2 pb-6 text-black shadow-[0_24px_32px_-24px_rgb(15_15_15/0.35)] open:grid desk:hidden"
   >
     {navLinks.map(([id, key]) => (
       <a
@@ -93,8 +96,22 @@ const bar =
   const menu = document.getElementById('mobile-menu')!;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
-  // Background once the page scrolls (the height stays the same, so nothing jumps).
-  const stuck = () => head.toggleAttribute('data-stuck', scrollY > 24);
+  // Background once the page scrolls. Phones (Serhii, 2026-12-01): the bar also gets compact
+  // (72 → 56px; a 16px margin keeps the page from jumping) and hides while scrolling down, back on
+  // the first scroll up, so the page and the sticky CTA get the screen. Desktop: unchanged.
+  const phone = matchMedia('(width < 37.5625rem)');
+  let lastY = scrollY;
+  const stuck = () => {
+    const y = scrollY;
+    head.toggleAttribute('data-stuck', y > 24);
+    const dy = y - lastY;
+    if (Math.abs(dy) < 6 && y > 24) return; // ignore jitter and the iOS bounce
+    lastY = y;
+    head.toggleAttribute(
+      'data-hidden',
+      phone.matches && y > 160 && dy > 0 && !menu.matches(':popover-open'),
+    );
+  };
   stuck();
   addEventListener('scroll', stuck, { passive: true });
 

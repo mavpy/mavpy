@@ -1,23 +1,37 @@
 ---
-// UA / EN links (header and mobile menu). The current language is marked, not linked away;
+// UA / EN links (header, mobile menu and footer). The current language is marked, not linked away;
 // the other one is the switch: Header's script saves the choice and carries the section over.
+// dark: on the footer's dark band, at the footer's text size (Serhii, 2026-12-01).
 import { getLang, langNames, langs, localizePath, t } from '../../i18n/utils';
 
+interface Props {
+  dark?: boolean;
+}
+const { dark = false } = Astro.props;
 const lang = getLang(Astro.url);
 const { nav } = t(lang);
-const link =
-  'inline-flex min-h-11 min-w-9 items-center justify-center text-[#8e8e8a] transition-colors hover:text-amber-700 aria-[current=true]:text-black';
+const link = dark
+  ? 'inline-flex min-h-11 min-w-9 items-center justify-center text-[#8e8e8a] transition-colors hover:text-amber-400 aria-[current=true]:text-snow'
+  : 'inline-flex min-h-11 min-w-9 items-center justify-center text-[#8e8e8a] transition-colors hover:text-amber-700 aria-[current=true]:text-black';
 ---
 
 <div
   role="group"
   aria-label={nav.langGroup}
-  class="flex items-center gap-0.5 text-[max(13px,calc(18*var(--u)))] max-tab:text-[14px] font-medium"
+  class:list={[
+    'flex items-center gap-0.5 font-medium',
+    dark
+      ? '-ml-[6px] max-desk:-my-[6px]'
+      : 'text-[max(13px,calc(18*var(--u)))] max-tab:text-[14px]',
+  ]}
 >
   {langs.map((l, i) => (
     <>
       {i > 0 && (
-        <span aria-hidden="true" class="text-[#bdbdb8]">
+        <span
+          aria-hidden="true"
+          class={dark ? 'text-white/25' : 'text-[#bdbdb8]'}
+        >
           /
         </span>
       )}

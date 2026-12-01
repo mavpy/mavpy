@@ -1,0 +1,325 @@
+---
+// The banana in the hero (Serhii, 2026-12-01, v3.18.1). It is thrown up from below the section,
+// turns slowly a couple of times, glances off the side walls and drops onto the empty space under
+// «clients». Hover (mouse) or tap (touch): a soft hop, and it drops somewhere else — on the empty
+// space or on top of letters, never over them.
+// Where it may rest: the hero's text ([data-solid]) is measured glyph by glyph (canvas metrics give
+// the real letter shapes; line boxes are much taller), and a spot is valid only if the banana's box
+// touches no glyph, the button or a section edge. The flight is a ballistic arc (gravity) with the
+// side walls folded in, timed to land exactly on the chosen spot.
+// Only `translate`/`rotate` change, one rAF loop that stops at rest. Off screen it skips straight
+// to the spot; with reduced motion it just lies there. Decorative: hidden from screen readers.
+import banana from '../../assets/v3/banana.svg?url';
+---
+
+<div aria-hidden="true" class="pointer-events-none absolute inset-0 z-10">
+  <img
+    data-banana
+    src={banana}
+    alt=""
+    width="784"
+    height="606"
+    draggable="false"
+    decoding="async"
+    class="pointer-events-auto absolute top-0 left-0 h-auto w-[96px] cursor-pointer touch-manipulation opacity-0 transition-opacity duration-300 select-none data-on:opacity-100 tab:w-[max(96px,calc(140*var(--u)))]"
+  />
+</div>
+
+<script>
+  type Box = { l: number; t: number; r: number; b: number; floor?: boolean };
+  type Spot = { x: number; y: number; floor?: boolean };
+
+  const img = document.querySelector<HTMLImageElement>('[data-banana]');
+  const clients = document.querySelector<HTMLElement>('[data-clients]');
+  if (img && clients) {
+    const layer = img.parentElement!;
+    const hero = layer.parentElement!;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ctx = document.createElement('canvas').getContext('2d')!;
+
+    let x = 0;
+    let y = 0;
+    let r = 0;
+    let state: 'idle' | 'fly' | 'settle' | 'rest' = 'idle';
+    let flight = {
+      t0: 0,
+      T: 0,
+      x0: 0,
+      vx: 0,
+      y0: 0,
+      vy: 0,
+      g: 0,
+      r0: 0,
+      r1: 0,
+      to: { x: 0, y: 0 } as Spot,
+    };
+    let raf = 0;
+    let lastHop = 0;
+    let onScreen = true;
+
+    // Exact (fractional) size: a rounded height let it touch a letter by a fraction of a pixel.
+    const size = () => {
+      const w = parseFloat(getComputedStyle(img).width);
+      return {
+        w,
+        h: (w * 606) / 784,
+        W: layer.clientWidth,
+        H: layer.clientHeight,
+      };
+    };
+
+    // The outline of each letter, relative to the layer: x from the text range, y from the font's
+    // glyph metrics.
+    const glyphs = (el: HTMLElement, out: Box[], L: DOMRect) => {
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const range = document.createRange();
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const cs = getComputedStyle(n.parentElement!);
+        ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const text = n.textContent ?? '';
+        for (let i = 0; i < text.length; i++) {
+          if (!text[i].trim()) continue;
+          range.setStart(n, i);
+          range.setEnd(n, i + 1);
+          const b = range.getBoundingClientRect();
+          if (!b.width) continue;
+          const ch =
+            cs.textTransform === 'uppercase' ? text[i].toUpperCase() : text[i];
+          const m = ctx.measureText(ch);
+          const base = b.top + m.fontBoundingBoxAscent;
+          out.push({
+            l: b.left - L.left,
+            r: b.right - L.left,
+            t: base - m.actualBoundingBoxAscent - L.top,
+            b: base + m.actualBoundingBoxDescent - L.top,
+          });
+        }
+      }
+    };
+    const solids = () => {
+      const L = layer.getBoundingClientRect();
+      const out: Box[] = [];
+      for (const el of hero.querySelectorAll<HTMLElement>('[data-solid]')) {
+        const button = el.matches('a');
+        if (button || !el.textContent?.trim()) {
+          const b = el.getBoundingClientRect();
+          out.push({
+            l: b.left - L.left,
+            r: b.right - L.left,
+            t: b.top - L.top,
+            b: b.bottom - L.top,
+            // Never rests on the button (it would cover the click).
+            floor: button ? false : undefined,
+          });
+        } else glyphs(el, out, L);
+      }
+      return out;
+    };
+
+    // Every place the banana can lie: on the floor under «clients» or on top of letters, its box
+    // clear of all glyphs, the button and the section edges.
+    const spots = () => {
+      const { w, h, W, H } = size();
+      const S = solids();
+      const L = layer.getBoundingClientRect();
+      // The floor: just below the baseline of «clients».
+      const word: Box[] = [];
+      glyphs(clients, word, L);
+      const floorY = Math.max(...word.map((g) => g.b)) + w * 0.08;
+      const supports: Box[] = [
+        ...S.filter((s) => s.floor !== false),
+        { l: 0, r: W, t: floorY + h, b: floorY + h, floor: true },
+      ];
+      const pad = 4;
+      const free = (sx: number, sy: number) =>
+        sx >= 4 &&
+        sy >= 4 &&
+        sx + w <= W - 4 &&
+        sy + h <= H - 4 &&
+        S.every(
+          (s) =>
+            sx + w + pad <= s.l ||
+            sx - pad >= s.r ||
+            sy + h <= s.t || // no gap below: it may sit on this letter
+            sy - pad >= s.b,
+        );
+      const out: Spot[] = [];
+      const step = Math.max(8, w / 6);
+      for (let sx = 4; sx <= W - w - 4; sx += step) {
+        // Heights it could rest at here: on any letter under it, or on the floor.
+        const under = supports.filter((s) => s.l < sx + w && s.r > sx);
+        for (const t of new Set(under.map((s) => s.t))) {
+          const sy = t - h - 1;
+          // Balanced: something it rests on has to be under its middle.
+          const held = under.some(
+            (s) =>
+              s.t >= t - 1 &&
+              s.t <= t + 8 &&
+              s.l < sx + w * 0.7 &&
+              s.r > sx + w * 0.3,
+          );
+          if (held && free(sx, sy))
+            out.push({
+              x: sx,
+              y: sy,
+              floor: under.some((s) => s.floor && s.t === t),
+            });
+        }
+      }
+      return out;
+    };
+    // Home: the floor spot closest to the start of «clients».
+    const home = (all = spots()) => {
+      const L = layer.getBoundingClientRect();
+      const cx = clients.getBoundingClientRect().left - L.left;
+      return all
+        .filter((s) => s.floor)
+        .sort((a, b) => Math.abs(a.x - cx) - Math.abs(b.x - cx))[0];
+    };
+
+    const draw = () => {
+      img.style.translate = `${x}px ${y}px`;
+      img.style.rotate = `${r}deg`;
+    };
+    const restAt = (s?: Spot) => {
+      if (!s) return;
+      x = s.x;
+      y = s.y;
+      r = 0;
+      state = 'rest';
+      draw();
+      img.toggleAttribute('data-on', true);
+    };
+
+    // Folds a straight run into the space between the side walls: each fold is a bounce.
+    const fold = (u: number, L: number) => {
+      const m = ((u % (2 * L)) + 2 * L) % (2 * L);
+      return m <= L ? m : 2 * L - m;
+    };
+
+    // A throw from (x0, y0) that peaks at apexY after tUp ms and lands on `to`, glancing off the
+    // side walls `bounces` times if that keeps it slow enough (else fewer).
+    const throwTo = (
+      to: Spot,
+      x0: number,
+      y0: number,
+      apexY: number,
+      tUp: number,
+      bounces: number,
+      turns: number,
+    ) => {
+      const { w, W } = size();
+      const L = Math.max(1, W - w);
+      const g = (2 * (y0 - apexY)) / (tUp * tUp);
+      const T = tUp + Math.sqrt((2 * (to.y - apexY)) / g);
+      const vmax = 0.15 + W * 0.0004; // px/ms
+      let vx = 0;
+      let best = Infinity;
+      for (let j = -3; j <= 3; j++)
+        for (const u of [to.x + 2 * L * j, -to.x + 2 * L * j]) {
+          const k = Math.abs(Math.floor(u / L) - Math.floor(x0 / L));
+          const v = (u - x0) / T;
+          const score =
+            Math.abs(k - bounces) * 10 +
+            (Math.abs(v) > vmax ? 100 : 0) +
+            Math.abs(v);
+          if (score < best) [best, vx] = [score, v];
+        }
+      flight = {
+        t0: performance.now(),
+        T,
+        x0,
+        vx,
+        y0,
+        vy: -g * tUp,
+        g,
+        r0: r,
+        r1: (vx >= 0 ? 1 : -1) * 360 * turns,
+        to,
+      };
+      state = 'fly';
+      img.toggleAttribute('data-on', true);
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(loop);
+    };
+
+    const loop = (now: number) => {
+      const f = flight;
+      const t = now - f.t0;
+      if (!onScreen) return restAt(f.to);
+      if (state === 'fly') {
+        if (t >= f.T) {
+          state = 'settle';
+          f.t0 = now;
+          x = f.to.x;
+          y = f.to.y;
+          r = 0;
+        } else {
+          const { w, W } = size();
+          x = fold(f.x0 + f.vx * t, Math.max(1, W - w));
+          y = f.y0 + f.vy * t + 0.5 * f.g * t * t;
+          r = f.r0 + (f.r1 - f.r0) * (t / f.T);
+        }
+      } else if (state === 'settle') {
+        // One small hop on landing and a little wobble, then still.
+        const { h } = size();
+        const s = t / 380;
+        y = f.to.y - (s < 1 ? Math.sin(Math.PI * s) * h * 0.12 : 0);
+        r = t < 600 ? 6 * Math.sin((t / 600) * Math.PI * 3) * (1 - t / 600) : 0;
+        if (t >= 600) return restAt(f.to);
+      }
+      draw();
+      raf = requestAnimationFrame(loop);
+    };
+
+    // First throw: from below the section, near the left, up high, down onto home.
+    const launch = () => {
+      const to = home();
+      if (!to) return;
+      if (reduce || !onScreen) return restAt(to);
+      const { H, W } = size();
+      x = W * 0.12;
+      y = H + 4;
+      r = -30;
+      draw();
+      throwTo(to, x, y, H * 0.08, 1500, 2, 2);
+    };
+
+    // Hover or tap: a soft hop and a drop somewhere else.
+    const hop = (e: PointerEvent) => {
+      if (reduce || state !== 'rest' || performance.now() - lastHop < 500)
+        return;
+      lastHop = performance.now();
+      const { W, H } = size();
+      const all = spots().filter(
+        (s) => Math.abs(s.x - x) > W * 0.2 || Math.abs(s.y - y) > H * 0.15,
+      );
+      if (!all.length) return;
+      // Half the time onto letters, when there is room on them.
+      const tops = all.filter((s) => !s.floor);
+      const pool = tops.length && Math.random() < 0.5 ? tops : all;
+      const to = pool[Math.floor(Math.random() * pool.length)];
+      const apexY = Math.max(
+        H * 0.06,
+        Math.min(y, to.y) - Math.max(H * 0.2, 90),
+      );
+      throwTo(to, x, y, apexY, 700, 1, 1);
+      window.posthog?.capture('banana_dodge', { input: e.pointerType });
+    };
+    img.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') hop(e);
+    });
+    img.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse') hop(e);
+    });
+
+    new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+    }).observe(layer);
+    addEventListener('resize', () => state === 'rest' && restAt(home()), {
+      passive: true,
+    });
+    // After the hero's intro and the typed line, so the text is where it stays.
+    document.fonts.ready.then(() => setTimeout(launch, reduce ? 0 : 2200));
+  }
+</script>

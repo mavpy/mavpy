@@ -159,6 +159,17 @@
   background-size: calc(80 * var(--u)) calc(80 * var(--u));
 }
 
+/* The header's height right now: the menu (and its blurred backdrop) open just below it. Phones
+   compact the stuck header to 56px (Header.astro). */
+:root {
+  --head-now: var(--spacing-head);
+}
+@media (width < 37.5625rem) {
+  :root:has([data-head][data-stuck]) {
+    --head-now: 56px;
+  }
+}
+
 /* Hero bars beside «MORE»/«НОВІ»: exactly the height of the first capital. Measured, not 1cap:
    browsers read the cap metric differently (Chrome drew the bars 1–2px short, Safari tall). Both
    Montserrat 900 «Н» and BBH Hegarty «M» are 0.698em tall (pixel-checked at 390/768/1440/1920,

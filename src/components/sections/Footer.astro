@@ -3,6 +3,7 @@
 // each), stacked in one column below 1200px. A rule, the full-width wordmark, and the bottom bar.
 // Contacts match the Contact section. Below the line over the wordmark: the hero grid, faint, full
 // width; «Back to top» is a 52px round button sitting on that line (Serhii's option A, 2026-11-28).
+import LangSwitch from '../ui/LangSwitch.astro';
 import Arrow from '../ui/Arrow.astro';
 import { Image } from 'astro:assets';
 import Logo from '../../assets/v3/logo-light.svg';
@@ -83,6 +84,7 @@ const link =
         {footer.studio.map((line) => (
           <span>{line}</span>
         ))}
+        <LangSwitch dark />
       </div>
     </div>
   </Container>
@@ -103,14 +105,20 @@ const link =
         </span>
       </a>
 
-      <!-- Decorative: the logo and the copyright already name the studio. -->
-      <Image
-        src={wordmark}
-        alt=""
-        widths={[640, 1271]}
-        sizes="calc(100vw - 40px)"
-        class="mt-[max(56px,calc(88*var(--u)))] mb-[max(16px,calc(32*var(--u)))] block h-auto w-full"
-      />
+      <!-- The big wordmark leads to the top of the home page (Serhii, 2026-12-01). -->
+      <a
+        href={localizePath(lang, '#top')}
+        aria-label={nav.home}
+        class="mt-[max(56px,calc(88*var(--u)))] mb-[max(16px,calc(32*var(--u)))] block opacity-100 transition-opacity hover:opacity-80"
+      >
+        <Image
+          src={wordmark}
+          alt=""
+          widths={[640, 1271]}
+          sizes="calc(100vw - 40px)"
+          class="block h-auto w-full"
+        />
+      </a>
 
       <p class="border-t border-graphite py-5 font-mono text-[13px] text-[#9a9a96] max-tab:text-[14px]">
         {footer.copyright}
