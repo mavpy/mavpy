@@ -4,8 +4,8 @@ import { countries, toE164 } from '../data/phone';
 import { isPromo } from '../data/promo';
 import { en } from '../i18n/en';
 import { uk } from '../i18n/uk';
-import { renderAutoReply } from '../lib/autoreply-email';
-import { sendAutoReply, sendLead, telegramLink } from '../lib/leads';
+import { sendLead, telegramLink } from '../lib/leads';
+import { kyivNow } from '../data/flow-config';
 import { generate } from '../lib/chat-model';
 import { Messages } from '../lib/chat-knowledge';
 
@@ -20,10 +20,23 @@ export const server = {
         name: z.string().trim().min(2).max(100),
         country: z.enum(countries),
         phone: z.string().max(30),
-        email: z.email().max(254),
         locale: z.enum(['en', 'uk']),
-        // Set by a pricing plan's button; '' when the visitor came straight to the form.
+        // The «Package» chips (a pricing card or «Not sure which one?» preset them). v3.18.2
         goal: z.string().max(20).optional(),
+        // When to call and how to reach them (chips; src/data/flow-config.ts).
+        callTime: z
+          .enum([
+            'hour',
+            'today_later',
+            'tomorrow_morning',
+            'tomorrow_afternoon',
+            'next_morning',
+            'next_afternoon',
+          ])
+          .optional(),
+        channel: z.enum(['call', 'telegram', 'viber']).optional(),
+        // The hero banana game's −5% bonus ('' when not won).
+        bonus: z.string().max(30).optional(),
         // The pricing switch when a plan was picked: '1' once, '3' in three parts.
         pay: z.string().max(1).optional(),
         // utm_source of the visit ('' or missing: came directly).
@@ -42,8 +55,10 @@ export const server = {
       const { ok, leadId } = await sendLead({
         name: input.name,
         phone: toE164(input.country, input.phone)!,
-        email: input.email,
         locale: input.locale,
+        callTime: callLabel(input.callTime),
+        channel: input.channel,
+        bonus: input.bonus || undefined,
         ...planOf(input.locale, input.goal, input.pay),
         // Only a tidy tag (instagram, google_ads…); anything else counts as direct.
         source: /^[\w.-]{1,50}$/.test(input.source ?? '')
@@ -58,23 +73,10 @@ export const server = {
           message: 'Lead delivery failed',
         });
 
-      // "Open in Telegram" (bot confirmation), shown on the success card and in the auto-reply.
+      // The bot link on «Done» («Rather text? Telegram»): the bot ties the chat to this lead.
       const telegram = telegramLink(leadId);
 
-      // Auto-reply in the visitor's language. Best effort: the lead is already delivered.
-      try {
-        await sendAutoReply(
-          input.email,
-          renderAutoReply(
-            input.locale,
-            input.name,
-            ctx.site?.href ?? ctx.url.origin,
-            telegram,
-          ),
-        );
-      } catch (err) {
-        console.error('lead: autoreply failed:', err);
-      }
+      // No auto-reply: the form no longer asks for an e-mail (v3.18.2); «Done» says who calls and when.
       return { ok: true, telegram };
     },
   }),
@@ -85,6 +87,7 @@ export const server = {
  * their language, once or in 3 parts) with «новорічна ціна» while the offer runs. Unknown goals: none.
  */
 function planOf(locale: 'en' | 'uk', goal?: string, pay?: string) {
+  if (goal === 'unsure') return { plan: 'Not sure yet' };
   const plan = en.pricing.plans.find((p) => p.goal === goal)?.kind;
   if (!plan || !goal) return {};
   const { pricing } = locale === 'uk' ? uk : en;
@@ -117,4 +120,23 @@ async function chatSummary(json?: string) {
       )
       .join('\n'),
   );
+}
+
+/**
+ * When to call, for the studio (English, Kyiv time): the picked window plus when they asked, so
+ * «within an hour» has a deadline. undefined when the form didn't send one.
+ */
+function callLabel(time?: string) {
+  if (!time) return undefined;
+  const windows: Record<string, string> = {
+    hour: 'within an hour',
+    today_later: 'later today, before 19:00',
+    tomorrow_morning: 'tomorrow 9:00–12:00',
+    tomorrow_afternoon: 'tomorrow 13:00–18:00',
+    next_morning: 'Monday 9:00–12:00',
+    next_afternoon: 'Monday 13:00–18:00',
+  };
+  const { minutes } = kyivNow();
+  const at = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  return `${windows[time]} (asked at ${at} Kyiv)`;
 }

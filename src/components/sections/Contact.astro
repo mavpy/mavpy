@@ -1,14 +1,18 @@
 ---
-// Contact: one white card, contacts on the left (4fr) and the form in an
-// amber frame on the right (8fr); below 1200px they stack, and on phones the form comes first.
+// Contact: one white card, contacts on the left (4fr) and the form in an amber frame on the right
+// (8fr); below 1200px they stack, and on phones the form comes first.
+// v3.18.2 (the path «site → call», Serhii 2026-12-01): name + phone, then three rows of chips —
+// when to call (only times we can keep: src/data/flow-config.ts), the package (a pricing card or
+// «Not sure which one?» picks it), how to reach them. No e-mail. Next to the button: who calls.
+// After sending, the form turns into «Done»: who calls, when, from which number. No further steps.
 // Pages are static, so the form posts through the `contact` action from a script (JS required).
-// Validation: native constraints, shown as our own localized inline errors (the design has one
-// message for the whole form); the server re-checks.
-// Phone: a country-code picker (a transparent native select over a "🇺🇦 +380" label, so keyboard,
-// screen readers and mobile pickers work as usual) plus the national number; toE164 (shared with
-// the server) checks it. goal: preset by a pricing plan's button, sent to Telegram as the plan name.
+// Validation: native constraints, shown as our own localized inline errors; the server re-checks.
+// Phone: a country-code picker (a transparent native select over a "🇺🇦 +380" label) plus the
+// national number; toE164 (shared with the server) checks it.
+import { Image } from 'astro:assets';
 import Arrow from '../ui/Arrow.astro';
 import Button from '../ui/Button.astro';
+import Chips from '../ui/Chips.astro';
 import Container from '../ui/Container.astro';
 import Input from '../ui/Input.astro';
 import SectionHead from '../ui/SectionHead.astro';
@@ -16,42 +20,75 @@ import PhoneIcon from '../../assets/v3/icons/phone.svg';
 import MailIcon from '../../assets/v3/icons/mail.svg';
 import InstaIcon from '../../assets/v3/icons/insta.svg';
 import TelegramIcon from '../../assets/v3/icons/telegram.svg';
+import ViberIcon from '../../assets/v3/icons/viber.svg';
+import serhii from '../../assets/v3/team/team-serhii.jpg';
 import { countries, dialCodes, flag } from '../../data/phone';
 import { site } from '../../data/site';
 import { getLang, t } from '../../i18n/utils';
 
 const lang = getLang(Astro.url);
-const { contact } = t(lang);
+const { contact, pricing } = t(lang);
+const tg = (from: string) => `${site.telegram.href}?start=${from}`;
 const messages = {
   ...contact.errors,
-  error: `${contact.error} ${site.email}.`,
+  when: contact.when,
 };
+// Same order as the footer: phone first, e-mail last (v3.18.2).
 const plaques = [
   {
     Icon: PhoneIcon,
+    key: 'phone',
     label: contact.side.phone,
     value: site.phone.display,
     href: site.phone.href,
   },
   {
-    Icon: MailIcon,
-    label: contact.side.email,
-    value: site.email,
-    href: `mailto:${site.email}`,
+    Icon: ViberIcon,
+    key: 'viber',
+    label: contact.side.viber,
+    value: site.viber.handle,
+    href: site.viber.href,
   },
   {
     Icon: TelegramIcon,
+    key: 'telegram',
     label: contact.side.telegram,
     value: site.telegram.handle,
-    href: site.telegram.href,
+    href: tg('site_contact'),
   },
   {
     Icon: InstaIcon,
+    key: 'instagram',
     label: contact.side.instagram,
     value: site.instagram.handle,
     href: site.instagram.href,
   },
+  {
+    Icon: MailIcon,
+    key: 'email',
+    label: contact.side.email,
+    value: site.email,
+    href: `mailto:${site.email}`,
+  },
 ];
+const times = Object.entries(contact.callTime.options).map(
+  ([value, label]) => ({
+    value,
+    label,
+    // The script shows the ones that can be kept right now; without it, «tomorrow» is always true.
+    hidden: !value.startsWith('tomorrow'),
+  }),
+);
+const plans = [
+  ...pricing.plans.map((p) => ({ value: p.goal, label: p.kind })),
+  { value: 'unsure', label: contact.plan.unsure },
+];
+const channels = Object.entries(contact.channel.options).map(
+  ([value, label]) => ({ value, label }),
+);
+// Error text with the phone and Telegram as links.
+const [errBefore, errRest] = contact.error.split('{phone}');
+const [errMid, errAfter] = errRest.split('{telegram}');
 
 // Country names in the page language; Ukraine (the default) first, the rest alphabetical.
 const names = new Intl.DisplayNames([lang], { type: 'region' });
@@ -59,6 +96,9 @@ const collator = new Intl.Collator(lang);
 const [first, ...rest] = countries;
 rest.sort((a, b) => collator.compare(names.of(a)!, names.of(b)!));
 const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
+const face = 'shrink-0 rounded-full object-cover object-[50%_30%]';
+const link =
+  'font-medium text-black underline decoration-line underline-offset-4 transition-colors hover:decoration-amber-500';
 ---
 
 <section
@@ -79,14 +119,15 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
         <p class="mb-[max(12px,calc(16*var(--u)))] text-[max(18px,calc(24*var(--u)))] font-medium text-black">
           {contact.side.title}
         </p>
-        {plaques.map(({ Icon, label, value, href }) => (
+        {plaques.map(({ Icon, key, label, value, href }) => (
           <a
             href={href}
+            data-contact={key}
             {...(href.startsWith('http') && {
               target: '_blank',
               rel: 'noopener',
             })}
-            class="flex flex-1 items-center gap-[16px] border-t border-line py-[max(14px,calc(18*var(--u)))] text-small text-black transition-colors last:border-b hover:text-amber-700"
+            class="flex min-h-[44px] flex-1 items-center gap-[16px] border-t border-line py-[max(12px,calc(16*var(--u)))] text-small text-black transition-colors last:border-b hover:text-amber-700"
           >
             <span class="grid size-[48px] shrink-0 place-items-center rounded-full bg-warm-50 text-black">
               <Icon aria-hidden="true" class="size-[22px]" />
@@ -101,7 +142,7 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
 
       <div class="rounded-[12px] border-2 border-amber-500 bg-snow p-[20px] max-tab:order-first desk:p-[max(24px,calc(56*var(--u)))]">
         <form method="post" novalidate data-messages={JSON.stringify(messages)}>
-          <div class="grid gap-x-g gap-y-[28px] desk:grid-cols-2">
+          <div class="grid gap-x-g gap-y-[28px] desk:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
             <Input
               label={contact.name}
               name="name"
@@ -112,24 +153,15 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
               maxlength={100}
             />
             <Input
-              label={contact.email}
-              name="email"
-              type="email"
-              autocomplete="email"
-              placeholder={contact.emailPlaceholder}
-              required
-              maxlength={254}
-            />
-            <Input
               label={contact.phone}
               name="phone"
               type="tel"
+              inputmode="tel"
               autocomplete="tel-national"
               placeholder={contact.phoneHint}
               data-hint={contact.phoneHint}
               required
               maxlength={30}
-              class="col-span-full"
             >
               <div
                 slot="prefix"
@@ -164,10 +196,33 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
                 </select>
               </div>
             </Input>
+            <Chips
+              legend={contact.callTime.label}
+              name="callTime"
+              options={times}
+              checked="tomorrow_morning"
+              class="col-span-full"
+            />
+            <Chips
+              legend={contact.plan.label}
+              name="goal"
+              options={plans}
+              checked="unsure"
+              class="col-span-full"
+            />
+            <Chips
+              legend={contact.channel.label}
+              name="channel"
+              options={channels}
+              checked="call"
+              size="sm"
+              class="col-span-full"
+            />
           </div>
-          <input type="hidden" name="goal" value="" />
           <input type="hidden" name="pay" value="" />
           <input type="hidden" name="source" value="" />
+          <!-- Set by the hero's banana game (Banana.astro): the −5% bonus. -->
+          <input type="hidden" name="bonus" value="" />
           <!-- The chat widget's conversation (JSON), so the lead says what they already asked. -->
           <input type="hidden" name="chat" value="" />
           <input type="hidden" name="locale" value={lang} />
@@ -180,9 +235,50 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
               autocomplete="off"
             />
           </div>
-          <div class="mt-[36px] flex flex-wrap items-center gap-x-[20px] gap-y-[16px]">
-            <Button type="submit" class="max-tab:w-full">
-              {contact.cta}
+
+          <!-- Delivery failed: values stay in the form; call or Telegram instead. -->
+          <p
+            data-error
+            role="alert"
+            hidden
+            class="mt-[28px] rounded-[8px] bg-error/8 px-[14px] py-[10px] text-[15px] text-error [&[hidden]]:hidden"
+          >
+            {errBefore}
+            <a href={site.phone.href} class="font-semibold underline">
+              {site.phone.display}
+            </a>
+            {errMid}
+            <a
+              href={tg('site_error')}
+              target="_blank"
+              rel="noopener"
+              class="font-semibold underline"
+            >
+              Telegram
+            </a>
+            {errAfter}
+          </p>
+
+          <div class="mt-[32px] flex flex-col gap-[16px] desk:flex-row desk:items-center desk:justify-between desk:gap-[24px]">
+            <div class="flex items-center gap-[12px]">
+              <Image
+                src={serhii}
+                alt={contact.callerName}
+                width={80}
+                loading="lazy"
+                class:list={[face, 'size-[40px]']}
+              />
+              <span class="text-small whitespace-nowrap text-text-2">
+                {contact.caller}
+              </span>
+            </div>
+            <Button
+              type="submit"
+              data-label={contact.cta}
+              data-sending={contact.sending}
+              class="max-tab:w-full"
+            >
+              <span data-cta-label>{contact.cta}</span>
               <span
                 aria-hidden="true"
                 class="inline-flex transition-transform duration-200 ease-mv group-hover/btn:translate-x-[5px]"
@@ -190,75 +286,74 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
                 <Arrow />
               </span>
             </Button>
-            <span class="font-mono text-[max(13px,calc(15*var(--u)))] max-tab:text-[14px] text-text-3">
-              {contact.reply}
-            </span>
           </div>
-          <!-- Form-level error (delivery failed); values stay in the form. -->
-          <p
-            role="status"
-            class="mt-[16px] text-[15px] text-error empty:hidden"
-          ></p>
+          <p class="mt-[14px] flex flex-wrap items-center gap-x-[14px] gap-y-[6px] font-mono text-[max(13px,calc(15*var(--u)))] text-text-3 max-tab:text-[14px] desk:justify-end">
+            <span
+              data-reply
+              data-now={contact.reply}
+              data-later={contact.replyLater}
+            >
+              {contact.replyLater}
+            </span>
+            <span
+              data-bonus
+              hidden
+              class="rounded-full bg-amber-500/15 px-[10px] py-[2px] font-sans font-semibold text-black [&[hidden]]:hidden"
+            >
+              {contact.bonus}
+            </span>
+          </p>
         </form>
 
-        <!-- Shown in place of the form after a successful submit, at the form's height.
-             With a bot link (the usual case): «one step left» + a button into Telegram (variant A,
-             Serhii 2026-11-28). Without one (Airtable down, no lead id): a plain thank-you. -->
+        <!-- In place of the form after sending, at the form's height (v3.18.2): who calls and when. -->
         <div
           id="contact-success"
           hidden
           tabindex="-1"
-          class="flex flex-col items-start justify-center gap-[12px] outline-none motion-safe:transition-opacity motion-safe:duration-500 motion-safe:starting:opacity-0 [&[hidden]]:hidden"
+          aria-live="polite"
+          class="flex flex-col items-start justify-center gap-[14px] outline-none motion-safe:transition-opacity motion-safe:duration-500 motion-safe:starting:opacity-0 [&[hidden]]:hidden"
         >
-          <span
-            aria-hidden="true"
-            class="mb-[4px] grid size-[52px] place-items-center rounded-full bg-amber-500 text-black"
+          <Image
+            src={serhii}
+            alt={contact.callerName}
+            width={128}
+            loading="lazy"
+            class:list={[face, 'size-[64px]']}
+          />
+          <h3
+            data-done-title
+            data-text={contact.doneTitle}
+            class="font-head text-h3 leading-[1.05] font-bold tracking-[-0.005em] text-black"
+          ></h3>
+          <p
+            data-done-text
+            data-text={contact.doneText}
+            data-caller={contact.callerName}
+            class="max-w-[36em] text-body text-text-2"
+          ></p>
+          <a
+            data-done-phone
+            href={site.phone.href}
+            class:list={[link, 'hidden whitespace-nowrap']}
           >
-            <svg
-              viewBox="0 0 24 24"
-              class="size-[24px]"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.5"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M5 12.5l4.5 4.5L19 7.5"></path>
-            </svg>
-          </span>
-          <div
-            data-tg
-            hidden
-            class="flex w-full flex-col items-start gap-[12px] [&[hidden]]:hidden"
-          >
-            <h3 class="font-head text-h3 leading-[1.05] font-bold tracking-[-0.005em] text-black">
-              {contact.successTitle}
-            </h3>
-            <p class="text-body text-text-2">{contact.success}</p>
-            <Button
-              href="#"
-              data-telegram
+            {site.phone.display}
+          </a>
+          <p class="flex flex-wrap gap-x-[8px] text-small text-text-2">
+            <span>{contact.write}</span>
+            <a
+              data-done-telegram
+              href={tg('site_done')}
               target="_blank"
               rel="noopener"
-              class="mt-[8px] w-full max-tab:gap-[10px] max-tab:px-[16px] max-tab:text-[16px] max-[360px]:whitespace-normal tab:w-auto"
+              class={link}
             >
-              <TelegramIcon aria-hidden="true" class="size-[1.15em] shrink-0" />
-              {contact.telegram}
-              <Arrow class="max-tab:hidden" />
-            </Button>
-            <p class="font-mono text-[13px] text-text-3 max-tab:text-[14px]">
-              {contact.successNote}
-            </p>
-          </div>
-          <div
-            data-plain
-            class="flex flex-col items-start gap-[12px] [&[hidden]]:hidden"
-          >
-            <h3 class="font-head text-h3 leading-[1.05] font-bold tracking-[-0.005em] text-black">
-              {contact.plainTitle}
-            </h3>
-            <p class="text-body text-text-2">{contact.plain}</p>
-          </div>
+              Telegram
+            </a>
+            <span aria-hidden="true">·</span>
+            <a href={site.viber.href} data-contact="viber" class={link}>
+              Viber
+            </a>
+          </p>
         </div>
       </div>
     </div>
@@ -268,22 +363,94 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
 <script>
   import { actions, isInputError } from 'astro:actions';
   import { toE164 } from '../../data/phone';
+  import { callTimes, isWorkingNow } from '../../data/flow-config';
 
   const form = document.querySelector<HTMLFormElement>('#contact form')!;
   const button = form.querySelector<HTMLButtonElement>('[type=submit]')!;
-  const status = form.querySelector<HTMLElement>('[role=status]')!;
+  const label = button.querySelector<HTMLElement>('[data-cta-label]')!;
+  const errorBox = form.querySelector<HTMLElement>('[data-error]')!;
   const success = document.getElementById('contact-success')!;
   const msg = JSON.parse(form.dataset.messages!);
   const loadedAt = Date.now();
+  const capture = (event: string, props?: Record<string, unknown>) =>
+    window.posthog?.capture(event, props);
+  const field = (name: string) =>
+    form.elements.namedItem(name) as HTMLInputElement;
+
   // Where the visit came from (utm_source, kept by Base.astro), sent as the lead's Source.
   try {
-    (form.elements.namedItem('source') as HTMLInputElement).value =
-      sessionStorage.getItem('mavpy-source') ?? '';
+    field('source').value = sessionStorage.getItem('mavpy-source') ?? '';
   } catch {}
+
+  // Call times we can keep right now (Kyiv working hours); the first one is picked unless the
+  // visitor already chose one that is still on offer. Again on focus: the page may sit open a while.
+  const reply = form.querySelector<HTMLElement>('[data-reply]')!;
+  const syncTimes = () => {
+    const offer = callTimes();
+    const radios = [
+      ...form.querySelectorAll<HTMLInputElement>('input[name=callTime]'),
+    ];
+    radios.forEach((r) => {
+      (r.parentElement as HTMLElement).hidden = !offer.includes(
+        r.value as never,
+      );
+    });
+    const picked = radios.find((r) => r.checked);
+    if (!picked || !offer.includes(picked.value as never))
+      radios.find((r) => r.value === offer[0])!.checked = true;
+    reply.textContent = isWorkingNow()
+      ? reply.dataset.now!
+      : reply.dataset.later!;
+  };
+  syncTimes();
+  let started = false;
+  form.addEventListener('focusin', () => {
+    syncTimes();
+    if (!started) capture('form_start');
+    started = true;
+  });
+
+  // Any [data-goal] link (pricing cards, «Not sure which one?») picks that package; the pricing
+  // block's pay mode goes along. Any [data-cta] button on the path is counted.
+  document.addEventListener('click', (e) => {
+    const el = (e.target as Element).closest<HTMLElement>(
+      '[data-goal], [data-cta]',
+    );
+    if (!el) return;
+    if (el.dataset.goal) {
+      const radio = form.querySelector<HTMLInputElement>(
+        `input[name=goal][value="${el.dataset.goal}"]`,
+      );
+      if (radio) radio.checked = true;
+      const pay = document.getElementById('pricing')?.dataset.pay;
+      if (pay && el.closest('#pricing')) field('pay').value = pay;
+    }
+    if (el.dataset.cta) capture('cta_click', { place: el.dataset.cta });
+  });
+  document.addEventListener('click', (e) => {
+    const a = (e.target as Element).closest<HTMLElement>('[data-contact]');
+    if (a)
+      capture('contact_click', {
+        channel: a.dataset.contact,
+        place: a.closest('footer') ? 'footer' : 'contact',
+      });
+  });
+
+  // The banana bonus (Banana.astro): shown next to the button and sent with the lead.
+  const bonus = form.querySelector<HTMLElement>('[data-bonus]')!;
+  const applyBonus = () => {
+    field('bonus').value = 'banana -5%';
+    bonus.hidden = false;
+  };
+  try {
+    if (sessionStorage.getItem('mavpy-bonus')) applyBonus();
+  } catch {}
+  addEventListener('mavpy:bonus', applyBonus);
+
   const fields = [
     ...form.querySelectorAll<HTMLInputElement>('input[id^=field-]'),
   ];
-  const phone = form.elements.namedItem('phone') as HTMLInputElement;
+  const phone = field('phone');
   const country = form.elements.namedItem('country') as HTMLSelectElement;
   const dial = form.querySelector<HTMLElement>('[data-dial]')!;
 
@@ -319,13 +486,9 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
       ? msg.required
       : v.customError
         ? msg.phone
-        : v.typeMismatch
-          ? msg.email
-          : v.tooShort
-            ? msg.short
-            : '';
-
-  const setStatus = (text = '') => (status.textContent = text);
+        : v.tooShort
+          ? msg.short
+          : '';
 
   // Clear errors as soon as fields become valid (a new country can also fix the phone).
   form.addEventListener('input', () => {
@@ -333,10 +496,17 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
     fields.forEach((el) => el.validity.valid && setError(el, ''));
   });
 
+  const busy = (on: boolean) => {
+    button.disabled = on;
+    button.toggleAttribute('aria-busy', on);
+    label.textContent = on ? button.dataset.sending! : button.dataset.label!;
+  };
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    setStatus();
+    errorBox.hidden = true;
     syncPhone();
+    syncTimes();
     const invalid = fields.filter(
       (el) => (setError(el, errorFor(el)), !el.validity.valid),
     );
@@ -344,8 +514,7 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
 
     const data = new FormData(form);
     data.set('elapsed', String(Date.now() - loadedAt));
-    button.disabled = true;
-    button.setAttribute('aria-busy', 'true');
+    busy(true);
     let error: unknown;
     let telegram: string | undefined;
     try {
@@ -355,23 +524,43 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
     } catch (err) {
       error = err; // offline / network failure
     }
-    button.disabled = false;
-    button.removeAttribute('aria-busy');
+    busy(false);
 
     if (!error) {
-      // Swap the form for the thank-you card at the same height, so the page doesn't jump,
-      // and move focus there so screen readers announce it.
-      success.style.minHeight = `${form.offsetHeight}px`;
-      if (telegram) {
-        success.querySelector<HTMLAnchorElement>('[data-telegram]')!.href =
+      // «Done» in place of the form at the same height, so the page doesn't jump; focus moves
+      // there so screen readers announce it.
+      const name = String(data.get('name')).trim();
+      const when = msg.when[String(data.get('callTime'))] ?? '';
+      const title = success.querySelector<HTMLElement>('[data-done-title]')!;
+      const text = success.querySelector<HTMLElement>('[data-done-text]')!;
+      title.textContent = title.dataset.text!.replace('{name}', name);
+      // The sentence with the number as a link (textContent only: the name never becomes HTML).
+      const [before, after] = text.dataset
+        .text!.replace('{caller}', text.dataset.caller!)
+        .replace('{when}', when)
+        .split('{phone}');
+      const tel = success
+        .querySelector<HTMLAnchorElement>('[data-done-phone]')!
+        .cloneNode(true) as HTMLAnchorElement;
+      tel.classList.remove('hidden');
+      text.replaceChildren(before, tel, after);
+      if (telegram)
+        success.querySelector<HTMLAnchorElement>('[data-done-telegram]')!.href =
           telegram;
-        success.querySelector<HTMLElement>('[data-tg]')!.hidden = false;
-        success.querySelector<HTMLElement>('[data-plain]')!.hidden = true;
-      }
-      // Analytics (no personal data): the plan the visitor picked, if any.
-      window.posthog?.capture('lead_submitted', {
-        goal: data.get('goal') || undefined,
+      // Analytics (no personal data).
+      capture('form_submit', {
+        plan: data.get('goal'),
+        callTime: data.get('callTime'),
+        channel: data.get('channel'),
+        bonus: Boolean(data.get('bonus')),
+        lang: data.get('locale'),
+        utm_source: data.get('source') || undefined,
       });
+      // Marina's bubble stays away after a booking.
+      try {
+        sessionStorage.setItem('mavpy-lead', '1');
+      } catch {}
+      success.style.minHeight = `${Math.min(form.offsetHeight, 520)}px`;
       form.hidden = true;
       success.hidden = false;
       success.focus();
@@ -382,21 +571,14 @@ const short = (c: keyof typeof dialCodes) => `${flag(c)} +${dialCodes[c]}`;
       const bad = fields.filter(
         (el) => error.fields[el.name as keyof typeof error.fields],
       );
-      bad.forEach((el) =>
-        setError(
-          el,
-          el.type === 'email'
-            ? msg.email
-            : el === phone
-              ? msg.phone
-              : msg.short,
-        ),
-      );
+      bad.forEach((el) => setError(el, el === phone ? msg.phone : msg.short));
       if (bad.length) return bad[0].focus();
     }
-    // Delivery failed: values stay in the form, and the message gives our e-mail.
-    // Disabling the button dropped focus to <body>; put it back so keyboard users can retry.
-    setStatus(msg.error);
+    // Delivery failed: values stay in the form; the message offers a call or Telegram.
+    capture('form_error', {
+      reason: isInputError(error) ? 'input' : 'delivery',
+    });
+    errorBox.hidden = false;
     button.focus();
   });
 </script>
