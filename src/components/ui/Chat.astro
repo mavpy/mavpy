@@ -381,8 +381,8 @@ const link =
       .querySelector('[data-chat-dismiss]')!
       .addEventListener('click', retire);
 
-    // «Continue in Telegram»: the bot gets this chat's id (chat_<id>) to pick up the summary
-    // (Nikita's side). «Book a call» closes the chat on the way to the form.
+    // «Continue in Telegram»: the bot gets this chat's id (chat_<id>) to pick up the summary.
+    // «Book a call» closes the chat on the way to the form.
     let sid = '';
     try {
       sid = sessionStorage.getItem('mavpy-chat-id') ?? '';
@@ -393,9 +393,15 @@ const link =
     } catch {}
     const toTg = box.querySelector<HTMLAnchorElement>('[data-chat-telegram]')!;
     if (sid) toTg.href = `${toTg.href}?start=chat_${sid}`;
-    toTg.addEventListener('click', () =>
-      window.posthog?.capture('chat_to_telegram'),
-    );
+    toTg.addEventListener('click', () => {
+      window.posthog?.capture('chat_to_telegram');
+      // The chat goes along so the bot can pass its summary to the studio (/api/chat-handoff).
+      if (sid && history.length)
+        navigator.sendBeacon(
+          '/api/chat-handoff',
+          JSON.stringify({ sid, lang, messages: history.slice(-MAX_MESSAGES) }),
+        );
+    });
     box
       .querySelector('[data-chat-close]')!
       .addEventListener('click', () =>

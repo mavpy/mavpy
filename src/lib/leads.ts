@@ -137,6 +137,25 @@ export const saveContact = (
     { Source: `tg_${source}` },
   );
 
+/** The site chat's session id (Chat.astro makes 8 base-36 characters); safe inside a formula. */
+export const isChatSession = (s: string) => /^[a-z0-9]{4,16}$/.test(s);
+
+/**
+ * «Continue in Telegram» in the site chat (v3.18.2): the chat summary as a record keyed by the
+ * chat's session id, so the bot's /start chat_<id> finds it. A second click updates the same record.
+ */
+export async function saveChatLead(sid: string, locale: string, chat?: string) {
+  const found = await findChatSession(sid);
+  if (found) return (await updateLead(found.id, { Chat: chat }), found.id);
+  return createRecord(
+    { Name: 'Site chat', Locale: locale, Status: 'New', ChatSession: sid },
+    { Source: 'chat', Chat: chat },
+  );
+}
+
+export const findChatSession = (sid: string) =>
+  findLead(`{ChatSession}='${sid}'`);
+
 /** This chat's contact record (saveContact): linked to the chat, never started the questionnaire. */
 export const findContact = (chatId: number) =>
   findLead(`AND({TelegramChatId}='${chatId}', {Step}='')`);
