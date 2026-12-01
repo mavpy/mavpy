@@ -5,7 +5,7 @@ import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { z } from 'astro/zod';
 import { streamText } from 'ai';
-import { chatModel, type Provider } from '../../lib/chat-model';
+import { chatModel } from '../../lib/chat-model';
 import { knowledge, replyLang } from '../../lib/chat-knowledge';
 
 export const prerender = false;
@@ -45,16 +45,9 @@ export const POST: APIRoute = async ({ request, url }) => {
   if (!parsed.success) return new Response(null, { status: 400 });
   const { lang, messages } = parsed.data;
 
-  // Dev only: compare the two models without changing env (`/api/chat?model=workers`).
-  const pick = url.searchParams.get('model');
-  const provider =
-    import.meta.env.DEV && (pick === 'google' || pick === 'workers')
-      ? (pick as Provider)
-      : undefined;
-
   let model;
   try {
-    model = chatModel(provider);
+    model = chatModel();
   } catch (err) {
     console.error(err);
     return new Response(null, { status: 502 });

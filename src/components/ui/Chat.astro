@@ -1,18 +1,57 @@
 ---
-// Chat widget: a round button bottom-right opens a native popover (Esc, outside click and focus return
-// come free, as with the header menu). Questions go to /api/chat, the answer streams in as plain text
-// (textContent only, so nothing the model writes is ever rendered as HTML). The form and Telegram links
-// are always under the input, so the hand-off never depends on the model.
-// No design from Serhii yet: built from the site's tokens (listed in TASKS.md, «To settle with Serhii»).
+// Chat widget: the mascot (the design's mascot-3d.png) sits bottom-right and opens a native popover
+// (Esc, outside click and focus return come free, as with the header menu). Questions go to /api/chat;
+// the answer streams in as plain text (textContent only, so nothing the model writes is rendered as
+// HTML). The form and Telegram links are always under the input, so the hand-off never depends on the model.
+// No design from Serhii yet: built from the site's own parts (dark header like the footer, the warm
+// grid, amber buttons, the form's framed field). Listed in TASKS.md, «To settle with Serhii».
+import { Image } from 'astro:assets';
 import Arrow from './Arrow.astro';
+import mascot from '../../assets/v3/mascot.png';
+import TelegramIcon from '../../assets/v3/icons/telegram.svg';
 import { site } from '../../data/site';
 import { getLang, localizePath, t } from '../../i18n/utils';
 
 const lang = getLang(Astro.url);
 const { chat } = t(lang);
+// The portrait is 738 × 960; in a circle, the face sits around 40% down.
+const face = 'object-cover object-[50%_38%]';
 const link =
-  'inline-flex h-9 items-center rounded-full px-3.5 text-[14px] font-medium inset-ring inset-ring-line transition-colors hover:bg-warm-100';
+  'inline-flex h-9 items-center gap-1.5 rounded-full bg-snow px-3.5 text-[14px] font-medium text-black inset-ring inset-ring-line transition-[background-color,box-shadow] hover:inset-ring-amber-500 hover:bg-[#fff6e3]';
 ---
+
+<!-- Greeting bubble: once per visit, a few seconds in, tablets and up (phones have the sticky CTA). -->
+<div
+  data-chat-teaser
+  hidden
+  class="fixed right-[28px] bottom-[112px] z-40 w-[260px] rounded-card rounded-br-[6px] bg-snow p-4 pr-9 text-[15px] leading-[1.4] text-black shadow-[0_18px_40px_-16px_rgb(15_15_15/0.35)] inset-ring inset-ring-line max-tab:hidden! motion-safe:animate-rise-in"
+>
+  <button
+    type="button"
+    popovertarget="chat"
+    class="cursor-pointer text-left after:absolute after:inset-0"
+  >
+    {chat.teaser}
+  </button>
+  <button
+    type="button"
+    data-chat-dismiss
+    aria-label={chat.dismiss}
+    class="absolute top-2 right-2 z-10 inline-flex size-7 cursor-pointer items-center justify-center rounded-full text-text-3 transition-colors hover:bg-warm-100 hover:text-black"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2.25"
+      stroke-linecap="round"
+      aria-hidden="true"
+      class="size-4"
+    >
+      <path d="M6 6l12 12M18 6 6 18"></path>
+    </svg>
+  </button>
+</div>
 
 <button
   type="button"
@@ -20,21 +59,24 @@ const link =
   aria-label={chat.open}
   title={chat.open}
   data-chat-launcher
-  class="fixed right-[20px] bottom-[20px] z-40 inline-flex size-14 cursor-pointer items-center justify-center rounded-full bg-ink text-snow shadow-[0_10px_28px_-8px_rgb(15_15_15/0.45)] transition-[translate,bottom,background-color] duration-300 ease-mv hover:-translate-y-0.5 hover:bg-black max-tab:[body:has([data-sticky-cta][data-on])_&]:bottom-[108px] tab:right-[28px] tab:bottom-[28px] motion-reduce:transition-none"
+  class="group/chat fixed right-[20px] bottom-[20px] z-40 size-16 cursor-pointer rounded-full bg-amber-500 shadow-[0_12px_30px_-10px_rgb(204_136_0/0.7)] ring-[3px] ring-snow transition-[translate,bottom,box-shadow] duration-300 ease-mv hover:-translate-y-1 hover:shadow-[0_16px_34px_-10px_rgb(204_136_0/0.8)] max-tab:[body:has([data-sticky-cta][data-on])_&]:bottom-[108px] tab:right-[28px] tab:bottom-[28px] motion-reduce:transition-none"
 >
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
+  <span class="block size-full overflow-hidden rounded-full">
+    <Image
+      src={mascot}
+      alt=""
+      width={128}
+      class:list={[
+        face,
+        'size-full translate-y-[6%] scale-[1.15] transition-transform duration-300 ease-mv group-hover/chat:translate-y-0 group-hover/chat:scale-[1.22] motion-reduce:transition-none',
+      ]}
+    />
+  </span>
+  <!-- "Online" dot: the assistant is always there. -->
+  <span
     aria-hidden="true"
-    class="size-6"
-  >
-    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z"></path>
-    <path d="M8.5 12h.01M12 12h.01M15.5 12h.01" stroke-width="2.6"></path>
-  </svg>
+    class="absolute top-0.5 right-0.5 size-3.5 rounded-full bg-[#2fb36b] ring-[3px] ring-snow"
+  ></span>
 </button>
 
 <section
@@ -45,18 +87,36 @@ const link =
   data-lang={lang}
   data-limit={chat.errors.limit}
   data-failed={chat.errors.failed}
-  class="top-auto right-0 bottom-0 left-0 m-0 h-[85dvh] w-auto max-w-none flex-col overflow-hidden rounded-t-card border-0 bg-snow p-0 text-ink shadow-[0_-12px_40px_-12px_rgb(15_15_15/0.35)] open:flex tab:right-[28px] tab:bottom-[96px] tab:left-auto tab:h-[min(640px,calc(100dvh-128px))] tab:w-[400px] tab:rounded-card tab:shadow-[0_24px_60px_-20px_rgb(15_15_15/0.4)]"
+  class="top-auto right-0 bottom-0 left-0 m-0 h-[88dvh] w-auto max-w-none flex-col overflow-hidden rounded-t-card border-0 bg-warm-50 p-0 text-ink shadow-[0_-12px_40px_-12px_rgb(15_15_15/0.35)] open:flex motion-safe:open:animate-rise-in tab:right-[28px] tab:bottom-[108px] tab:left-auto tab:h-[min(660px,calc(100dvh-140px))] tab:w-[400px] tab:rounded-card tab:shadow-[0_28px_70px_-24px_rgb(15_15_15/0.45)]"
 >
-  <header class="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
-    <h2 id="chat-title" class="text-[17px] font-semibold text-black">
-      {chat.title}
-    </h2>
+  <header class="flex items-center gap-3 bg-ink py-3.5 pr-3 pl-4 text-snow">
+    <Image
+      src={mascot}
+      alt=""
+      width={96}
+      class:list={[face, 'size-11 shrink-0 rounded-full bg-amber-500']}
+    />
+    <div class="min-w-0 flex-1">
+      <h2
+        id="chat-title"
+        class="font-head text-[18px] leading-tight font-bold tracking-[-0.01em]"
+      >
+        {chat.title}
+      </h2>
+      <p class="mt-0.5 flex items-center gap-1.5 font-mono text-[12px] text-[#b9b9b4]">
+        <span
+          aria-hidden="true"
+          class="size-2 rounded-full bg-[#2fb36b]"
+        ></span>
+        {chat.status}
+      </p>
+    </div>
     <button
       type="button"
       popovertarget="chat"
       popovertargetaction="hide"
       aria-label={chat.close}
-      class="-mr-2 inline-flex size-10 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-warm-100"
+      class="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-snow/10"
     >
       <svg
         viewBox="0 0 24 24"
@@ -76,17 +136,26 @@ const link =
   <div
     role="log"
     data-chat-log
-    class="flex flex-1 flex-col gap-2.5 overflow-y-auto overscroll-contain px-5 py-4 text-[15px] leading-[1.45]"
+    class="flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain bg-grid px-4 py-5 text-[15px] leading-[1.45]"
   >
-    <p class="max-w-[88%] self-start rounded-sm rounded-bl-[4px] bg-warm-100 px-4 py-2.5">
-      {chat.intro}
-    </p>
-    <div data-chat-starters class="flex flex-wrap gap-2 pt-1">
+    <div data-row="assistant" class="flex max-w-[92%] items-end gap-2">
+      <Image
+        src={mascot}
+        alt=""
+        width={64}
+        data-chat-avatar
+        class:list={[face, 'size-7 shrink-0 rounded-full bg-amber-500']}
+      />
+      <p class="rounded-sm rounded-bl-[4px] bg-snow px-4 py-2.5 text-black shadow-[0_1px_2px_rgb(15_15_15/0.06)] inset-ring inset-ring-line">
+        {chat.intro}
+      </p>
+    </div>
+    <div data-chat-starters class="flex flex-wrap gap-2 pl-9">
       {chat.starters.map((q) => (
         <button
           type="button"
           data-chat-starter
-          class="cursor-pointer rounded-full bg-[#fff6e3] px-3.5 py-2 text-left text-[14px] inset-ring inset-ring-amber-500 transition-colors hover:bg-[#ffefcf]"
+          class="cursor-pointer rounded-full bg-[#fff6e3] px-3.5 py-2 text-left text-[14px] text-black inset-ring-[1.5px] inset-ring-amber-500 transition-[background-color,translate] hover:-translate-y-px hover:bg-[#ffefcf]"
         >
           {q}
         </button>
@@ -94,8 +163,11 @@ const link =
     </div>
   </div>
 
-  <div class="border-t border-line px-5 pt-3 pb-[max(14px,env(safe-area-inset-bottom))]">
-    <form data-chat-form class="flex items-end gap-2">
+  <div class="border-t border-line bg-snow px-4 pt-3 pb-[max(14px,env(safe-area-inset-bottom))]">
+    <form
+      data-chat-form
+      class="frame flex min-h-0! items-end gap-2 py-1.5 pr-1.5 pl-3.5"
+    >
       <label for="chat-q" class="sr-only">
         {chat.label}
       </label>
@@ -106,12 +178,12 @@ const link =
         maxlength="500"
         required
         placeholder={chat.placeholder}
-        class="field-sizing-content max-h-32 min-h-11 flex-1 resize-none rounded-btn bg-warm-50 px-3.5 py-2.5 text-[16px] leading-[1.4] inset-ring inset-ring-line placeholder:text-[#9a968f] focus-visible:inset-ring-amber-500"
+        class="field-sizing-content max-h-32 min-h-10 flex-1 resize-none bg-transparent py-2 text-[16px] leading-[1.4] outline-none placeholder:text-[#9a968f] focus-visible:shadow-none focus-visible:outline-none"
       ></textarea>
       <button
         type="submit"
         aria-label={chat.send}
-        class="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-btn bg-amber-500 text-black transition-colors hover:bg-[#ffb829] aria-busy:cursor-wait aria-busy:opacity-60"
+        class="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-btn bg-amber-500 text-black transition-[background-color,translate] hover:-translate-y-px hover:bg-[#ffb829] aria-busy:cursor-wait aria-busy:opacity-60"
       >
         <Arrow dir="up" />
       </button>
@@ -119,8 +191,10 @@ const link =
     <div class="flex flex-wrap items-center gap-2 pt-3">
       <a href={localizePath(lang, '#contact')} data-chat-close class={link}>
         {chat.toForm}
+        <Arrow class="size-[0.95em]" />
       </a>
       <a href={site.telegram.href} target="_blank" rel="noopener" class={link}>
+        <TelegramIcon aria-hidden="true" class="size-4" />
         {chat.toTelegram}
       </a>
     </div>
@@ -130,25 +204,52 @@ const link =
 
 <script>
   const MAX_MESSAGES = 12; // same cap as /api/chat
+  const TEASER_AFTER_MS = 8000;
   const box = document.querySelector<HTMLElement>('[data-chat]');
   if (box) {
     const log = box.querySelector<HTMLElement>('[data-chat-log]')!;
     const form = box.querySelector<HTMLFormElement>('[data-chat-form]')!;
     const input = form.querySelector('textarea')!;
     const send = form.querySelector<HTMLButtonElement>('[type=submit]')!;
+    const avatar = box.querySelector<HTMLImageElement>('[data-chat-avatar]')!;
+    const teaser = document.querySelector<HTMLElement>('[data-chat-teaser]')!;
     const { lang, limit, failed } = box.dataset;
     const history: { role: 'user' | 'assistant'; content: string }[] = [];
     let busy = false;
 
+    // Visitor messages on the right in amber; the mascot's on the left, white, with its face.
     const bubble = (role: 'user' | 'assistant' | 'error', text = '') => {
       const p = document.createElement('p');
-      p.className =
-        role === 'user'
-          ? 'max-w-[88%] self-end whitespace-pre-line rounded-sm rounded-br-[4px] bg-amber-500 px-4 py-2.5 text-black'
-          : `max-w-[88%] self-start whitespace-pre-line rounded-sm rounded-bl-[4px] bg-warm-100 px-4 py-2.5${role === 'error' ? ' text-error' : ''}`;
       p.textContent = text;
-      log.append(p);
+      if (role === 'user') {
+        p.className =
+          'max-w-[85%] self-end whitespace-pre-line rounded-sm rounded-br-[4px] bg-amber-500 px-4 py-2.5 text-black';
+        log.append(p);
+      } else {
+        p.className = `whitespace-pre-line rounded-sm rounded-bl-[4px] bg-snow px-4 py-2.5 shadow-[0_1px_2px_rgb(15_15_15/0.06)] inset-ring inset-ring-line ${role === 'error' ? 'text-error' : 'text-black'}`;
+        const row = document.createElement('div');
+        row.className = 'flex max-w-[92%] items-end gap-2';
+        row.append(avatar.cloneNode(), p);
+        log.append(row);
+      }
       log.scrollTop = log.scrollHeight;
+      return p;
+    };
+
+    // Three dots while the first words are on their way (static with reduced motion).
+    const typing = () => {
+      const p = bubble('assistant');
+      p.classList.add('flex', 'gap-1', 'py-4');
+      p.setAttribute('aria-hidden', 'true');
+      for (const d of [
+        '',
+        '[animation-delay:0.15s]',
+        '[animation-delay:0.3s]',
+      ]) {
+        const i = document.createElement('i');
+        i.className = `size-1.5 rounded-full bg-text-3 motion-safe:animate-bounce ${d}`;
+        p.append(i);
+      }
       return p;
     };
 
@@ -161,8 +262,7 @@ const link =
       history.push({ role: 'user', content: text });
       input.value = '';
 
-      const answer = bubble('assistant', '…');
-      answer.classList.add('animate-pulse', 'motion-reduce:animate-none');
+      let answer = typing();
       log.setAttribute('aria-busy', 'true');
       try {
         const res = await fetch('/api/chat', {
@@ -177,7 +277,8 @@ const link =
         const reader = res.body.getReader();
         const dec = new TextDecoder();
         let out = '';
-        answer.classList.remove('animate-pulse');
+        answer.parentElement!.remove();
+        answer = bubble('assistant');
         for (;;) {
           const { done, value } = await reader.read();
           if (done) break;
@@ -188,7 +289,7 @@ const link =
         history.push({ role: 'assistant', content: out });
       } catch (status) {
         // The question goes back into the field and out of the history, so a retry is one tap.
-        answer.remove();
+        answer.parentElement!.remove();
         history.pop();
         log.lastElementChild?.remove();
         input.value = text;
@@ -219,13 +320,27 @@ const link =
     box
       .querySelector('[data-chat-close]')!
       .addEventListener('click', () => box.hidePopover());
+
+    // The greeting shows once per visit; opening the chat or closing the bubble retires it.
+    const KEY = 'mavpy-chat-teaser';
+    const retire = () => {
+      teaser.hidden = true;
+      sessionStorage.setItem(KEY, '1');
+    };
+    if (!sessionStorage.getItem(KEY))
+      setTimeout(() => {
+        if (!sessionStorage.getItem(KEY) && !box.matches(':popover-open'))
+          teaser.hidden = false;
+      }, TEASER_AFTER_MS);
+    teaser
+      .querySelector('[data-chat-dismiss]')!
+      .addEventListener('click', retire);
+
     // Focus the field on open, except on phones, where the keyboard would cover the starter questions.
     box.addEventListener('toggle', (e) => {
-      if (
-        (e as ToggleEvent).newState === 'open' &&
-        matchMedia('(min-width: 37.5625rem)').matches
-      )
-        input.focus();
+      if ((e as ToggleEvent).newState !== 'open') return;
+      retire();
+      if (matchMedia('(min-width: 37.5625rem)').matches) input.focus();
     });
   }
 </script>

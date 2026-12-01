@@ -14,9 +14,8 @@
   // Non-production branch builds (Workers Builds) upload a version with its own preview URL
   // (<branch>-mavpy.<subdomain>.workers.dev) without promoting it to live.
   "preview_urls": true,
-  // Chat widget: Workers AI (one of the two chat models, lib/chat-model.ts) and a per-IP limit of
-  // 8 messages a minute (/api/chat). The limit is per Cloudflare location, which is fine for abuse control.
-  "ai": { "binding": "AI", "remote": true },
+  // Chat widget: a per-IP limit of 8 messages a minute (/api/chat). Counted per Cloudflare
+  // location, which is fine for abuse control.
   "ratelimits": [
     {
       "name": "CHAT_LIMIT",

@@ -501,6 +501,10 @@ export const en = {
     open: 'Ask a question',
     title: 'Questions about MAVPY',
     close: 'Close chat',
+    // Under the title, and the greeting bubble next to the button (once per visit, tablets and up).
+    status: 'AI assistant · online',
+    teaser: 'Hi! Ask me about prices, timelines or how we work.',
+    dismiss: 'Hide',
     intro:
       'Hi! Ask about our packages, prices, timelines or how we work. For a quote on your project, leave a request or write to us in Telegram.',
     starters: [
@@ -511,7 +515,7 @@ export const en = {
     label: 'Your question',
     placeholder: 'Type your question…',
     send: 'Send',
-    note: 'AI assistant: it can make mistakes, and the final price is set on a call. Please don’t share personal data here.',
+    note: 'It can make mistakes, and the final price is set on a call. Please don’t share personal data here.',
     toForm: 'Leave a request',
     toTelegram: 'Telegram',
     errors: {
