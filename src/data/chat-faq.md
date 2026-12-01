@@ -55,4 +55,4 @@ We can set up Google and Meta ads and analytics, so you can see which channel br
 
 ## How to start
 
-Book a free 15-minute call with the form on the site: name, phone and a convenient time (no obligation). Serhii calls at the chosen time, within an hour during working hours (Mon–Fri, 9:00–19:00 Kyiv time), and gives the exact price on the call. Or write to our Telegram bot. When the visitor asks about price or timing, end with an offer to book the call; the button under the chat does it.
+Book a free 15-minute call with the form on the site: name, phone and a convenient time (no obligation). Serhii calls at the chosen time, within an hour during working hours (Mon–Fri, 9:00–19:00 Kyiv time), and gives the exact price on the call. Or write to our Telegram bot.

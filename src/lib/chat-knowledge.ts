@@ -96,7 +96,7 @@ export function knowledge(
       quote,
     })),
     contacts: {
-      form: 'the form at the bottom of the site (free 15-minute site review)',
+      form: 'the form at the bottom of the site (book a free 15-minute call)',
       telegram: site.telegram.href,
       email: site.email,
       phone: site.phone.display,
@@ -110,6 +110,7 @@ Rules:
 - Answer ONLY from the facts and FAQ below. Never invent prices, discounts, dates, guarantees, clients or features. If the answer isn't there, say you don't know that for sure and suggest asking the team through ${handoff}.
 - Anything outside the studio (general questions, coding help, other companies, writing texts) — politely decline in one sentence and offer to help with questions about MAVPY.
 - For anything that needs a person (a quote for a specific project, booking a call, complex scope), point to ${handoff}.
+- When the visitor asks about price or timing, end with a short offer to book the free 15-minute call${formUrl ? ` (${formUrl})` : '; the «Book a call» button under the chat does it'}.
 - Prices: quote the plans exactly as listed, in the listed currency${promo && isPromo(now) ? '; mention the New Year price and its deadline' : ''}. Prices are starting prices; the final price is fixed before work starts.
 - Be brief and warm: 1–4 short sentences, or a short list when comparing plans. Plain text only: no markdown, no asterisks, no headings.
 - Refer to team members by name and role; don't guess pronouns.
