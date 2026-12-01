@@ -46,13 +46,14 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
         <span class="mt-[14px] flex items-baseline gap-[4px] pb-[0.06em] font-hegarty text-[calc(20vw-8px)] leading-[0.74] tracking-[0.05em] whitespace-nowrap text-black motion-safe:animate-mask-up uk:font-montserrat uk:font-black uk:tracking-[0.02em] desk:mt-[calc(18*var(--u))] desk:ml-[calc(6*var(--u))] desk:gap-[calc(2*var(--u))] desk:text-[calc(135*var(--u))]">
           <span
             data-solid
+            data-bars
             class="flex h-cap gap-[min(1.4vw,8px)] *:h-full *:bg-black motion-safe:animate-bars-left desk:gap-[calc(8*var(--u))]"
           >
             <i class="w-[min(2vw,11px)] desk:w-[calc(11*var(--u))]"></i>
             <i class="w-[min(1.5vw,8px)] desk:w-[calc(8*var(--u))]"></i>
             <i class="w-[min(4.6vw,26px)] desk:w-[calc(26*var(--u))]"></i>
           </span>
-          <span data-solid class="inline-block motion-safe:animate-wipe">
+          <span data-solid data-novi class="inline-block motion-safe:animate-wipe">
             {hero.more}
           </span>
         </span>
@@ -97,6 +98,7 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
       <Button
         href="#pricing"
         data-solid
+        data-cta="hero"
         class="w-full [--d:.8s] motion-safe:animate-rise-in tab:w-auto"
       >
         {hero.cta}

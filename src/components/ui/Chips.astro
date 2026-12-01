@@ -1,0 +1,53 @@
+---
+// One-choice chips (v3.18.2 form): a fieldset of real radio buttons, so mouse, tap, arrow keys and
+// screen readers work natively. The radio is visually hidden; the label is the chip. The picked chip
+// gets an amber frame and tint. size sm: the smaller «Preferred contact» row.
+// Options with `when` start hidden; the form's script shows the ones that can be kept right now.
+interface Props {
+  legend: string;
+  name: string;
+  options: { value: string; label: string; hidden?: boolean }[];
+  checked?: string;
+  size?: 'md' | 'sm';
+  class?: string;
+}
+const {
+  legend,
+  name,
+  options,
+  checked,
+  size = 'md',
+  class: className,
+} = Astro.props;
+const chip =
+  size === 'sm'
+    ? 'h-[36px] px-[14px] text-[15px] tab:h-[32px] tab:text-[14px]'
+    : 'h-[44px] px-[16px] text-[16px] tab:h-[40px]';
+---
+
+<fieldset class:list={['min-w-0', className]}>
+  <legend class="mb-[10px] text-[15px] font-medium text-text-2">
+    {legend}
+  </legend>
+  <div class="flex flex-wrap gap-[8px]">
+    {options.map((o) => (
+      <label
+        data-chip={o.value}
+        hidden={o.hidden}
+        class:list={[
+          chip,
+          'relative inline-flex cursor-pointer items-center rounded-btn border border-line bg-snow whitespace-nowrap text-black transition-[border-color,background-color,box-shadow] duration-200 select-none hover:border-text-3 has-checked:border-amber-500 has-checked:bg-amber-500/12 has-checked:font-semibold has-checked:inset-ring-1 has-checked:inset-ring-amber-500 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-black [&[hidden]]:hidden',
+        ]}
+      >
+        <input
+          type="radio"
+          name={name}
+          value={o.value}
+          checked={o.value === checked}
+          class="sr-only"
+        />
+        {o.label}
+      </label>
+    ))}
+  </div>
+</fieldset>

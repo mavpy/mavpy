@@ -107,6 +107,18 @@
   --animate-bars-left: bars-left 0.6s cubic-bezier(0.45, 0, 0.25, 1) 1.6s both;
   /* Trust strip: the items are rendered twice, so -50% loops seamlessly. */
   --animate-marquee: marquee 70s linear infinite;
+  /* The banana's ledge (Banana.astro): the hint glow after 3 misses. */
+  --animate-ledge: ledge 1.2s ease-in-out infinite;
+
+  @keyframes ledge {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgb(255 171 1 / 0);
+    }
+    50% {
+      box-shadow: 0 0 0 6px rgb(255 171 1 / 0.35);
+    }
+  }
 
   @keyframes mask-up {
     from {

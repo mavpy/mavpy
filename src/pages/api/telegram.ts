@@ -11,7 +11,11 @@ import { TELEGRAM_WEBHOOK_SECRET } from 'astro:env/server';
 import {
   esc,
   findChatLead,
+  findChatSession,
+  findContact,
+  isChatSession,
   isLeadId,
+  saveContact,
   telegram,
   toStudio,
   updateLead,
@@ -23,11 +27,12 @@ import { knowledge, replyLang } from '../../lib/chat-knowledge';
 export const prerender = false;
 
 type Chat = { id: number; type: string };
+type From = { language_code?: string; first_name?: string; username?: string };
 type Update = {
   message?: {
     text?: string;
     chat: Chat;
-    from?: { language_code?: string };
+    from?: From;
   };
   callback_query?: {
     id: string;
@@ -42,12 +47,13 @@ const fields = {
   slot: 'CallSlot',
   business: 'Business',
   site: 'CurrentSite',
-  budget: 'Budget',
-  timing: 'Timing',
 } as const;
 type Step = keyof typeof fields;
 const steps = Object.keys(fields) as Step[];
 const isStep = (s?: string): s is Step => !!s && s in fields;
+// A form lead already picked a call time (CallTime, v3.18.2): don't ask it again.
+const stepsFor = (lead: Fields) =>
+  steps.filter((s) => s !== 'slot' || !lead.CallTime);
 
 const ok = () => new Response(null, { status: 200 });
 const reply = (body: object) =>
@@ -56,6 +62,22 @@ const langOf = (locale?: string, fallback?: string): Lang =>
   locale === 'uk' || locale === 'en' ? locale : fallback === 'uk' ? 'uk' : 'en';
 
 type Fields = Record<string, string | undefined>;
+
+// The site's own bot links (v3.18.2): where on the site they tapped «Telegram».
+const SOURCES = ['site_contact', 'site_footer', 'site_done', 'site_error'];
+// A phone number inside a message (they were asked for one after a failed form).
+const PHONE = /\+?\d[\d\s().-]{7,18}\d/;
+
+/** Their Telegram name for the record: first name and @username. */
+const tgName = (from?: From) =>
+  [from?.first_name, from?.username && `@${from.username}`]
+    .filter(Boolean)
+    .join(' ') || 'Telegram';
+
+/** The person for the studio group: their name as a link to the chat, plus @username. */
+const who = (chatId: number, from?: From) =>
+  `<a href="tg://user?id=${chatId}">${esc(from?.first_name || 'Visitor')}</a>` +
+  (from?.username ? ` @${esc(from.username)}` : '');
 
 /** A saved answer in their language (Airtable holds the English button label; typed text as is). */
 function shown(lang: Lang, lead: Fields, step: Step) {
@@ -122,34 +144,40 @@ function ask(
  * field untouched (undefined is dropped from the PATCH), so a redo only overwrites what's re-answered.
  */
 async function begin(
-  leadId: string,
+  lead: { id: string; fields: Fields },
   lang: Lang,
   chatId: number,
   prefix = '',
   extra: Fields = {},
 ) {
-  const lead = await updateLead(leadId, { ...extra, Step: steps[0] });
+  const first = stepsFor(lead.fields)[0];
+  const saved = await updateLead(lead.id, { ...extra, Step: first });
   return ask(
     lang,
-    steps[0],
+    first,
     chatId,
-    lead,
+    saved,
     `${prefix}${t(lang).contact.bot.intro}\n\n`,
   );
 }
 
 /** Saves the answer (undefined = skipped), moves Step on, returns the next message. */
 async function answer(
-  leadId: string,
+  lead: { id: string; fields: Fields },
   lang: Lang,
   step: Step,
   value: string | undefined,
   chatId: number,
 ) {
-  const next = steps[steps.indexOf(step) + 1] as Step | undefined;
-  if (!next) return finish(leadId, lang, chatId, { [fields[step]]: value });
-  const lead = await updateLead(leadId, { [fields[step]]: value, Step: next });
-  return ask(lang, next, chatId, lead);
+  const next = stepsFor(lead.fields).find(
+    (s) => steps.indexOf(s) > steps.indexOf(step),
+  );
+  if (!next) return finish(lead.id, lang, chatId, { [fields[step]]: value });
+  const saved = await updateLead(lead.id, {
+    [fields[step]]: value,
+    Step: next,
+  });
+  return ask(lang, next, chatId, saved);
 }
 
 /** Ends the questionnaire (last answer, or "Finish now"): summary to the studio, review to them. */
@@ -185,11 +213,10 @@ async function finish(
       `Name: ${esc(lead.Name ?? '')}`,
       `Phone: ${esc(lead.Phone ?? '')}`,
       '',
-      line('Call', fields.slot),
+      // The form's call time when they gave one there, else the bot's slot answer.
+      lead.CallTime ? `Call: ${esc(lead.CallTime)}` : line('Call', fields.slot),
       line('Business', fields.business),
       line('Site', fields.site),
-      line('Budget', fields.budget),
-      line('Timing', fields.timing),
       ...(brief ? ['', `<b>🤖 Brief</b>\n${esc(brief)}`] : []),
     ].join('\n'),
   ).catch((err) => console.error('telegram: summary failed:', err));
@@ -233,7 +260,7 @@ function parsePrevious(json?: string): Fields | undefined {
  */
 function review(lang: Lang, lead: Fields, chatId: number, head: string) {
   const bot = t(lang).contact.bot;
-  const list = steps.map(
+  const list = stepsFor(lead).map(
     (s) => `${bot.questions[s].label}: ${shown(lang, lead, s) || '—'}`,
   );
   return {
@@ -279,7 +306,15 @@ export const POST: APIRoute = async ({ request, site, url }) => {
               .then((fields) => ({ id: payload, fields }))
               .catch((err) => console.error('telegram: link failed:', err))
           : await findChatLead(chatId);
-      if (!lead) return hello(chatId, langOf(undefined, userLang));
+      if (!lead) {
+        const lang = langOf(undefined, userLang);
+        const sid = payload?.match(/^chat_(\w+)$/)?.[1];
+        if (sid && isChatSession(sid))
+          return fromChat(chatId, message.from, userLang, sid);
+        return payload && SOURCES.includes(payload)
+          ? welcome(chatId, message.from, lang, payload)
+          : hello(chatId, lang);
+      }
       const { Name, Locale, Step } = lead.fields;
       const lang = langOf(Locale, userLang);
       const bot = t(lang).contact.bot;
@@ -302,22 +337,23 @@ export const POST: APIRoute = async ({ request, site, url }) => {
         ]);
         return reply(q);
       }
-      return reply(await begin(lead.id, lang, chatId, `${confirmed}\n\n`));
+      return reply(await begin(lead, lang, chatId, `${confirmed}\n\n`));
     }
 
     // Free text answers the current question (a link, an "Other" value...). With no questionnaire
     // running, it's a question about the studio: the AI answers it, as the site chat does.
     const lead = await findChatLead(chatId);
     const step = lead?.fields.Step;
-    if (!lead || !isStep(step))
-      return question(
-        chatId,
-        langOf(lead?.fields.Locale, userLang),
-        message.text.slice(0, 500),
-      );
+    if (!lead || !isStep(step)) {
+      const text = message.text.slice(0, 500);
+      const lang = langOf(lead?.fields.Locale, userLang);
+      const contact = lead ? undefined : await findContact(chatId);
+      if (!contact) return question(chatId, lang, text);
+      return fromContact(contact, chatId, message.from, lang, text);
+    }
     const lang = langOf(lead.fields.Locale, userLang);
     return reply(
-      await answer(lead.id, lang, step, message.text.slice(0, 500), chatId),
+      await answer(lead, lang, step, message.text.slice(0, 500), chatId),
     );
   } catch (err) {
     console.error('telegram: update failed:', err);
@@ -339,6 +375,111 @@ export const POST: APIRoute = async ({ request, site, url }) => {
     if (!answer) return hello(chatId, lang);
     // Plain text (no parse_mode): nothing the model writes is read as markup.
     return reply({ method: 'sendMessage', chat_id: chatId, text: answer });
+  }
+
+  /**
+   * First /start from a site link with no lead in this chat: a record (once per chat), a note to
+   * the studio group, and a greeting; site_error asks for the phone the form didn't deliver.
+   */
+  async function welcome(
+    chatId: number,
+    from: From | undefined,
+    lang: Lang,
+    source: string,
+  ) {
+    if (!(await findContact(chatId))) {
+      await Promise.all([
+        saveContact(chatId, tgName(from), lang, source).catch((err) =>
+          console.error('telegram: contact not saved:', err),
+        ),
+        toStudio(
+          `<b>💬 Telegram contact</b> (${lang.toUpperCase()}) from ${source}\n\n${who(chatId, from)}`,
+        ).catch((err) => console.error('telegram: note failed:', err)),
+      ]);
+    }
+    return greet(chatId, from, lang, source);
+  }
+
+  /**
+   * /start chat_<id> from the site chat's «Continue in Telegram»: the record /api/chat-handoff saved
+   * gets this chat (once), the group gets the chat summary, they get the greeting. No record (they
+   * never typed, or the save failed): a plain site-link contact, Source tg_site_chat.
+   */
+  async function fromChat(
+    chatId: number,
+    from: From | undefined,
+    userLang: string | undefined,
+    sid: string,
+  ) {
+    const found = await findChatSession(sid).catch((err) =>
+      console.error('telegram: chat lookup failed:', err),
+    );
+    const linked = found?.fields.TelegramChatId;
+    // Another Telegram chat already took this session (a shared link): start this one fresh.
+    if (!found || (linked && linked !== String(chatId)))
+      return welcome(chatId, from, langOf(undefined, userLang), 'site_chat');
+    const lang = langOf(found.fields.Locale, userLang);
+    if (!linked)
+      await Promise.all([
+        updateLead(found.id, {
+          TelegramChatId: String(chatId),
+          Name: tgName(from),
+        }).catch((err) => console.error('telegram: chat link failed:', err)),
+        toStudio(
+          `<b>💬 From the site chat</b> (${lang.toUpperCase()})\n\n${who(chatId, from)}\nChat: ${esc(found.fields.Chat || '—')}`,
+        ).catch((err) => console.error('telegram: note failed:', err)),
+      ]);
+    return greet(chatId, from, lang, 'site_chat');
+  }
+
+  function greet(
+    chatId: number,
+    from: From | undefined,
+    lang: Lang,
+    source: string,
+  ) {
+    const bot = t(lang).contact.bot;
+    const form = new URL(localizePath(lang, '#contact'), site ?? url).href;
+    return reply({
+      method: 'sendMessage',
+      chat_id: chatId,
+      text: (source === 'site_error' ? bot.welcomeError : bot.welcome)
+        .replace('{name}', from?.first_name ?? '')
+        .replace('{form}', form),
+    });
+  }
+
+  /**
+   * A message from a Telegram contact: the studio group sees it; a phone number is saved on the
+   * record and thanked, anything else gets the AI answer as before.
+   */
+  async function fromContact(
+    contact: { id: string; fields: Fields },
+    chatId: number,
+    from: From | undefined,
+    lang: Lang,
+    text: string,
+  ) {
+    const match = text.match(PHONE)?.[0];
+    // 10+ digits: a Ukrainian number (067…) or longer; budgets like «10 000-20 000» stay text.
+    const phone =
+      match && match.replace(/\D/g, '').length >= 10 ? match : undefined;
+    await Promise.all([
+      toStudio(
+        `💬 ${who(chatId, from)} (${esc(contact.fields.Source ?? 'Telegram')}):\n${esc(text)}${phone ? `\n📞 <b>${esc(phone)}</b>` : ''}`,
+      ).catch((err) => console.error('telegram: forward failed:', err)),
+      phone &&
+        updateLead(contact.id, { Phone: phone }).catch((err) =>
+          console.error('telegram: phone not saved:', err),
+        ),
+    ]);
+    if (phone)
+      return reply({
+        method: 'sendMessage',
+        chat_id: chatId,
+        text: t(lang).contact.bot.gotPhone,
+      });
+    return question(chatId, lang, text);
   }
 
   function hello(chatId: number, lang: Lang) {
@@ -396,7 +537,7 @@ async function onButton(cb: NonNullable<Update['callback_query']>) {
       Object.values(fields).map((col) => [col, lead.fields[col] ?? '']),
     );
     return reply(
-      await begin(lead.id, lang, msg.chat.id, '', {
+      await begin(lead, lang, msg.chat.id, '', {
         Redone: 'yes',
         PreviousAnswers: JSON.stringify(previous),
       }),
@@ -447,5 +588,5 @@ async function onButton(cb: NonNullable<Update['callback_query']>) {
   await edit(label ?? bot.skip);
   // Airtable gets the English label, so the studio reads one language.
   const value = label && t('en').contact.bot.questions[step].options[i];
-  return reply(await answer(lead.id, lang, step, value, msg.chat.id));
+  return reply(await answer(lead, lang, step, value, msg.chat.id));
 }

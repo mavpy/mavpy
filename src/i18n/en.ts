@@ -68,6 +68,17 @@ export const en = {
     statement: ['Not just', 'a new', 'website'],
     note: ['Scoped, priced upfront,', 'delivered end-to-end.'],
     cta: 'Get my estimate',
+    // The banana game (Banana.astro): land it on the ledge right of «MORE» for a −5% bonus.
+    banana: {
+      hit: 'Nice shot!',
+      // Until 31.12 / from 1.01 (src/data/promo.ts).
+      text: 'Your bonus: −5% on top of the New Year price.',
+      textAfter: 'Your bonus: −5% on any package.',
+      note: 'It’s already in the form.',
+      cta: 'Book a call',
+      close: 'Close',
+      points: '−5%',
+    },
   },
   trust: {
     label: 'Why clients work with us',
@@ -75,7 +86,7 @@ export const en = {
       '30+ projects since 2022',
       'Fixed price, no surprises',
       'Founder-led, direct',
-      'Reply within 24h',
+      'A call within the hour',
       'Pay in 3 parts',
       'Booking, CRM and bot wired in',
       'You own the site and the code',
@@ -306,7 +317,9 @@ export const en = {
     pay: { once: 'Pay once', parts: 'Pay in 3 parts' },
     from: 'from',
     badge: 'Popular',
-    cta: 'Discuss your project',
+    cta: 'Book a call',
+    // Under the cards: to the form with «Not sure yet».
+    unsure: 'Not sure which one? Serhii will help on a free call',
     note: 'Need a Telegram bot, CRM or another feature? It can be added to any package.',
     // New Year offer, Ukrainian page only (see src/data/promo.ts); undefined here.
     promo: undefined as Promo | undefined,
@@ -361,12 +374,13 @@ export const en = {
   },
   contact: {
     label: 'Contact',
-    title: 'Free 15‑minute\nsite review',
-    sub: 'We’ll look at your site or idea together and show what will bring more enquiries. Free, no obligation.',
+    title: 'Free\n15‑minute call',
+    sub: 'Serhii will give you an exact price for your business and suggest what will bring more leads. No obligation.',
     // The contacts column next to the form.
     side: {
       title: 'Prefer to talk directly?',
       phone: 'Phone',
+      viber: 'Viber',
       email: 'Email',
       instagram: 'Instagram',
       telegram: 'Telegram',
@@ -377,46 +391,50 @@ export const en = {
     // Country-code picker (screen-reader name) and the number hint for the default +380.
     country: 'Country code',
     phoneHint: '67 123 45 67',
-    email: 'Email',
-    emailPlaceholder: 'you@company.com',
-    cta: 'Book a free review',
-    reply: 'We reply within 24 hours · no spam',
+    cta: 'Book a call',
+    // While the form is sending.
+    sending: 'Booking…',
+    // Under the button: within working hours / outside them (Kyiv time, src/data/flow-config.ts).
+    reply: 'We’ll call within an hour · no spam',
+    replyLater: 'We’ll call at the time you pick · no spam',
+    // Next to the button: who calls (photo from the team section).
+    caller: 'Serhii will call you',
+    callerName: 'Serhii',
+    // Choice chips (v3.18.2). Values are fixed; the labels are the copy.
+    callTime: {
+      label: 'When should we call?',
+      options: {
+        hour: 'Within an hour',
+        today_later: 'Later today',
+        tomorrow_morning: 'Tomorrow morning',
+        tomorrow_afternoon: 'Tomorrow afternoon',
+        next_morning: 'Monday morning',
+        next_afternoon: 'Monday afternoon',
+      },
+    },
+    plan: { label: 'Package', unsure: 'Not sure yet' },
+    // Next to the button once the banana game was won (Hero).
+    bonus: '🍌 −5% bonus applied',
     errors: {
       required: 'Please fill this in',
-      email: 'Enter a valid e-mail',
       phone: 'Enter a valid phone number',
       short: 'Too short',
     },
-    // Replaces the form after a successful submit.
-    // After the form (variant A, Serhii 2026-11-28). plain*: when there is no bot link.
-    successTitle: 'Got it. One step left',
-    success:
-      'Confirm it in Telegram: we’ll get in touch faster and ask 2–⁠3 quick questions right away.',
-    successNote: 'Opens Telegram · @MavpyLeadsBot',
-    plainTitle: 'Got it, thanks',
-    plain: 'We’ll get back within 24 hours to set a time for the call.',
-    // Success-card button to the studio bot (shown when the lead got an id). TODO(copy)
-    telegram: 'Confirm in Telegram',
-    // The studio e-mail is appended, so people can still reach us.
-    error: 'The request didn’t go through. Try again or write to',
-    // Auto-reply e-mail to the person who submitted the form. {name} is replaced.
-    // TODO(copy): draft, check with Serhii.
-    autoReply: {
-      subject: 'Thanks for reaching out to MAVPY',
-      // Inbox preview line (hidden in the e-mail body).
-      preheader: "We've got your request and will reply within 24 hours.",
-      title: 'Thank you, {name}!',
-      intro:
-        "Thanks for your interest in working with us. We've got your request.",
-      next: "We'll get back to you within 24 hours with next steps and a short call to agree on the exact price.",
-      details:
-        'Want to add details, like a link to your current site, deadlines or examples you like? Just reply to this e-mail.',
-      cta: 'See our recent work',
-      signoff: 'MAVPY design studio',
-      // Line with the bot link, only when the lead has one.
-      telegram: 'Prefer Telegram? Confirm your request with our bot:',
-      telegramLink: 'Open in Telegram',
+    // The success screen in place of the form (v3.18.2): who calls and when, no further steps.
+    // {name}, {caller}, {when}, {phone} are filled in. «when» by the call time picked.
+    doneTitle: 'Done, {name}!',
+    doneText: '{caller} will call you {when} from {phone}.',
+    when: {
+      hour: 'within an hour',
+      today_later: 'today before 7 pm (Kyiv time)',
+      tomorrow_morning: 'tomorrow between 9 am and 12 pm (Kyiv time)',
+      tomorrow_afternoon: 'tomorrow between 1 pm and 6 pm (Kyiv time)',
+      next_morning: 'on Monday between 9 am and 12 pm (Kyiv time)',
+      next_afternoon: 'on Monday between 1 pm and 6 pm (Kyiv time)',
     },
+    write: 'Rather text?',
+    // Delivery failed: {phone} and {telegram} become links.
+    error: 'It didn’t go through. Call us at {phone} or write to {telegram}.',
     // Telegram bot replies. {name} is replaced. TODO(copy)
     bot: {
       confirmed:
@@ -424,6 +442,14 @@ export const en = {
       // /start without a valid lead (opened the bot directly, or an old link).
       hello:
         "👋 Hi! This is the MAVPY studio bot.\n\nLeave a request on our site and we'll get in touch: {site}",
+      // /start from a site link (footer, contacts, «Done») with no lead yet. {name}, {form} are replaced.
+      welcome:
+        '👋 Hi, {name}! This is MAVPY.\n\nAsk me anything about sites and prices, or book a free 15-minute call: {form}',
+      // The same after a failed form submit (site_error): asks for the phone the form didn't send.
+      welcomeError:
+        "😔 Sorry, {name}, the form didn't go through.\n\nSend your phone number and a convenient time here, and Serhii will call you. Questions about sites and prices are welcome too.",
+      // Reply when a Telegram contact sends their phone number.
+      gotPhone: '✅ Thank you! Serhii will call you soon.',
       // Pre-call questionnaire, sent after `confirmed` (the first question in the same message).
       // Button labels are saved to Airtable in English. TODO(copy): agree with Serhii.
       intro:
@@ -474,52 +500,36 @@ export const en = {
           otherText: '🔗 I have a website',
           otherPrompt: '🔗 Send the link to your site:',
         },
-        budget: {
-          label: '💰 Budget',
-          text: "💰 What's your budget?",
-          options: [
-            'Under 10 000 UAH',
-            '10 000–20 000 UAH',
-            'More than 20 000 UAH',
-            'Not sure yet',
-          ],
-          other: false,
-        },
-        timing: {
-          label: '🚀 Launch',
-          text: '🚀 When do you want to launch?',
-          options: ['Urgently', 'In 1–2 months', 'No rush'],
-          other: false,
-        },
       },
     },
   },
   // Chat widget (ui/Chat.astro, /api/chat). The answers themselves come from the model.
   chat: {
     open: 'Ask a question',
-    title: 'Questions about MAVPY',
+    title: 'Marina',
     close: 'Close chat',
     // Under the title, and the greeting bubble next to the button (once per visit, tablets and up).
-    status: 'AI assistant · online',
-    teaser: 'Hi! Ask me about prices, timelines or how we work.',
+    status: 'MAVPY AI assistant',
+    teaser:
+      'Not sure which package fits? Tell me what you do and I’ll help in a minute.',
     dismiss: 'Hide',
     intro:
-      'Hi! Ask about our packages, prices, timelines or how we work. For a quote on your project, leave a request or write to us in Telegram.',
+      'Hi, I’m Marina, MAVPY’s AI assistant. I’ll help you pick a package and tell you what it costs.',
     starters: [
+      'Which package fits me?',
       'How much is a landing page?',
       'How long does it take?',
-      'What do I need to prepare?',
     ],
     label: 'Your question',
     placeholder: 'Type your question…',
     send: 'Send',
-    note: 'It can make mistakes, and the final price is set on a call. Please don’t share personal data here.',
-    toForm: 'Leave a request',
-    toTelegram: 'Telegram',
+    note: 'I’m an AI and can make mistakes. Serhii gives the exact price on the call.',
+    toForm: 'Book a call',
+    toTelegram: 'Continue in Telegram',
     errors: {
       limit: 'Too many messages. Please wait a minute and try again.',
       failed:
-        'The assistant is unavailable right now. Leave a request or write to us in Telegram, and we’ll reply.',
+        'Marina is unavailable right now. Book a call or write to us in Telegram.',
     },
   },
 };

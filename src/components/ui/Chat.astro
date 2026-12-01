@@ -1,6 +1,6 @@
 ---
-// Chat widget: the mascot (the design's mascot-3d.png) sits bottom-right (on desktop, on the
-// content column's right edge, Serhii 2026-12-01) and opens a native popover
+// Chat widget: the mascot (the design's mascot-3d.png) sits in the bottom-right corner of the
+// screen, outside the content column so it covers nothing (Serhii 2026-12-01, back from v3.18.1) and opens a native popover
 // (Esc, outside click and focus return come free, as with the header menu). Questions go to /api/chat;
 // the answer streams in as plain text (textContent only, so nothing the model writes is rendered as
 // HTML). The form and Telegram links are always under the input, so the hand-off never depends on the model.
@@ -22,11 +22,12 @@ const link =
   'inline-flex h-9 items-center gap-1.5 rounded-full bg-snow px-3.5 text-[14px] font-medium text-black inset-ring inset-ring-line transition-[background-color,box-shadow] hover:inset-ring-amber-500 hover:bg-[#fff6e3]';
 ---
 
-<!-- Greeting bubble: once per visit, a few seconds in, tablets and up (phones have the sticky CTA). -->
+<!-- Greeting bubble (v3.18.2): once per visit, when the prices are on screen and the visitor has
+     been here 10s+, tablets and up (phones have the sticky CTA). Not after a booking. -->
 <div
   data-chat-teaser
   hidden
-  class="fixed right-[28px] bottom-[112px] z-40 w-[260px] desk:right-[calc((100%-var(--container-site))/2)] rounded-card rounded-br-[6px] bg-snow p-4 pr-9 text-[15px] leading-[1.4] text-black shadow-[0_18px_40px_-16px_rgb(15_15_15/0.35)] inset-ring inset-ring-line max-tab:hidden! motion-safe:animate-rise-in"
+  class="fixed right-[28px] bottom-[112px] z-40 w-[260px] rounded-card rounded-br-[6px] bg-snow p-4 pr-9 text-[15px] leading-[1.4] text-black shadow-[0_18px_40px_-16px_rgb(15_15_15/0.35)] inset-ring inset-ring-line max-tab:hidden! motion-safe:animate-rise-in"
 >
   <button
     type="button"
@@ -61,7 +62,7 @@ const link =
   aria-label={chat.open}
   title={chat.open}
   data-chat-launcher
-  class="group/chat fixed right-[20px] bottom-[20px] z-40 size-16 cursor-pointer rounded-full bg-amber-500 shadow-[0_12px_30px_-10px_rgb(204_136_0/0.7)] ring-[3px] ring-snow transition-[translate,bottom,box-shadow] duration-300 ease-mv hover:-translate-y-1 hover:shadow-[0_16px_34px_-10px_rgb(204_136_0/0.8)] max-tab:[body:has([data-sticky-cta][data-on])_&]:bottom-[108px] tab:right-[28px] tab:bottom-[28px] desk:right-[calc((100%-var(--container-site))/2)] motion-reduce:transition-none"
+  class="group/chat fixed right-[20px] bottom-[20px] z-40 size-16 cursor-pointer rounded-full bg-amber-500 shadow-[0_12px_30px_-10px_rgb(204_136_0/0.7)] ring-[3px] ring-snow transition-[translate,bottom,box-shadow] duration-300 ease-mv hover:-translate-y-1 hover:shadow-[0_16px_34px_-10px_rgb(204_136_0/0.8)] max-tab:[body:has([data-sticky-cta][data-on])_&]:bottom-[108px] tab:right-[28px] tab:bottom-[28px] motion-reduce:transition-none"
 >
   <span class="block size-full overflow-hidden rounded-full">
     <Image
@@ -74,11 +75,7 @@ const link =
       ]}
     />
   </span>
-  <!-- "Online" dot: the assistant is always there. -->
-  <span
-    aria-hidden="true"
-    class="absolute top-0.5 right-0.5 size-3.5 rounded-full bg-[#2fb36b] ring-[3px] ring-snow"
-  ></span>
+  <!-- No «online» dot (v3.18.2): Marina is an AI, she doesn't pretend to be a person online. -->
 </button>
 
 <section
@@ -89,7 +86,7 @@ const link =
   data-lang={lang}
   data-limit={chat.errors.limit}
   data-failed={chat.errors.failed}
-  class="top-auto right-0 bottom-0 left-0 m-0 h-[88dvh] w-auto max-w-none flex-col overflow-hidden rounded-t-card border-0 bg-warm-50 p-0 text-ink shadow-[0_-12px_40px_-12px_rgb(15_15_15/0.35)] open:flex motion-safe:open:animate-rise-in tab:right-[28px] tab:bottom-[108px] tab:left-auto desk:right-[calc((100%-var(--container-site))/2)] tab:h-[min(660px,calc(100dvh-140px))] tab:w-[400px] tab:rounded-card tab:shadow-[0_28px_70px_-24px_rgb(15_15_15/0.45)]"
+  class="top-auto right-0 bottom-0 left-0 m-0 h-[88dvh] w-auto max-w-none flex-col overflow-hidden rounded-t-card border-0 bg-warm-50 p-0 text-ink shadow-[0_-12px_40px_-12px_rgb(15_15_15/0.35)] open:flex motion-safe:open:animate-rise-in tab:right-[28px] tab:bottom-[108px] tab:left-auto tab:h-[min(660px,calc(100dvh-140px))] tab:w-[400px] tab:rounded-card tab:shadow-[0_28px_70px_-24px_rgb(15_15_15/0.45)]"
 >
   <header class="flex items-center gap-3 bg-ink py-3.5 pr-3 pl-4 text-snow">
     <Image
@@ -105,13 +102,7 @@ const link =
       >
         {chat.title}
       </h2>
-      <p class="mt-0.5 flex items-center gap-1.5 font-mono text-[12px] text-[#b9b9b4]">
-        <span
-          aria-hidden="true"
-          class="size-2 rounded-full bg-[#2fb36b]"
-        ></span>
-        {chat.status}
-      </p>
+      <p class="mt-0.5 font-mono text-[12px] text-[#b9b9b4]">{chat.status}</p>
     </div>
     <button
       type="button"
@@ -190,12 +181,24 @@ const link =
         <Arrow dir="up" />
       </button>
     </form>
+    <!-- Booking is the main way on (filled); Telegram the second (outlined). v3.18.2 -->
     <div class="flex flex-wrap items-center gap-2 pt-3">
-      <a href={localizePath(lang, '#contact')} data-chat-close class={link}>
+      <a
+        href={localizePath(lang, '#contact')}
+        data-chat-close
+        data-cta="chat"
+        class="inline-flex h-9 items-center gap-1.5 rounded-full bg-amber-500 px-4 text-[14px] font-semibold text-black transition-[background-color,translate] hover:-translate-y-px hover:bg-amber-400"
+      >
         {chat.toForm}
         <Arrow class="size-[0.95em]" />
       </a>
-      <a href={site.telegram.href} target="_blank" rel="noopener" class={link}>
+      <a
+        href={site.telegram.href}
+        data-chat-telegram
+        target="_blank"
+        rel="noopener"
+        class={link}
+      >
         <TelegramIcon aria-hidden="true" class="size-4" />
         {chat.toTelegram}
       </a>
@@ -206,7 +209,7 @@ const link =
 
 <script>
   const MAX_MESSAGES = 12; // same cap as /api/chat
-  const TEASER_AFTER_MS = 8000;
+  const TEASER_MIN_MS = 10_000; // on the page at least this long before the bubble
   const box = document.querySelector<HTMLElement>('[data-chat]');
   if (box) {
     const log = box.querySelector<HTMLElement>('[data-chat-log]')!;
@@ -328,25 +331,88 @@ const link =
       .querySelector('[data-chat-close]')!
       .addEventListener('click', () => box.hidePopover());
 
-    // The greeting shows once per visit; opening the chat or closing the bubble retires it.
+    // The greeting shows once per visit, when the prices are 40% on screen and the visitor has been
+    // here 10s+ (not when scrolling past); opening the chat, closing the bubble or booking a call
+    // retires it. pricing_view is counted on the same signal, once per visit.
     const KEY = 'mavpy-chat-teaser';
+    const seen = (k: string) => {
+      try {
+        return Boolean(sessionStorage.getItem(k));
+      } catch {
+        return false;
+      }
+    };
+    const mark = (k: string) => {
+      try {
+        sessionStorage.setItem(k, '1');
+      } catch {}
+    };
     const retire = () => {
       teaser.hidden = true;
-      sessionStorage.setItem(KEY, '1');
+      mark(KEY);
     };
-    if (!sessionStorage.getItem(KEY))
-      setTimeout(() => {
-        if (!sessionStorage.getItem(KEY) && !box.matches(':popover-open'))
-          teaser.hidden = false;
-      }, TEASER_AFTER_MS);
+    const start = performance.now();
+    let trigger: 'teaser' | 'button' = 'button';
+    const pricing = document.getElementById('pricing');
+    if (pricing)
+      new IntersectionObserver(
+        ([e], io) => {
+          if (!e.isIntersecting) return;
+          if (!seen('mavpy-pricing-view')) {
+            mark('mavpy-pricing-view');
+            window.posthog?.capture('pricing_view');
+          }
+          if (seen(KEY) || seen('mavpy-lead') || box.matches(':popover-open'))
+            return io.disconnect();
+          const wait = Math.max(0, TEASER_MIN_MS - (performance.now() - start));
+          setTimeout(() => {
+            if (seen(KEY) || seen('mavpy-lead') || box.matches(':popover-open'))
+              return;
+            teaser.hidden = false;
+          }, wait);
+          io.disconnect();
+        },
+        { threshold: 0.4 },
+      ).observe(pricing);
+    teaser
+      .querySelector('button[popovertarget]')!
+      .addEventListener('click', () => (trigger = 'teaser'));
     teaser
       .querySelector('[data-chat-dismiss]')!
       .addEventListener('click', retire);
 
+    // «Continue in Telegram»: the bot gets this chat's id (chat_<id>) to pick up the summary.
+    // «Book a call» closes the chat on the way to the form.
+    let sid = '';
+    try {
+      sid = sessionStorage.getItem('mavpy-chat-id') ?? '';
+      if (!sid) {
+        sid = Math.random().toString(36).slice(2, 10);
+        sessionStorage.setItem('mavpy-chat-id', sid);
+      }
+    } catch {}
+    const toTg = box.querySelector<HTMLAnchorElement>('[data-chat-telegram]')!;
+    if (sid) toTg.href = `${toTg.href}?start=chat_${sid}`;
+    toTg.addEventListener('click', () => {
+      window.posthog?.capture('chat_to_telegram');
+      // The chat goes along so the bot can pass its summary to the studio (/api/chat-handoff).
+      if (sid && history.length)
+        navigator.sendBeacon(
+          '/api/chat-handoff',
+          JSON.stringify({ sid, lang, messages: history.slice(-MAX_MESSAGES) }),
+        );
+    });
+    box
+      .querySelector('[data-chat-close]')!
+      .addEventListener('click', () =>
+        window.posthog?.capture('chat_to_form', { suggestedPlan: 'unsure' }),
+      );
+
     // Focus the field on open, except on phones, where the keyboard would cover the starter questions.
     box.addEventListener('toggle', (e) => {
       if ((e as ToggleEvent).newState !== 'open') return;
-      window.posthog?.capture('chat_opened');
+      window.posthog?.capture('chat_open', { trigger });
+      trigger = 'button';
       retire();
       if (matchMedia('(min-width: 37.5625rem)').matches) input.focus();
     });

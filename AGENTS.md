@@ -62,7 +62,7 @@ Components stay presentational: copy comes in through props or `t()`. **No hard-
 
 - Astro Action with a Zod schema. Validate on the client (native constraints plus inline errors) and again on the server
 - Spam protection: a honeypot field plus a minimum time-to-submit
-- Delivery: **Telegram bot** message to the studio group plus an **Airtable** record; a **Resend** auto-reply to the visitor (live once the domain is verified). Secrets go in env vars (see `.env.example`), never committed
+- Delivery: **Telegram bot** message to the studio group plus an **Airtable** record. No e-mail auto-reply: the form doesn't ask for an e-mail (v3.18.2). Secrets go in env vars (see `.env.example`), never committed
 - UX: loading state, success and error messages in both languages, and the form keeps its values on error
 - The delivery code lives in `src/lib/leads.ts`, so another channel (Google Sheet, CRM) can be added later
 
@@ -80,5 +80,5 @@ Components stay presentational: copy comes in through props or `t()`. **No hard-
 - Don't add dependencies beyond the ones above without saying why
 - Nikita and Serhii are equal partners. **Nikita makes every technical decision** (hosting, services, accounts, architecture): recommend, and add open ones to "Decisions for Nikita" in TASKS.md. Copy, translation, prices, contact details and brand content are decided by both together: add those to "To settle with Serhii"
 - When something is blocked on one of those lists, add it there and move on to the next task
-- **Snapshots after every release** (decided 2026-12-01): once a version (v3.18, v3.19…) is merged to main, take full-page screenshots of `/` and `/en/` at 390, 768 and 1440 px (plus the open mobile menu and the form at 390), named `vX.YY_ua_390.png` etc., and hand them to Serhii for the Figma page «📸 Версии». The previous release's snapshots are the "before" for the next one. If a merged version has no snapshots yet, say so.
+- **Snapshots after every release** (decided 2026-12-01, changed the same day): Serhii takes the snapshots himself. Once a version (v3.18, v3.19…) is merged to main, **remind him** to take them (`/` and `/en/` at 390, 768 and 1440 px, plus the open mobile menu and the form at 390, named `vX.YY_ua_390.png` etc., for the Figma page «📸 Версии»). Don't take them yourself.
 - Nikita appears in the team section as a team member (name, role, photo). Don't add personal links or portfolio credits beyond that
