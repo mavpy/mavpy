@@ -22,7 +22,8 @@ const link =
   'inline-flex h-9 items-center gap-1.5 rounded-full bg-snow px-3.5 text-[14px] font-medium text-black inset-ring inset-ring-line transition-[background-color,box-shadow] hover:inset-ring-amber-500 hover:bg-[#fff6e3]';
 ---
 
-<!-- Greeting bubble: once per visit, a few seconds in, tablets and up (phones have the sticky CTA). -->
+<!-- Greeting bubble (v3.18.2): once per visit, when the prices are on screen and the visitor has
+     been here 10s+, tablets and up (phones have the sticky CTA). Not after a booking. -->
 <div
   data-chat-teaser
   hidden
@@ -74,11 +75,7 @@ const link =
       ]}
     />
   </span>
-  <!-- "Online" dot: the assistant is always there. -->
-  <span
-    aria-hidden="true"
-    class="absolute top-0.5 right-0.5 size-3.5 rounded-full bg-[#2fb36b] ring-[3px] ring-snow"
-  ></span>
+  <!-- No «online» dot (v3.18.2): Marina is an AI, she doesn't pretend to be a person online. -->
 </button>
 
 <section
@@ -105,13 +102,7 @@ const link =
       >
         {chat.title}
       </h2>
-      <p class="mt-0.5 flex items-center gap-1.5 font-mono text-[12px] text-[#b9b9b4]">
-        <span
-          aria-hidden="true"
-          class="size-2 rounded-full bg-[#2fb36b]"
-        ></span>
-        {chat.status}
-      </p>
+      <p class="mt-0.5 font-mono text-[12px] text-[#b9b9b4]">{chat.status}</p>
     </div>
     <button
       type="button"
@@ -190,12 +181,24 @@ const link =
         <Arrow dir="up" />
       </button>
     </form>
+    <!-- Booking is the main way on (filled); Telegram the second (outlined). v3.18.2 -->
     <div class="flex flex-wrap items-center gap-2 pt-3">
-      <a href={localizePath(lang, '#contact')} data-chat-close class={link}>
+      <a
+        href={localizePath(lang, '#contact')}
+        data-chat-close
+        data-cta="chat"
+        class="inline-flex h-9 items-center gap-1.5 rounded-full bg-amber-500 px-4 text-[14px] font-semibold text-black transition-[background-color,translate] hover:-translate-y-px hover:bg-amber-400"
+      >
         {chat.toForm}
         <Arrow class="size-[0.95em]" />
       </a>
-      <a href={site.telegram.href} target="_blank" rel="noopener" class={link}>
+      <a
+        href={site.telegram.href}
+        data-chat-telegram
+        target="_blank"
+        rel="noopener"
+        class={link}
+      >
         <TelegramIcon aria-hidden="true" class="size-4" />
         {chat.toTelegram}
       </a>
@@ -206,7 +209,7 @@ const link =
 
 <script>
   const MAX_MESSAGES = 12; // same cap as /api/chat
-  const TEASER_AFTER_MS = 8000;
+  const TEASER_MIN_MS = 10_000; // on the page at least this long before the bubble
   const box = document.querySelector<HTMLElement>('[data-chat]');
   if (box) {
     const log = box.querySelector<HTMLElement>('[data-chat-log]')!;
@@ -328,25 +331,82 @@ const link =
       .querySelector('[data-chat-close]')!
       .addEventListener('click', () => box.hidePopover());
 
-    // The greeting shows once per visit; opening the chat or closing the bubble retires it.
+    // The greeting shows once per visit, when the prices are 40% on screen and the visitor has been
+    // here 10s+ (not when scrolling past); opening the chat, closing the bubble or booking a call
+    // retires it. pricing_view is counted on the same signal, once per visit.
     const KEY = 'mavpy-chat-teaser';
+    const seen = (k: string) => {
+      try {
+        return Boolean(sessionStorage.getItem(k));
+      } catch {
+        return false;
+      }
+    };
+    const mark = (k: string) => {
+      try {
+        sessionStorage.setItem(k, '1');
+      } catch {}
+    };
     const retire = () => {
       teaser.hidden = true;
-      sessionStorage.setItem(KEY, '1');
+      mark(KEY);
     };
-    if (!sessionStorage.getItem(KEY))
-      setTimeout(() => {
-        if (!sessionStorage.getItem(KEY) && !box.matches(':popover-open'))
-          teaser.hidden = false;
-      }, TEASER_AFTER_MS);
+    const start = performance.now();
+    let trigger: 'teaser' | 'button' = 'button';
+    const pricing = document.getElementById('pricing');
+    if (pricing)
+      new IntersectionObserver(
+        ([e], io) => {
+          if (!e.isIntersecting) return;
+          if (!seen('mavpy-pricing-view')) {
+            mark('mavpy-pricing-view');
+            window.posthog?.capture('pricing_view');
+          }
+          if (seen(KEY) || seen('mavpy-lead') || box.matches(':popover-open'))
+            return io.disconnect();
+          const wait = Math.max(0, TEASER_MIN_MS - (performance.now() - start));
+          setTimeout(() => {
+            if (seen(KEY) || seen('mavpy-lead') || box.matches(':popover-open'))
+              return;
+            teaser.hidden = false;
+          }, wait);
+          io.disconnect();
+        },
+        { threshold: 0.4 },
+      ).observe(pricing);
+    teaser
+      .querySelector('button[popovertarget]')!
+      .addEventListener('click', () => (trigger = 'teaser'));
     teaser
       .querySelector('[data-chat-dismiss]')!
       .addEventListener('click', retire);
 
+    // «Continue in Telegram»: the bot gets this chat's id (chat_<id>) to pick up the summary
+    // (Nikita's side). «Book a call» closes the chat on the way to the form.
+    let sid = '';
+    try {
+      sid = sessionStorage.getItem('mavpy-chat-id') ?? '';
+      if (!sid) {
+        sid = Math.random().toString(36).slice(2, 10);
+        sessionStorage.setItem('mavpy-chat-id', sid);
+      }
+    } catch {}
+    const toTg = box.querySelector<HTMLAnchorElement>('[data-chat-telegram]')!;
+    if (sid) toTg.href = `${toTg.href}?start=chat_${sid}`;
+    toTg.addEventListener('click', () =>
+      window.posthog?.capture('chat_to_telegram'),
+    );
+    box
+      .querySelector('[data-chat-close]')!
+      .addEventListener('click', () =>
+        window.posthog?.capture('chat_to_form', { suggestedPlan: 'unsure' }),
+      );
+
     // Focus the field on open, except on phones, where the keyboard would cover the starter questions.
     box.addEventListener('toggle', (e) => {
       if ((e as ToggleEvent).newState !== 'open') return;
-      window.posthog?.capture('chat_opened');
+      window.posthog?.capture('chat_open', { trigger });
+      trigger = 'button';
       retire();
       if (matchMedia('(min-width: 37.5625rem)').matches) input.focus();
     });
