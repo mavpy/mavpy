@@ -117,7 +117,7 @@ Same model and knowledge as the chat; all best effort (no AI = the flow works as
 ### Leads in Airtable: pipeline + dashboard (2026-12-01)
 
 - [x] Columns added through the meta API: `Owner` (Serhii/Nikita), `Deal value` (₴), `Lost reason` (select), filled by hand (code still writes only `Status: 'New'`). Plus `Price`: the site now writes `Plan` as the plan name only and the price seen (with the promo label) to `Price`, so charts group by plan; Telegram still shows one `Plan: name · price` line. The one old record was split by hand.
-- [ ] Nikita in the Airtable UI (the API can't add select options to an existing field or create views/Interfaces): `Status` options in order New → Contacted → Call booked → Proposal sent → Won → Lost; Kanban view «Pipeline» by Status; Interface «Leads dashboard».
+- [x] Nikita in the Airtable UI (the API can't add select options to an existing field or create views/Interfaces): `Status` options in order New → Contacted → Call booked → Proposal sent → Won → Lost; Kanban view «Pipeline» by Status; Interface «Leads dashboard». Done 2026-12-01 (options and view checked through the API; the Interface is invisible to it).
 - [ ] Later: follow-up reminders (Automations), lead → client → project tables.
 
 ## Later (ideas, not planned)
