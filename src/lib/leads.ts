@@ -21,8 +21,6 @@ export type Lead = {
   locale: string;
   /** When to call, readable, with the time they asked (Kyiv). */
   callTime?: string;
-  /** How to reach them: call, telegram or viber. */
-  channel?: string;
   /** The hero banana game's bonus, e.g. "banana -5%". */
   bonus?: string;
   /** The pricing plan the visitor picked (English name). */
@@ -98,7 +96,6 @@ async function toAirtable(lead: Lead): Promise<string> {
     Price: lead.price,
     // v3.18.2 (Serhii): new optional columns; dropped one by one if the table lacks them.
     CallTime: lead.callTime,
-    Channel: lead.channel,
     Bonus: lead.bonus,
     Source: lead.source,
     Chat: lead.chat,
@@ -172,7 +169,6 @@ async function toTelegram(lead: Lead) {
     `Phone: ${esc(lead.phone)}`,
   ];
   if (lead.callTime) lines.push(`📞 Call: <b>${esc(lead.callTime)}</b>`);
-  if (lead.channel) lines.push(`Channel: ${esc(lead.channel)}`);
   if (lead.email) lines.push(`Email: ${esc(lead.email)}`);
   if (lead.plan)
     lines.push(

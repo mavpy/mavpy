@@ -127,7 +127,7 @@ Same model and knowledge as the chat; all best effort (no AI = the flow works as
 - [ ] Cookie banner: a "change cookie settings" link (only matters once `PUBLIC_GA_ID` is set).
 
 ## Decisions for Nikita
-- **v3.18.2 (Serhii, 2026-12-01), Nikita's side of the call path:** Airtable columns `CallTime`, `Channel`, `Bonus` (text; until then those fields are dropped from the record, Telegram has them all); merge duplicate leads by phone; the group card «call by …» with Take / No answer / Call done; the bot: drop budget/launch questions, site language, `start=chat_<id>` picks up the chat summary, `start=site_contact|site_footer|site_done|site_error` as sources; `/api/chat` `suggestedPlan` (the «Book a call» button in the chat then picks that package).
+- **v3.18.2 (Serhii, 2026-12-01), Nikita's side of the call path:** Airtable columns `CallTime`, `Bonus` (text; added by Nikita 2026-12-01; `Channel` dropped, the form no longer asks it); merge duplicate leads by phone; the group card «call by …» with Take / No answer / Call done; the bot: drop budget/launch questions, site language, `start=chat_<id>` picks up the chat summary, `start=site_contact|site_footer|site_done|site_error` as sources; `/api/chat` `suggestedPlan` (the «Book a call» button in the chat then picks that package).
 - **New bot username** without «Leads» (Serhii, 2026-12-01: keep @MavpyLeadsBot for now, rename later). Change `src/data/site.ts` and `FLOW.telegramBot` in `src/data/flow-config.ts`.
 - The form no longer asks for an e-mail (v3.18.2): the Resend auto-reply isn't sent any more; `autoreply-email.ts` and `contact.autoReply` stay for now.
 
