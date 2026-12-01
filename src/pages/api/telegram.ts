@@ -202,7 +202,7 @@ async function finish(
  */
 function callBrief(lead: Fields) {
   const answers = Object.fromEntries(
-    ['Locale', 'Plan', 'Source', ...Object.values(fields)]
+    ['Locale', 'Plan', 'Price', 'Source', ...Object.values(fields)]
       .filter((col) => lead[col])
       .map((col) => [col, lead[col]]),
   );

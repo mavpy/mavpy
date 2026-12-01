@@ -18,8 +18,10 @@ export type Lead = {
   phone: string;
   email: string;
   locale: string;
-  /** The pricing plan the visitor picked, with the price they saw. */
+  /** The pricing plan the visitor picked (English name). */
   plan?: string;
+  /** The price they saw for it, e.g. "₴30 000 · новорічна ціна". */
+  price?: string;
   /** utm_source of the visit, or 'direct'. */
   source?: string;
   /** What they asked in the site chat, summed up by the AI (Telegram, and Airtable's Chat column if it exists). */
@@ -63,7 +65,7 @@ const airtableUrl = () =>
   `https://api.airtable.com/v0/${AIRTABLE_BASE_ID}/${encodeURIComponent(AIRTABLE_TABLE)}`;
 
 /**
- * Creates the lead record and returns its id. Plan, Source (Serhii, 2026-11-30) and Chat (2026-12-01)
+ * Creates the lead record and returns its id. Plan, Source (Serhii, 2026-11-30), Chat and Price (2026-12-01)
  * are newer, optional columns: if the table lacks one, Airtable names it and the record is saved
  * again without just that one, so no lead is lost and the other columns still fill.
  */
@@ -86,6 +88,7 @@ async function toAirtable(lead: Lead): Promise<string> {
     );
   const optional: Record<string, string | undefined> = {
     Plan: lead.plan,
+    Price: lead.price,
     Source: lead.source,
     Chat: lead.chat,
   };
@@ -158,7 +161,10 @@ async function toTelegram(lead: Lead) {
     `Phone: ${esc(lead.phone)}`,
     `Email: ${esc(lead.email)}`,
   ];
-  if (lead.plan) lines.push(`Plan: ${esc(lead.plan)}`);
+  if (lead.plan)
+    lines.push(
+      `Plan: ${esc([lead.plan, lead.price].filter(Boolean).join(' · '))}`,
+    );
   if (lead.source) lines.push(`Source: ${esc(lead.source)}`);
   if (lead.chat) lines.push(`Chat: ${esc(lead.chat)}`);
   if (lead.page) lines.push(`Page: ${esc(lead.page)}`);

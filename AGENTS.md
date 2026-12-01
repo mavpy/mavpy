@@ -8,13 +8,13 @@ Port the Mavpy (Мавпы) web studio's Webflow site to code, matching Serhii's
 
 ## Sources of truth
 
-- **Design v3 (current, from 2026-11-27):** Serhii's HTML/CSS design in `~/dev/mavpy-design` (`git pull` first; v3.15 was ported on branch `redesign/v3`). Copy is in `tools/build.py` (dicts `E`/`U`), behaviour in `main.js`, styles in `styles.css`. Later rules override earlier ones there (e.g. since v3.3 every section uses the 1280u column), so read the cascade, not the first match.
+- **Serhii's PRs (current, from 2026-11-28):** Serhii now works as a front-end developer and opens PRs straight into `mavpy/mavpy` (this repo), e.g. #4 v3.16 and #5 v3.17. Before starting work, `git fetch` and look at origin/main and the open PRs (`gh pr list`). `~/dev/mavpy-design` is retired: its last version, v3.15, was ported on branch `redesign/v3`. Don't sync from it.
   - Token names follow the design's variables: `black` #0F0F0F (headings), `ink` #202020 (body text, footer), `text-2`, `text-3`, `amber-*`. Sizes scale with `--u` (1px at 1920).
   - Intended deviations from the design are listed in TASKS.md under the redesign («To check with Serhii»). Keep them.
 - **Figma (pre-v3 reference):** `https://www.figma.com/design/daR2lf05KfRp9cp6oHdj02/MAVPY-for-dev?node-id=0-1&p=f&t=G6gqhxcFwnKDoFUS-0`. Frames: desktop, mobile, UI kit. Before building a section, look at its desktop and mobile frames.
   - **Don't use the Figma MCP server.** The account is on a View seat with a tiny call limit (it failed even on the first call of a session). Instead, ask Nikita for what you need: screenshots, full-res frame exports, assets, or values copied from Inspect (hex, font, size). Say exactly which node or element and what format.
   - Full-res frame exports can be measured precisely: convert with `sips -s format bmp`, then read pixels in stdlib Python (color runs for backgrounds and edges, dark-pixel row profiles for text; Roboto cap height ≈ 0.711 em). Prefer values from the UI kit when it lists them.
-- **This site is now the source of truth** (decided 2026-11-20). It replaces the Webflow site. The copy was synced from Webflow once (commit `95e3cfd`); from here on, all changes come from Serhii (the designer) through Figma.
+- **This site is now the source of truth** (decided 2026-11-20). It replaces the Webflow site. The copy was synced from Webflow once (commit `95e3cfd`); from here on, all changes come from Serhii, through his PRs to this repo (earlier through Figma).
   - When Serhii updates a Figma frame, apply what changed and keep everything else as built. Where Figma differs from the site and it isn't clearly a new change, ask Nikita before overwriting.
   - Where a Figma change conflicts with how the site was built on purpose (accessibility, consistency, behaviour Figma doesn't show), keep the build and list it under "To settle with Serhii".
   - **Don't take spacing or sizes from Webflow.** It was built by hand. Measure from the Figma frames.

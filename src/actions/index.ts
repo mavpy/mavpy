@@ -44,7 +44,7 @@ export const server = {
         phone: toE164(input.country, input.phone)!,
         email: input.email,
         locale: input.locale,
-        plan: planLine(input.locale, input.goal, input.pay),
+        ...planOf(input.locale, input.goal, input.pay),
         // Only a tidy tag (instagram, google_ads…); anything else counts as direct.
         source: /^[\w.-]{1,50}$/.test(input.source ?? '')
           ? input.source!.toLowerCase()
@@ -81,19 +81,19 @@ export const server = {
 };
 
 /**
- * The plan line for Telegram and Airtable: English plan name, the price the visitor saw (in their
- * language, once or in 3 parts) and «новорічна ціна» while the offer runs. Unknown goals: none.
+ * The picked plan for Telegram and Airtable: English plan name, and the price the visitor saw (in
+ * their language, once or in 3 parts) with «новорічна ціна» while the offer runs. Unknown goals: none.
  */
-function planLine(locale: 'en' | 'uk', goal?: string, pay?: string) {
-  const name = en.pricing.plans.find((p) => p.goal === goal)?.kind;
-  if (!name || !goal) return undefined;
+function planOf(locale: 'en' | 'uk', goal?: string, pay?: string) {
+  const plan = en.pricing.plans.find((p) => p.goal === goal)?.kind;
+  if (!plan || !goal) return {};
   const { pricing } = locale === 'uk' ? uk : en;
-  const plan = pricing.plans.find((p) => p.goal === goal)!;
   const key = pay === '3' ? 'parts' : 'once';
   const promo = isPromo() ? pricing.promo : undefined;
-  return promo
-    ? `${name} · ${promo.prices[goal][key]} · ${promo.label}`
-    : `${name} · ${plan[key]}`;
+  const price = promo
+    ? `${promo.prices[goal][key]} · ${promo.label}`
+    : pricing.plans.find((p) => p.goal === goal)![key];
+  return { plan, price };
 }
 
 /**
