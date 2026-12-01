@@ -217,6 +217,7 @@ const link =
     const input = form.querySelector('textarea')!;
     const send = form.querySelector<HTMLButtonElement>('[type=submit]')!;
     const avatar = box.querySelector<HTMLImageElement>('[data-chat-avatar]')!;
+    const toForm = box.querySelector<HTMLElement>('[data-chat-close]')!;
     const teaser = document.querySelector<HTMLElement>('[data-chat-teaser]')!;
     const { lang, limit, failed } = box.dataset;
     const history: { role: 'user' | 'assistant'; content: string }[] = [];
@@ -288,10 +289,14 @@ const link =
           const { done, value } = await reader.read();
           if (done) break;
           out += dec.decode(value, { stream: true });
-          answer.textContent = out;
+          answer.textContent = out.split('\u001e')[0];
           log.scrollTop = log.scrollHeight;
         }
-        history.push({ role: 'assistant', content: out });
+        // The package Marina recommended comes last, after U+001E (/api/chat): «Book a call»
+        // preselects it in the form (the form reads data-goal on click).
+        const [text, plan] = out.split('\u001e');
+        if (plan) toForm.dataset.goal = plan;
+        history.push({ role: 'assistant', content: text });
         // The contact form sends the chat along, so the studio sees what was already asked.
         const field = document.querySelector<HTMLInputElement>(
           'form input[name=chat]',
@@ -402,11 +407,11 @@ const link =
           JSON.stringify({ sid, lang, messages: history.slice(-MAX_MESSAGES) }),
         );
     });
-    box
-      .querySelector('[data-chat-close]')!
-      .addEventListener('click', () =>
-        window.posthog?.capture('chat_to_form', { suggestedPlan: 'unsure' }),
-      );
+    box.querySelector('[data-chat-close]')!.addEventListener('click', () =>
+      window.posthog?.capture('chat_to_form', {
+        suggestedPlan: toForm.dataset.goal ?? 'none',
+      }),
+    );
 
     // Focus the field on open, except on phones, where the keyboard would cover the starter questions.
     box.addEventListener('toggle', (e) => {
