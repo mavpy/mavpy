@@ -54,8 +54,6 @@ export const en = {
     tagline: ['Less noise.', 'More substance.'],
     navTitle: 'Navigate',
     contactTitle: 'Contact',
-    studioTitle: 'Studio',
-    studio: ['Design & development', 'Since 2022'],
     copyright,
     toTop: 'Back to top',
   },
@@ -386,11 +384,13 @@ export const en = {
     // While the form is sending.
     sending: 'Booking…',
     // Under the button: within working hours / outside them (Kyiv time, src/data/flow-config.ts).
-    reply: 'We’ll call within an hour · no spam',
+    reply: 'We’ll call at the time you pick · no spam',
+    // Under the two call times: any other time is picked in Telegram (v3.18.4).
+    otherTime: 'Another time — in Telegram',
     replyLater: 'We’ll call at the time you pick · no spam',
     // Next to the button: who calls (photo from the team section).
     caller: 'Serhii will call you',
-    callerNow: 'Serhii will call within an hour · no spam',
+    callerNow: 'Serhii will call at the time you pick · no spam',
     callerLater: 'Serhii will call at the time you pick · no spam',
     callerName: 'Serhii',
     // Choice chips (v3.18.2). Values are fixed; the labels are the copy.
@@ -398,11 +398,11 @@ export const en = {
       label: 'When should we call?',
       options: {
         hour: 'Within an hour',
-        today_later: 'Today by 7 pm',
-        tomorrow_morning: 'Tomorrow 9–12',
-        tomorrow_afternoon: 'Tomorrow 1–6 pm',
-        next_morning: 'Monday 9–12',
-        next_afternoon: 'Monday 1–6 pm',
+        today_later: 'Today, by 7 pm',
+        tomorrow_morning: 'Tomorrow, 9–12',
+        tomorrow_afternoon: 'Tomorrow, 1–6 pm',
+        next_morning: 'Monday, 9–12',
+        next_afternoon: 'Monday, 1–6 pm',
       },
     },
     plan: { label: 'Package', unsure: 'Not sure yet' },
@@ -534,25 +534,26 @@ export const en = {
       'Not sure which package fits? Tell me what you do and I’ll help in a minute.',
     dismiss: 'Hide',
     intro:
-      'Hi, I’m Marina, MAVPY’s AI assistant. I’ll help you pick a package and tell you what it costs.',
+      'Hi, I’m Marina, MAVPY’s AI assistant. Ask me about sites, prices and timelines right here. Want to book right now? Our team is in Telegram.',
     starters: [
-      'Which package fits me?',
-      'How much is a landing page?',
-      'How long does it take?',
+      'How much does a site cost?',
+      'How long will it take?',
+      'What do you need from me?',
     ],
     label: 'Your question',
     placeholder: 'Type your question…',
     send: 'Send',
     note: 'I’m an AI and can make mistakes. Serhii gives the exact price on the call.',
-    toForm: 'Book a call',
     // Marina announces the banana bonus (v3.18.3): until 31.12 / from 1.01.
     bonus: {
       text: '🍌 Nice shot! Your bonus: −5% on top of the New Year price. It’s already in the form: book a call and Serhii will lock in the price.',
       textAfter:
         '🍌 Nice shot! Your bonus: −5% on any package. It’s already in the form: book a call and Serhii will lock in the price.',
       cta: 'Book a call with the bonus',
+      byTheWay:
+        'By the way, I’m Marina, MAVPY’s AI assistant. Ask me here, or book right now in Telegram.',
     },
-    toTelegram: 'Continue in Telegram',
+    toTelegram: 'Our team in Telegram',
     errors: {
       limit: 'Too many messages. Please wait a minute and try again.',
       failed:

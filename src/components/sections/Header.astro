@@ -101,6 +101,7 @@ const bar =
   // the first scroll up, so the page and the sticky CTA get the screen. Desktop: unchanged.
   const phone = matchMedia('(width < 37.5625rem)');
   let lastY = scrollY;
+  let navigating = false; // an in-page link is scrolling: the phone header stays out of the way
   const stuck = () => {
     const y = scrollY;
     head.toggleAttribute('data-stuck', y > 24);
@@ -109,7 +110,10 @@ const bar =
     lastY = y;
     head.toggleAttribute(
       'data-hidden',
-      phone.matches && y > 160 && dy > 0 && !menu.matches(':popover-open'),
+      phone.matches &&
+        y > 160 &&
+        (dy > 0 || navigating) &&
+        !menu.matches(':popover-open'),
     );
   };
   stuck();
@@ -127,7 +131,32 @@ const bar =
   // The query (utm_*, ?date=) stays: analytics and the promo preview read it.
   if (location.hash)
     history.replaceState(null, '', location.pathname + location.search);
-  if (target) target.scrollIntoView();
+  // Where a section starts on screen (v3.18.4): its top edge right under the header on desktop, at
+  // the very top on phones (the header slides away while the page scrolls there). The form block is
+  // nudged down (up to its section's top padding) so the whole form fits on screen.
+  const topOf = (el: HTMLElement | null) => {
+    if (!el) return 0;
+    let top =
+      el.getBoundingClientRect().top +
+      scrollY -
+      (phone.matches ? 0 : head.offsetHeight);
+    const card = el.id === 'contact' && el.querySelector('form')?.parentElement;
+    if (card) {
+      const bottom = card.getBoundingClientRect().bottom + scrollY + 16;
+      const over = bottom - (top + innerHeight);
+      if (over > 0)
+        top += Math.min(over, parseFloat(getComputedStyle(el).paddingTop));
+    }
+    return Math.max(0, top);
+  };
+  const go = (el: HTMLElement | null, behavior: ScrollBehavior) => {
+    navigating = true;
+    scrollTo({ top: topOf(el), behavior });
+    const done = () => (navigating = false);
+    addEventListener('scrollend', done, { once: true });
+    setTimeout(done, 1500); // browsers without scrollend
+  };
+  if (target) go(target, 'auto');
   else scrollTo(0, 0);
 
   // In-page links scroll to their section without writing #anchor into the address.
@@ -139,9 +168,7 @@ const bar =
     const el = id === 'top' ? null : document.getElementById(id);
     if (id !== 'top' && !el) return;
     e.preventDefault();
-    const behavior = reduce.matches ? 'auto' : 'smooth';
-    if (el) el.scrollIntoView({ behavior });
-    else scrollTo({ top: 0, behavior });
+    go(el, reduce.matches ? 'auto' : 'smooth');
   });
 
   // Language switch: remember the choice for the next visit to / (see Base.astro) and keep the
