@@ -28,17 +28,18 @@ const { pricing, chat } = t(lang);
   <Button
     href={localizePath(lang, '#contact')}
     data-cta="sticky"
-    class="pointer-events-auto h-[52px]! min-w-[280px] rounded-full! px-[28px]! text-[17px]! shadow-[0_8px_24px_-6px_rgb(15_15_15/0.35)]"
+    class="pointer-events-auto h-[52px]! w-full rounded-full! px-[28px]! text-[17px]! shadow-[0_8px_24px_-6px_rgb(15_15_15/0.35)]"
   >
     {pricing.cta}
     <Arrow />
   </Button>
-  <!-- Marina: just above the bar on the right, and she goes with it (v3.18.4). -->
+  <!-- v3.18.5: the button is as wide as the page column (the bar's 20px padding = the container's
+       gutters). Marina: just above the bar, right-aligned with the column, and she goes with it. -->
   <button
     type="button"
     popovertarget="chat"
     aria-label={chat.open}
-    class="pointer-events-auto invisible absolute right-[16px] bottom-[calc(100%+12px)] opacity-0 transition-[opacity,visibility] duration-300 group-data-[on]/sticky:visible group-data-[on]/sticky:opacity-100 size-[56px] cursor-pointer overflow-hidden rounded-full bg-amber-500 shadow-[0_10px_26px_-8px_rgb(15_15_15/0.4)] ring-[3px] ring-snow"
+    class="pointer-events-auto invisible absolute right-[20px] bottom-[calc(100%+12px)] opacity-0 transition-[opacity,visibility] duration-300 group-data-[on]/sticky:visible group-data-[on]/sticky:opacity-100 size-[56px] cursor-pointer overflow-hidden rounded-full bg-amber-500 shadow-[0_10px_26px_-8px_rgb(15_15_15/0.4)] ring-[3px] ring-snow"
   >
     <Image
       src={marina}

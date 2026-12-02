@@ -243,18 +243,24 @@ const link =
               checked="tomorrow_morning"
               rows
               class="col-span-full"
-            />
-            <a
-              href={tg('site_time')}
-              target="_blank"
-              rel="noopener"
-              data-contact="telegram"
-              class="col-span-full -mt-[4px] inline-flex w-fit items-center gap-[8px] text-[15px] text-text-2 underline decoration-line underline-offset-4 transition-colors hover:text-black hover:decoration-amber-500 max-tab:-mt-[2px]"
             >
-              <TelegramIcon aria-hidden="true" class="size-[16px]" />
-              {contact.otherTime}
-              <Arrow />
-            </a>
+              <!-- Any other time: a chip like the two times, with an arrow, to the bot (v3.18.5). -->
+              <a
+                href={tg('site_time')}
+                target="_blank"
+                rel="noopener"
+                data-contact="telegram"
+                class="group/other inline-flex h-[44px] items-center justify-center gap-[8px] rounded-btn border border-line bg-snow px-[16px] text-[16px] whitespace-nowrap text-black transition-[border-color,background-color] duration-200 hover:border-amber-500 hover:bg-amber-500/12 tab:h-[40px]"
+              >
+                {contact.otherTime}
+                <span
+                  aria-hidden="true"
+                  class="inline-flex transition-transform duration-200 ease-mv group-hover/other:translate-x-[4px]"
+                >
+                  <Arrow />
+                </span>
+              </a>
+            </Chips>
           </div>
           <input type="hidden" name="pay" value="" />
           <input type="hidden" name="source" value="" />
@@ -296,7 +302,8 @@ const link =
             {errAfter}
           </p>
 
-          <!-- Phones (v3.18.3): the button first, then one line — photo + «Serhii will call …». -->
+          <!-- Photo + «Вам зателефонує Сергій», one short line on every screen (v3.18.5; was «… в обраний
+               час · без спаму»). Phones: the button first, then this line. -->
           <div class="mt-[32px] flex flex-col gap-[16px] max-tab:mt-[16px] max-tab:gap-[10px] desk:flex-row desk:items-center desk:justify-between desk:gap-[24px]">
             <div class="flex items-center gap-[12px] max-tab:order-2 max-tab:gap-[10px]">
               <Image
@@ -306,16 +313,8 @@ const link =
                 loading="lazy"
                 class:list={[face, 'size-[40px] max-tab:size-[28px]']}
               />
-              <span class="text-small whitespace-nowrap text-text-2 max-tab:hidden">
+              <span class="text-small whitespace-nowrap text-text-2 max-tab:text-[14px]">
                 {contact.caller}
-              </span>
-              <span
-                data-reply
-                data-now={contact.callerNow}
-                data-later={contact.callerLater}
-                class="text-[14px] text-text-2 tab:hidden"
-              >
-                {contact.callerLater}
               </span>
             </div>
             <Button
@@ -333,15 +332,7 @@ const link =
               </span>
             </Button>
           </div>
-          <p class="mt-[14px] flex flex-wrap items-center gap-x-[14px] gap-y-[6px] font-mono text-[max(13px,calc(15*var(--u)))] text-text-3 max-tab:mt-[8px] max-tab:text-[14px] desk:justify-end [&:not(:has([data-bonus]:not([hidden])))]:max-tab:hidden">
-            <span
-              class="max-tab:hidden"
-              data-reply
-              data-now={contact.reply}
-              data-later={contact.replyLater}
-            >
-              {contact.replyLater}
-            </span>
+          <p class="mt-[14px] flex flex-wrap items-center gap-x-[14px] gap-y-[6px] font-mono text-[max(13px,calc(15*var(--u)))] text-text-3 max-tab:mt-[8px] max-tab:text-[14px] desk:justify-end [&:not(:has([data-bonus]:not([hidden])))]:hidden">
             <span
               data-bonus
               hidden
@@ -410,7 +401,7 @@ const link =
 <script>
   import { actions, isInputError } from 'astro:actions';
   import { toE164 } from '../../data/phone';
-  import { callTimes, isWorkingNow } from '../../data/flow-config';
+  import { callTimes } from '../../data/flow-config';
 
   const form = document.querySelector<HTMLFormElement>('#contact form')!;
   const button = form.querySelector<HTMLButtonElement>('[type=submit]')!;
@@ -431,7 +422,6 @@ const link =
 
   // Call times we can keep right now (Kyiv working hours); the first one is picked unless the
   // visitor already chose one that is still on offer. Again on focus: the page may sit open a while.
-  const replies = form.querySelectorAll<HTMLElement>('[data-reply]');
   const syncTimes = () => {
     const offer = callTimes();
     const radios = [
@@ -446,10 +436,6 @@ const link =
     // The first offered time is the default until the visitor picks one.
     if (!touched || !picked || !offer.includes(picked.value as never))
       radios.find((r) => r.value === offer[0])!.checked = true;
-    const now = isWorkingNow();
-    replies.forEach(
-      (r) => (r.textContent = now ? r.dataset.now! : r.dataset.later!),
-    );
   };
   let touched = false;
   form.addEventListener('change', (e) => {
