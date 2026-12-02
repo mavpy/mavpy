@@ -89,7 +89,7 @@ const photo = (name: string) =>
             data-tab
             aria-controls={`member-${i}`}
             aria-pressed={i === 0 ? 'true' : 'false'}
-            class="group relative flex cursor-pointer flex-col items-start gap-[8px] pt-[20px] text-left opacity-60 transition-opacity duration-300 ease-mv hover:opacity-100 aria-pressed:opacity-100 desk:flex-row desk:items-center desk:gap-[16px]"
+            class="group relative flex cursor-pointer flex-col items-start gap-[8px] pt-[20px] text-left opacity-60 max-tab:items-center max-tab:text-center transition-opacity duration-300 ease-mv hover:opacity-100 aria-pressed:opacity-100 desk:flex-row desk:items-center desk:gap-[16px]"
           >
             <span
               aria-hidden="true"

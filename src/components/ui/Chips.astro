@@ -9,8 +9,8 @@ interface Props {
   options: { value: string; label: string; hidden?: boolean }[];
   checked?: string;
   size?: 'md' | 'sm';
-  /** Phones: equal halves, two per row (the call times, v3.18.3). */
-  halves?: boolean;
+  /** One chip per row, full width (the two call times, v3.18.4). */
+  rows?: boolean;
   class?: string;
 }
 const {
@@ -19,7 +19,7 @@ const {
   options,
   checked,
   size = 'md',
-  halves = false,
+  rows = false,
   class: className,
 } = Astro.props;
 const chip =
@@ -32,7 +32,11 @@ const chip =
   <legend class="mb-[10px] text-[15px] font-medium text-text-2">
     {legend}
   </legend>
-  <div class="flex flex-wrap gap-[8px]">
+  <div
+    class:list={[
+      rows ? 'grid grid-cols-1 gap-[8px]' : 'flex flex-wrap gap-[8px]',
+    ]}
+  >
     {options.map((o) => (
       <label
         data-chip={o.value}

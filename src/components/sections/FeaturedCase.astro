@@ -53,12 +53,14 @@ const { featured: f } = t(getLang(Astro.url));
         </Button>
       </div>
 
+      <!-- w-full: Safari (and Telegram's in-app browser) sized this centred link from its image,
+           the image from the link, and drew it 0px wide (v3.18.4). -->
       <a
         href={f.url}
         target="_blank"
         rel="noopener"
         aria-label={`${f.live}: ${f.host}`}
-        class="order-5 mt-[20px] block self-center overflow-hidden rounded-[12px] border-[1.5px] border-amber-500 bg-snow desk:mt-0"
+        class="order-5 mt-[20px] block w-full self-center overflow-hidden rounded-[12px] border-[1.5px] border-amber-500 bg-snow desk:mt-0"
       >
         <Image
           src={shot}

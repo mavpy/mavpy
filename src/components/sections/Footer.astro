@@ -3,7 +3,6 @@
 // each), stacked in one column below 1200px. A rule, the full-width wordmark, and the bottom bar.
 // Contacts match the Contact section. Below the line over the wordmark: the hero grid, faint, full
 // width; «Back to top» is a 52px round button sitting on that line (Serhii's option A, 2026-11-28).
-import LangSwitch from '../ui/LangSwitch.astro';
 import Arrow from '../ui/Arrow.astro';
 import { Image } from 'astro:assets';
 import Logo from '../../assets/v3/logo-light.svg';
@@ -57,7 +56,7 @@ const link =
 
 <footer class="overflow-hidden bg-ink pt-[max(88px,calc(160*var(--u)))] text-[max(15px,calc(17*var(--u)))] text-[#ededeb]">
   <Container>
-    <div class="grid gap-g pb-[max(64px,calc(120*var(--u)))] desk:grid-cols-[6fr_2fr_2fr_2fr]">
+    <div class="grid gap-g pb-[max(64px,calc(120*var(--u)))] desk:grid-cols-[6fr_3fr_3fr]">
       <div class="flex flex-col items-start">
         <Logo
           aria-hidden="true"
@@ -70,18 +69,7 @@ const link =
         </p>
       </div>
 
-      <nav aria-label={footer.navLabel} class={col}>
-        <p class={title}>{footer.navTitle}</p>
-        {navLinks.map(([id, key]) => (
-          <a
-            href={localizePath(lang, `#${id}`)}
-            class:list={['self-start', link]}
-          >
-            {nav[key]}
-          </a>
-        ))}
-      </nav>
-
+      <!-- Contacts before the menu; no studio column or language switch (both in the header). v3.18.4 -->
       <div class={col}>
         <p class={title}>{footer.contactTitle}</p>
         {contacts.map(({ Icon, key, value, href }) => (
@@ -103,13 +91,17 @@ const link =
         ))}
       </div>
 
-      <div class="flex flex-col gap-3 text-[#b9b9b4] max-desk:gap-[6px]">
-        <p class={title}>{footer.studioTitle}</p>
-        {footer.studio.map((line) => (
-          <span>{line}</span>
+      <nav aria-label={footer.navLabel} class={col}>
+        <p class={title}>{footer.navTitle}</p>
+        {navLinks.map(([id, key]) => (
+          <a
+            href={localizePath(lang, `#${id}`)}
+            class:list={['self-start', link]}
+          >
+            {nav[key]}
+          </a>
         ))}
-        <LangSwitch dark />
-      </div>
+      </nav>
     </div>
   </Container>
 
