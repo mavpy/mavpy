@@ -241,9 +241,20 @@ const link =
               name="callTime"
               options={times}
               checked="tomorrow_morning"
-              halves
+              rows
               class="col-span-full"
             />
+            <a
+              href={tg('site_time')}
+              target="_blank"
+              rel="noopener"
+              data-contact="telegram"
+              class="col-span-full -mt-[4px] inline-flex w-fit items-center gap-[8px] text-[15px] text-text-2 underline decoration-line underline-offset-4 transition-colors hover:text-black hover:decoration-amber-500 max-tab:-mt-[2px]"
+            >
+              <TelegramIcon aria-hidden="true" class="size-[16px]" />
+              {contact.otherTime}
+              <Arrow />
+            </a>
           </div>
           <input type="hidden" name="pay" value="" />
           <input type="hidden" name="source" value="" />
@@ -432,13 +443,18 @@ const link =
       );
     });
     const picked = radios.find((r) => r.checked);
-    if (!picked || !offer.includes(picked.value as never))
+    // The first offered time is the default until the visitor picks one.
+    if (!touched || !picked || !offer.includes(picked.value as never))
       radios.find((r) => r.value === offer[0])!.checked = true;
     const now = isWorkingNow();
     replies.forEach(
       (r) => (r.textContent = now ? r.dataset.now! : r.dataset.later!),
     );
   };
+  let touched = false;
+  form.addEventListener('change', (e) => {
+    if ((e.target as HTMLInputElement).name === 'callTime') touched = true;
+  });
   syncTimes();
   let started = false;
   form.addEventListener('focusin', () => {

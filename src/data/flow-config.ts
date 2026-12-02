@@ -58,14 +58,15 @@ export function minutesLeft(now = new Date()) {
 export const isWorkingNow = (now = new Date()) => minutesLeft(now) > 0;
 
 /**
- * The call-time choices that can be kept right now, in order. «Tomorrow» becomes «Monday» when
- * the next day is a weekend.
+ * The two call-time choices for right now (v3.18.4: two parts of a day, not a long list; any other
+ * time is picked in Telegram): during a working day «today, by 19:00» + «tomorrow 9–12»; after hours
+ * «tomorrow 9–12» + «tomorrow 13–18». «Tomorrow» becomes «Monday» when the next day is a weekend.
+ * («hour» stays a valid value for older links, it just isn't offered.)
  */
 export function callTimes(now = new Date()): CallTime[] {
   const left = minutesLeft(now);
   const { day } = kyivNow(now);
   const out: CallTime[] = [];
-  if (left >= FLOW.nowNeedsMinutes) out.push('hour');
   // Later today: with an hour of work left, or before the day starts (7:00 on a Tuesday).
   const early =
     isWorkday(day) && kyivNow(now).minutes < FLOW.workHours.from * 60;
@@ -75,5 +76,5 @@ export function callTimes(now = new Date()): CallTime[] {
     nextIsWorkday ? 'tomorrow_morning' : 'next_morning',
     nextIsWorkday ? 'tomorrow_afternoon' : 'next_afternoon',
   );
-  return out;
+  return out.slice(0, 2);
 }
