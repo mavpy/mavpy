@@ -95,7 +95,6 @@ His Trello cards: **Update Figma**, **Block Design**, **Animations & Micro-inter
 
 - [ ] Pick the domain: mavpy.dev (820 UAH first year, then 1220) or mavpy.com.ua (720 UAH). Buy it on Cloudflare Registrar, attach it to the Cloudflare deployment, update `site` in astro.config.mjs, re-run the `setWebhook` curl from `.env.example`.
 - [ ] Airtable to mavpy.studio@gmail.com: base moved (2026-11-26); new token from the studio account on the host + local `.env`, then revoke the personal one.
-- [ ] E-mail sending: Resend → Domains → add the domain (one-click DNS on Cloudflare: DKIM, SPF/MX on `send.`, DMARC `p=none`), verify, then set `MAIL_FROM="MAVPY <hello@domain>"` + `RESEND_API_KEY` on the host. Optional: Cloudflare Email Routing to forward hello@ to Gmail.
 - [ ] **Allow search indexing:** set `indexable = true` in `src/pages/robots.txt.ts`, deploy, check /robots.txt lists the sitemap, submit it in Google Search Console. Run both pages through search.google.com/test/rich-results (Organization + WebSite JSON-LD in Base.astro, added 2026-12-01; URLs follow `site`).
 - [ ] Final check on production, then retake the README screenshots (1440 px @1x, method in the M8 notes under Done).
 
@@ -128,9 +127,8 @@ Same model and knowledge as the chat; all best effort (no AI = the flow works as
 
 ## Decisions for Nikita
 - **Telegram bot, v3.18.4 (Serhii, 2026-12-02):** what the bot says and asks is in `docs/telegram-bot-v3.18.4.md` (scenarios by `start=`, time slots, no budget/launch questions, one group card per lead).
-- **v3.18.2 (Serhii, 2026-12-01), Nikita's side of the call path:** Airtable columns `CallTime`, `Channel`, `Bonus` (text; until then those fields are dropped from the record, Telegram has them all); merge duplicate leads by phone; the group card «call by …» with Take / No answer / Call done; the bot: drop budget/launch questions, site language, `start=chat_<id>` picks up the chat summary, `start=site_contact|site_footer|site_done|site_error` as sources; `/api/chat` `suggestedPlan` (the «Book a call» button in the chat then picks that package).
+- **v3.18.2 (Serhii, 2026-12-01), Nikita's side of the call path:** Airtable columns `CallTime`, `Bonus` (text; added by Nikita 2026-12-01; `Channel` dropped, the form no longer asks it); merge duplicate leads by phone; budget/launch questions dropped and call time skipped when the form gave one (done 2026-12-01); the group card «call by …» with Take / No answer / Call done; the bot: site language, `start=chat_<id>` picks up the chat summary (done 2026-12-01: the chat beacons to `/api/chat-handoff`, a record keyed by the `ChatSession` column, the group gets the summary), `start=site_contact|site_footer|site_done|site_error` as sources (done 2026-12-01: a greeting, a contact record `Source=tg_<link>` with no phone until they send one, a note to the group, their messages forwarded to the group); `/api/chat` `suggestedPlan` (the «Book a call» button in the chat then picks that package).
 - **New bot username** without «Leads» (Serhii, 2026-12-01: keep @MavpyLeadsBot for now, rename later). Change `src/data/site.ts` and `FLOW.telegramBot` in `src/data/flow-config.ts`.
-- The form no longer asks for an e-mail (v3.18.2): the Resend auto-reply isn't sent any more; `autoreply-email.ts` and `contact.autoReply` stay for now.
 
 Technical and setup calls that are Nikita's alone.
 
@@ -141,14 +139,15 @@ Technical and setup calls that are Nikita's alone.
 - When to move hosting to Cloudflare (can happen now, see Now).
 - New Year offer switches to January prices in the browser (inline script, `html[data-promo-over]`), no redeploy (Serhii, 2026-11-30). Without JS the promo prices stay. Remove the offer code in January.
 - Chat model: Gemini Flash-Lite, decided 2026-12-01. Free tier: Google may use prompts to improve its products (the widget says not to share personal data); the paid tier turns that off if it matters.
-- Studio accounts (Airtable, Resend, GA, Cloudflare hosting) move to mavpy.studio@gmail.com (agreed with Serhii 2026-11-21). Telegram bot/group and the GitHub org stay as they are (Nikita, 2026-11-26).
+- Studio accounts (Airtable, GA, Cloudflare hosting) move to mavpy.studio@gmail.com (agreed with Serhii 2026-11-21). Telegram bot/group and the GitHub org stay as they are (Nikita, 2026-11-26).
 
 ## To settle with Serhii
 
 Copy, translation, prices, contact details and brand content. Nikita and Serhii decide these together. The site is the source of truth; changes come from Serhii through Figma.
 
-- Bot questionnaire (already built): confirm the questions and button options (call slot, business, current site, budget, timing), plus the "Start over" copy (intro line, button, "already have your answers" reply).
-- Auto-reply e-mail wording (`contact.autoReply`) and the cookie banner copy.
+- Bot questionnaire (already built): confirm the questions and button options (call slot, skipped when the form gave a call time; business; current site. Budget and launch dropped in v3.18.2), plus the "Start over" copy (intro line, button, "already have your answers" reply).
+- The cookie banner copy.
+- Bot greetings for the site's Telegram links (`contact.bot.welcome`, `welcomeError`, `gotPhone`, v3.18.2): drafted by Nikita's side, `// review: Serhii`.
 - Default language, and whether to remember the visitor's choice.
 - Hero: add a stats line ("X projects · Y years · Upwork rating") and a second "See cases" button?
 - Which pricing tier is recommended.
@@ -243,7 +242,7 @@ Notes are kept: they explain why things are built the way they are.
   - Hidden `website` field + under 3 s from page load → fake success, nothing delivered.
 - [x] Telegram + Airtable delivery (`src/lib/leads.ts`), env vars, `.env.example`
   - Both channels in parallel, success if either works. Secrets via `astro:env` (works on Cloudflare too). Personal accounts for now: bot @MavpyLeadsBot → group "Mavpy Leads", Airtable table "Mavpy Leads" (created via the meta API; the token has write scopes only, so it can't read records back). Env vars set on Vercel (Production + Preview).
-- [x] Auto-reply e-mail to the visitor via Resend
+- [x] Auto-reply e-mail to the visitor via Resend (removed in v3.18.2 with the e-mail field, Nikita 2026-12-01)
   - `sendAutoReply` in leads.ts, called after a delivered lead, best effort (never fails the lead), in the visitor's language, Reply goes to the studio Gmail. No `RESEND_API_KEY` = skipped. Until the domain is verified, Resend only delivers to the account owner, so the key is in local `.env` only, **not on Vercel** (otherwise every real lead would log a 403).
 - [x] Success and error states in EN and UK, then an end-to-end test on the preview deploy
   - Tested on production (mavpy-site.vercel.app): lead arrives, no channel errors. Preview URLs sit behind Vercel Authentication; the production domain doesn't.

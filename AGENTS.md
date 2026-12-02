@@ -62,7 +62,7 @@ Components stay presentational: copy comes in through props or `t()`. **No hard-
 
 - Astro Action with a Zod schema. Validate on the client (native constraints plus inline errors) and again on the server
 - Spam protection: a honeypot field plus a minimum time-to-submit
-- Delivery: **Telegram bot** message to the studio group plus an **Airtable** record; a **Resend** auto-reply to the visitor (live once the domain is verified). Secrets go in env vars (see `.env.example`), never committed
+- Delivery: **Telegram bot** message to the studio group plus an **Airtable** record. No e-mail auto-reply: the form doesn't ask for an e-mail (v3.18.2). Secrets go in env vars (see `.env.example`), never committed
 - UX: loading state, success and error messages in both languages, and the form keeps its values on error
 - The delivery code lives in `src/lib/leads.ts`, so another channel (Google Sheet, CRM) can be added later
 
