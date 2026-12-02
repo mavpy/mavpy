@@ -392,7 +392,6 @@ export const en = {
     callTime: {
       label: 'When should we call?',
       options: {
-        hour: 'Within an hour',
         today_later: 'Today, by 7 pm',
         tomorrow_morning: 'Tomorrow, 9–12',
         tomorrow_afternoon: 'Tomorrow, 1–6 pm',
@@ -413,7 +412,6 @@ export const en = {
     doneTitle: 'Done, {name}!',
     doneText: '{caller} will call you {when} from {phone}.',
     when: {
-      hour: 'within an hour',
       today_later: 'today before 7 pm (Kyiv time)',
       tomorrow_morning: 'tomorrow between 9 am and 12 pm (Kyiv time)',
       tomorrow_afternoon: 'tomorrow between 1 pm and 6 pm (Kyiv time)',

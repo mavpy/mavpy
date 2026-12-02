@@ -382,7 +382,6 @@ export const uk: Dict = {
     callTime: {
       label: 'Коли зателефонувати?',
       options: {
-        hour: 'Протягом години',
         today_later: 'Сьогодні, до 19:00',
         tomorrow_morning: 'Завтра, 9–12',
         tomorrow_afternoon: 'Завтра, 13–18',
@@ -400,7 +399,6 @@ export const uk: Dict = {
     doneTitle: 'Готово, {name}!',
     doneText: '{caller} зателефонує вам {when} з номера {phone}.',
     when: {
-      hour: 'протягом години',
       today_later: 'сьогодні до 19:00',
       tomorrow_morning: 'завтра з 9:00 до 12:00',
       tomorrow_afternoon: 'завтра з 13:00 до 18:00',

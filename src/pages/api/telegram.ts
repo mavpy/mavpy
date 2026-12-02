@@ -11,9 +11,7 @@ import { TELEGRAM_WEBHOOK_SECRET } from 'astro:env/server';
 import {
   esc,
   findChatLead,
-  findChatSession,
   findContact,
-  isChatSession,
   isLeadId,
   saveContact,
   telegram,
@@ -315,9 +313,6 @@ export const POST: APIRoute = async ({ request, site, url }) => {
           : await findChatLead(chatId);
       if (!lead) {
         const lang = langOf(undefined, userLang);
-        const sid = payload?.match(/^chat_(\w+)$/)?.[1];
-        if (sid && isChatSession(sid))
-          return fromChat(chatId, message.from, userLang, sid);
         return payload && SOURCES.includes(payload)
           ? welcome(chatId, message.from, lang, payload)
           : hello(chatId, lang);
@@ -405,38 +400,6 @@ export const POST: APIRoute = async ({ request, site, url }) => {
       ]);
     }
     return greet(chatId, from, lang, source);
-  }
-
-  /**
-   * /start chat_<id> from the site chat's «Continue in Telegram»: the record /api/chat-handoff saved
-   * gets this chat (once), the group gets the chat summary, they get the greeting. No record (they
-   * never typed, or the save failed): a plain site-link contact, Source tg_site_chat.
-   */
-  async function fromChat(
-    chatId: number,
-    from: From | undefined,
-    userLang: string | undefined,
-    sid: string,
-  ) {
-    const found = await findChatSession(sid).catch((err) =>
-      console.error('telegram: chat lookup failed:', err),
-    );
-    const linked = found?.fields.TelegramChatId;
-    // Another Telegram chat already took this session (a shared link): start this one fresh.
-    if (!found || (linked && linked !== String(chatId)))
-      return welcome(chatId, from, langOf(undefined, userLang), 'site_chat');
-    const lang = langOf(found.fields.Locale, userLang);
-    if (!linked)
-      await Promise.all([
-        updateLead(found.id, {
-          TelegramChatId: String(chatId),
-          Name: tgName(from),
-        }).catch((err) => console.error('telegram: chat link failed:', err)),
-        toStudio(
-          `<b>💬 From the site chat</b> (${lang.toUpperCase()})\n\n${who(chatId, from)}\nChat: ${esc(found.fields.Chat || '—')}`,
-        ).catch((err) => console.error('telegram: note failed:', err)),
-      ]);
-    return greet(chatId, from, lang, 'site_chat');
   }
 
   function greet(
