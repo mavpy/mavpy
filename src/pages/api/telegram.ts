@@ -312,9 +312,11 @@ export const POST: APIRoute = async ({ request, site, url }) => {
               .catch((err) => console.error('telegram: link failed:', err))
           : await findChatLead(chatId);
       if (!lead) {
-        const lang = langOf(undefined, userLang);
-        return payload && SOURCES.includes(payload)
-          ? welcome(chatId, message.from, lang, payload)
+        // Site links carry the page language: site_time-uk (no suffix: Telegram's language).
+        const [source, pageLang] = payload?.split('-') ?? [];
+        const lang = langOf(pageLang, userLang);
+        return source && SOURCES.includes(source)
+          ? welcome(chatId, message.from, lang, source)
           : hello(chatId, lang);
       }
       const { Name, Locale, Step } = lead.fields;
@@ -348,8 +350,9 @@ export const POST: APIRoute = async ({ request, site, url }) => {
     const step = lead?.fields.Step;
     if (!lead || !isStep(step)) {
       const text = message.text.slice(0, 500);
-      const lang = langOf(lead?.fields.Locale, userLang);
       const contact = lead ? undefined : await findContact(chatId);
+      // A contact keeps the language of the page they came from (its Locale).
+      const lang = langOf((lead ?? contact)?.fields.Locale, userLang);
       if (!contact) return question(chatId, lang, text);
       return fromContact(contact, chatId, message.from, lang, text);
     }
