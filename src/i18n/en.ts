@@ -446,6 +446,9 @@ export const en = {
         "That doesn't look like a phone number. Tap the button below or type it like +380 67 123 45 67.",
       askTime: '🕐 When should Serhii call you? (Kyiv time)',
       otherDay: 'Another day',
+      back: '« Back',
+      // Under the call windows, always: Marina's Telegram (FLOW.marinaTelegram), a person.
+      manager: '💬 Message a manager',
       // Window labels on the buttons: «Today, 9–12», «Thu 4.12, 1–6 pm».
       slots: { today: 'Today', tomorrow: 'Tomorrow', m: '9–12', a: '1–6 pm' },
       booked:

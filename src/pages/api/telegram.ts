@@ -23,6 +23,7 @@ import {
 import { localizePath, t, type Lang } from '../../i18n/utils';
 import { site as studio } from '../../data/site';
 import {
+  FLOW,
   callTimeOf,
   slots,
   slotForStudio,
@@ -123,10 +124,17 @@ const who = (chatId: number, from?: From) =>
   (from?.username ? ` @${esc(from.username)}` : '');
 
 // ---- Booking a call (flow В). The step is the contact's Airtable Step: c_name, c_phone, c_time,
-// c_booked. Buttons: «n» (use the Telegram first name), «t:<slot id>», «more:<offset>».
+// c_booked. Buttons: «n» (use the Telegram first name), «t:<slot id>», «more:<page>».
 
 type Contact = { id: string; fields: Fields };
 const SLOTS_SHOWN = 4;
+const DAYS_PER_PAGE = 3;
+type Button = {
+  text: string;
+  callback_data?: string;
+  url?: string;
+  style?: string;
+};
 
 /** «Сьогодні, 9–12», «Чт 4.12, 13–18». */
 function slotLabel(lang: Lang, s: Slot) {
@@ -188,26 +196,57 @@ function askPhone(lang: Lang, chatId: number, text: string) {
   };
 }
 
-/** The nearest call windows as buttons, then «Another day» for the next ones. */
-const timeRows = (lang: Lang, skip = 0, prefix = '') => [
-  ...slots()
-    .slice(skip, skip + SLOTS_SHOWN)
-    .map((s) => [
+/**
+ * The call windows of page `page`: page 0 is the 4 nearest; «Another day» pages through the
+ * working days after them, 3 days at a time.
+ */
+function timePage(page: number) {
+  const all = slots();
+  if (page <= 0)
+    return { list: all.slice(0, SLOTS_SHOWN), more: all.length > SLOTS_SHOWN };
+  const rest = all.slice(SLOTS_SHOWN);
+  const day = (s: Slot) => s.id.slice(0, 8);
+  const days = [...new Set(rest.map(day))];
+  const shown = days.slice((page - 1) * DAYS_PER_PAGE, page * DAYS_PER_PAGE);
+  return {
+    list: rest.filter((s) => shown.includes(day(s))),
+    more: days.length > page * DAYS_PER_PAGE,
+  };
+}
+
+/**
+ * The window buttons of a page, «« Back» / «Another day», and always «Message a manager» (Marina's
+ * Telegram, a person). `prefix` tells the booking («t:», «more:») from the form questionnaire.
+ */
+function timeRows(lang: Lang, page = 0, prefix = ''): Button[][] {
+  const bot = t(lang).contact.bot;
+  const { list, more } = timePage(page);
+  const nav: Button[] = [
+    ...(page > 0
+      ? [{ text: bot.back, callback_data: `${prefix}more:${page - 1}` }]
+      : []),
+    ...(more
+      ? [{ text: bot.otherDay, callback_data: `${prefix}more:${page + 1}` }]
+      : []),
+  ];
+  return [
+    ...list.map((s) => [
       {
         text: slotLabel(lang, s),
         callback_data: `${prefix}t:${s.id}`,
         style: 'primary',
       },
     ]),
-  [
-    {
-      text: t(lang).contact.bot.otherDay,
-      callback_data: `${prefix}more:${skip + SLOTS_SHOWN}`,
-    },
-  ],
-];
-const timeButtons = (lang: Lang, skip = 0) => ({
-  inline_keyboard: timeRows(lang, skip),
+    ...(nav.length ? [nav] : []),
+    [{ text: bot.manager, url: FLOW.marinaTelegram }],
+  ];
+}
+
+/** «more:<page>» from a button, kept in range. */
+const pageOf = (v?: string) => Math.min(Math.max(Number(v) || 0, 0), 10);
+
+const timeButtons = (lang: Lang, page = 0) => ({
+  inline_keyboard: timeRows(lang, page),
 });
 
 const askTime = (lang: Lang, chatId: number, text?: string) => ({
@@ -320,8 +359,6 @@ function planPatch(lead: Fields, i: number) {
   return { Plan: plan, Price: price ?? null };
 }
 
-type Button = { text: string; callback_data: string; style?: string };
-
 /**
  * A question: its answer buttons (call windows, packages, or options with «Other»; name and phone
  * are typed), then «Skip» and, on a redo before the last question, «Finish now». The saved answer
@@ -333,6 +370,7 @@ function ask(
   chatId: number,
   lead: Fields,
   prefix = '',
+  callPage = 0,
 ) {
   const bot = t(lang).contact.bot;
   const q = bot.questions[step];
@@ -341,7 +379,7 @@ function ask(
   // red "danger" declines (Skip), green "success" confirms (Finish now, All good).
   // Older Telegram apps ignore `style` and show the plain button.
   const rows: Button[][] = [];
-  if (step === 'call') rows.push(...timeRows(lang, 0, 'a:call:'));
+  if (step === 'call') rows.push(...timeRows(lang, callPage, 'a:call:'));
   if (step === 'plan')
     planOptions(lang).forEach((text, i) =>
       rows.push([{ text, callback_data: `a:plan:${i}`, style: 'primary' }]),
@@ -846,15 +884,17 @@ async function onButton(cb: NonNullable<Update['callback_query']>) {
     return reply(await answer(lead, lang, step, undefined, msg.chat.id));
   }
 
-  // Call windows: «a:call:t:<id>», and «a:call:more:<n>» for the next ones (same message).
+  // Call windows: «a:call:t:<id>», and «a:call:more:<page>» for other days (same message).
   if (step === 'call') {
     if (choice === 'more') {
-      const rows = ask(lang, step, msg.chat.id, lead.fields).reply_markup;
-      rows.inline_keyboard.splice(
-        0,
-        SLOTS_SHOWN + 1,
-        ...timeRows(lang, Math.min(Number(more) || 0, 40), 'a:call:'),
-      );
+      const rows = ask(
+        lang,
+        step,
+        msg.chat.id,
+        lead.fields,
+        '',
+        pageOf(more),
+      ).reply_markup;
       await Promise.all([
         done(),
         telegram('editMessageReplyMarkup', {
@@ -945,7 +985,7 @@ async function onBookingButton(
       telegram('editMessageReplyMarkup', {
         chat_id: chatId,
         message_id: msg.message_id,
-        reply_markup: timeButtons(lang, Math.min(Number(value) || 0, 40)),
+        reply_markup: timeButtons(lang, pageOf(value)),
       }).catch((err) => console.error('telegram: edit failed:', err)),
     ]);
     return ok();
