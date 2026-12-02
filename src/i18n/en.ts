@@ -434,6 +434,9 @@ export const en = {
       welcome:
         '👋 Hi, {name}! This is MAVPY.\n\nAsk me anything about sites and prices, or book a free 15-minute call: {form}',
       // The same after a failed form submit (site_error): asks for the phone the form didn't send.
+      // From the form's «Another time — in Telegram» (site_time): asks for the time and the phone.
+      welcomeTime:
+        '👋 Hi, {name}! Which day and time suit you for a free 15-minute call (Kyiv time, Mon–Fri 9–19)? Send it here with your phone number, and Serhii will call you.',
       welcomeError:
         "😔 Sorry, {name}, the form didn't go through.\n\nSend your phone number and a convenient time here, and Serhii will call you. Questions about sites and prices are welcome too.",
       // Reply when a Telegram contact sends their phone number.

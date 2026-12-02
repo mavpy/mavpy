@@ -64,7 +64,14 @@ const langOf = (locale?: string, fallback?: string): Lang =>
 type Fields = Record<string, string | undefined>;
 
 // The site's own bot links (v3.18.2): where on the site they tapped «Telegram».
-const SOURCES = ['site_contact', 'site_footer', 'site_done', 'site_error'];
+const SOURCES = [
+  'site_contact',
+  'site_footer',
+  'site_done',
+  'site_error',
+  // The form's «Another time — in Telegram» (v3.18.5): they want a time the form doesn't offer.
+  'site_time',
+];
 // A phone number inside a message (they were asked for one after a failed form).
 const PHONE = /\+?\d[\d\s().-]{7,18}\d/;
 
@@ -443,7 +450,12 @@ export const POST: APIRoute = async ({ request, site, url }) => {
     return reply({
       method: 'sendMessage',
       chat_id: chatId,
-      text: (source === 'site_error' ? bot.welcomeError : bot.welcome)
+      text: (source === 'site_error'
+        ? bot.welcomeError
+        : source === 'site_time'
+          ? bot.welcomeTime
+          : bot.welcome
+      )
         .replace('{name}', from?.first_name ?? '')
         .replace('{form}', form),
     });
