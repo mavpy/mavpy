@@ -449,6 +449,8 @@ export const en = {
       back: '« Back',
       // Under the call windows, always: Marina's Telegram (FLOW.marinaTelegram), a person.
       manager: '💬 Message a manager',
+      managerHint:
+        'Tap the button below to message a manager. They’ll find a time that suits you.',
       // Window labels on the buttons: «Today, 9–12», «Thu 4.12, 1–6 pm».
       slots: { today: 'Today', tomorrow: 'Tomorrow', m: '9–12', a: '1–6 pm' },
       booked:

@@ -239,6 +239,21 @@ function timeRows(lang: Lang, page = 0, prefix = ''): Button[][] {
 const pageOf = (v?: string) =>
   Math.min(Math.max(Number(v) || 0, 0), SLOT_PAGES);
 
+/** Call-window page `page` in the same message; the last page swaps the question for the manager hint. */
+const showTimePage = (
+  lang: Lang,
+  msg: { chat: { id: number }; message_id: number },
+  page: number,
+  question: string,
+  reply_markup: unknown,
+) =>
+  telegram('editMessageText', {
+    chat_id: msg.chat.id,
+    message_id: msg.message_id,
+    text: page === SLOT_PAGES ? t(lang).contact.bot.managerHint : question,
+    reply_markup,
+  }).catch((err) => console.error('telegram: edit failed:', err));
+
 const timeButtons = (lang: Lang, page = 0) => ({
   inline_keyboard: timeRows(lang, page),
 });
@@ -881,21 +896,11 @@ async function onButton(cb: NonNullable<Update['callback_query']>) {
   // Call windows: «a:call:t:<id>», and «a:call:more:<page>» for other days (same message).
   if (step === 'call') {
     if (choice === 'more') {
-      const rows = ask(
-        lang,
-        step,
-        msg.chat.id,
-        lead.fields,
-        '',
-        pageOf(more),
-      ).reply_markup;
+      const page = pageOf(more);
+      const q = ask(lang, step, msg.chat.id, lead.fields, '', page);
       await Promise.all([
         done(),
-        telegram('editMessageReplyMarkup', {
-          chat_id: msg.chat.id,
-          message_id: msg.message_id,
-          reply_markup: rows,
-        }).catch((err) => console.error('telegram: edit failed:', err)),
+        showTimePage(lang, msg, page, q.text, q.reply_markup),
       ]);
       return ok();
     }
@@ -974,13 +979,16 @@ async function onBookingButton(
   const [kind, value] = cb.data!.split(':');
   if (kind === 'more') {
     // The same message, the next windows.
+    const page = pageOf(value);
     await Promise.all([
       done(),
-      telegram('editMessageReplyMarkup', {
-        chat_id: chatId,
-        message_id: msg.message_id,
-        reply_markup: timeButtons(lang, pageOf(value)),
-      }).catch((err) => console.error('telegram: edit failed:', err)),
+      showTimePage(
+        lang,
+        msg,
+        page,
+        contactStep(lang, chatId, c).text,
+        timeButtons(lang, page),
+      ),
     ]);
     return ok();
   }
