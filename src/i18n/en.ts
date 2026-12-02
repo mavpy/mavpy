@@ -493,36 +493,50 @@ export const en = {
   },
   // Chat widget (ui/Chat.astro, /api/chat). The answers themselves come from the model.
   chat: {
-    open: 'Ask a question',
-    title: 'Marina',
+    open: 'Ask Oscar a question',
+    // Oscar (v3.18.6, Serhii 2026-12-02): the studio's digital assistant (an AI, labelled as one).
+    // Questions he can't answer go to Marina, a real person, in Telegram.
+    title: 'Oscar',
     close: 'Close chat',
-    // Under the title, and the greeting bubble next to the button (once per visit, tablets and up).
-    status: 'MAVPY AI assistant',
-    teaser:
-      'Not sure which package fits? Tell me what you do and I’ll help in a minute.',
+    status: 'MAVPY digital assistant',
+    online: 'Online',
+    // The greeting bubble next to the button (once per visit, tablets and up).
+    teaser: 'Got a question? I’ll help in 10 seconds',
     dismiss: 'Hide',
     intro:
-      'Hi, I’m Marina, MAVPY’s AI assistant. Ask me about sites, prices and timelines right here. Want to book right now? Our team is in Telegram.',
-    // Two common questions (v3.18.5).
+      'Hi! I’m Oscar, MAVPY’s digital assistant. I can quickly help with prices and timelines, or pass your question to Marina from our team. What would you like to know?',
+    // Two common questions (v3.18.5) and the way to a person (v3.18.6).
     starters: ['How much does it cost?', 'How long does it take?'],
+    human: 'Talk to a person',
     label: 'Your question',
     placeholder: 'Type your question…',
     send: 'Send',
-    note: 'I’m an AI and can make mistakes. Serhii gives the exact price on the call.',
-    // Marina announces the banana bonus (v3.18.3): until 31.12 / from 1.01.
+    note: 'I’m a digital assistant and can make mistakes. Serhii gives the exact price on the call.',
+    // «Talk to a person» in working hours: Marina, in her own Telegram.
+    handoff: {
+      text: 'Got it. Marina from our team will help you best with this. She answers in Telegram.',
+      name: 'Marina · MAVPY Agency',
+      role: 'Replies in Telegram',
+      cta: 'Message Marina',
+    },
+    // Outside working hours: the form.
+    offHours: {
+      text: 'We’re offline right now (Mon–Fri 9:00–19:00, Kyiv time). Leave a request and we’ll get back to you soon.',
+      cta: 'Leave a request',
+    },
+    // Oscar announces the banana bonus (v3.18.3): until 31.12 / from 1.01.
     bonus: {
       text: '🍌 Nice shot! Your bonus: −5% on top of the New Year price. It’s already in the form: book a call and Serhii will lock in the price.',
       textAfter:
         '🍌 Nice shot! Your bonus: −5% on any package. It’s already in the form: book a call and Serhii will lock in the price.',
       cta: 'Book a call with the bonus',
       byTheWay:
-        'By the way, I’m Marina, MAVPY’s AI assistant. Ask me here, or book right now in Telegram.',
+        'By the way, I’m Oscar, MAVPY’s digital assistant. Ask me here; for anything tricky, I’ll pass you to Marina from our team.',
     },
-    toTelegram: 'Our team in Telegram',
     errors: {
       limit: 'Too many messages. Please wait a minute and try again.',
       failed:
-        'Marina is unavailable right now. Book a call or write to us in Telegram.',
+        'Oscar is unavailable right now. Book a call or message Marina in Telegram.',
     },
   },
 };

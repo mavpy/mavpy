@@ -128,6 +128,8 @@ Same model and knowledge as the chat; all best effort (no AI = the flow works as
 ## Decisions for Nikita
 - **Telegram bot, v3.18.4 (Serhii, 2026-12-02):** what the bot says and asks is in `docs/telegram-bot-v3.18.4.md` (scenarios by `start=`, time slots, no budget/launch questions, one group card per lead).
 - **v3.18.2 (Serhii, 2026-12-01), Nikita's side of the call path:** Airtable columns `CallTime`, `Bonus` (text; added by Nikita 2026-12-01; `Channel` dropped, the form no longer asks it); merge duplicate leads by phone; budget/launch questions dropped and call time skipped when the form gave one (done 2026-12-01); the group card «call by …» with Take / No answer / Call done; the bot: site language, `start=chat_<id>` picks up the chat summary (done 2026-12-01: the chat beacons to `/api/chat-handoff`, a record keyed by the `ChatSession` column, the group gets the summary), `start=site_contact|site_footer|site_done|site_error` as sources (done 2026-12-01: a greeting, a contact record `Source=tg_<link>` with no phone until they send one, a note to the group, their messages forwarded to the group); `/api/chat` `suggestedPlan` (the «Book a call» button in the chat then picks that package).
+- **Chat → Marina (v3.18.6, Serhii 2026-12-02):** «Покликати людину» opens Marina's own Telegram (`FLOW.marinaTelegram`, a phone link for now). Later: a real live chat in the widget (Marina answers from Telegram into the site) and passing her the chat history — architecture is Nikita's call.
+- **Chat → bot hand-off unused since v3.18.6:** the chat no longer links to the bot, so `start=chat_<id>` and `/api/chat-handoff` aren't called from the site (server code kept: `src/pages/api/chat-handoff.ts`, `saveChatLead`/`findChatSession` in leads.ts, `fromChat` in telegram.ts). Remove it, or wire the summary into Marina's hand-off.
 - **New bot username** without «Leads» (Serhii, 2026-12-01: keep @MavpyLeadsBot for now, rename later). Change `src/data/site.ts` and `FLOW.telegramBot` in `src/data/flow-config.ts`.
 
 Technical and setup calls that are Nikita's alone.
@@ -153,6 +155,7 @@ Copy, translation, prices, contact details and brand content. Nikita and Serhii 
 - Which pricing tier is recommended.
 - New Year offer banner on phones uses a shorter text (`pricing.promo.banner[2]`) to fit 2 lines at 390px: approve the wording.
 - Button extra effects: shine or magnetic?
+- Chat (v3.18.6): Marina's Telegram @username instead of the phone link (the link only opens if her privacy lets everyone find her by number; a username also keeps the number out of the site's code). Oscar's UA copy is marked review.
 - Chat widget: its look (no design yet; built from the site's tokens: dark round button, white panel, amber user bubbles), the UA strings (`chat`, marked review), the FAQ in `src/data/chat-faq.md` (lines marked `TODO(copy)` are guesses: revisions, hosting, ownership, platforms, languages, ads), and whether it shows on both languages from launch.
 - AI in the bot and leads: the «🤖 Brief» format in the studio summary, and whether the bot's answers sound right.
 - Testimonials autoplay: the previous card now peeks into the left gutter on desktop (Figma shows the row starting at the column).

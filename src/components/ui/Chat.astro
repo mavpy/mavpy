@@ -3,23 +3,28 @@
 // screen, outside the content column so it covers nothing (Serhii 2026-12-01, back from v3.18.1) and opens a native popover
 // (Esc, outside click and focus return come free, as with the header menu). Questions go to /api/chat;
 // the answer streams in as plain text (textContent only, so nothing the model writes is rendered as
-// HTML). The form and Telegram links are always under the input, so the hand-off never depends on the model.
+// HTML). The way to a person is always under the input, so the hand-off never depends on the model.
+// v3.18.6 (Serhii 2026-12-02): Oscar, the studio's digital assistant (an AI, labelled as one), in
+// place of «Marina». «Покликати людину»: in working hours a card to Marina, a real person, in her own
+// Telegram; outside them, the form. Larger type and targets (16px text, 44px+ buttons).
 // No design from Serhii yet: built from the site's own parts (dark header like the footer, the warm
 // grid, amber buttons, the form's framed field). Listed in TASKS.md, «To settle with Serhii».
 import { Image } from 'astro:assets';
 import Arrow from './Arrow.astro';
-// TODO(ab-test): Marina's photo (amber background) instead of the mascot (assets/v3/mascot.png). Temporary; revert this import.
-import mascot from '../../assets/v3/chat-marina.jpg';
+// Oscar's head from Serhii's portrait (square crop, amber background).
+import mascot from '../../assets/v3/chat-oscar.jpg';
+import marina from '../../assets/v3/team/team-marina.jpg';
 import TelegramIcon from '../../assets/v3/icons/telegram.svg';
-import { site } from '../../data/site';
+import { FLOW } from '../../data/flow-config';
 import { getLang, localizePath, t } from '../../i18n/utils';
 
 const lang = getLang(Astro.url);
 const { chat } = t(lang);
-// The portrait is 738 × 960; in a circle, the face sits around 40% down.
-const face = 'object-cover object-[50%_38%]';
-const link =
-  'inline-flex h-9 items-center gap-1.5 rounded-full bg-snow px-3.5 text-[14px] font-medium text-black inset-ring inset-ring-line transition-[background-color,box-shadow] hover:inset-ring-amber-500 hover:bg-[#fff6e3]';
+// A square crop, the face in the middle.
+const face = 'object-cover object-center';
+// The way to a person: amber, so it always stands out (in the starters and under the input).
+const human =
+  'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-amber-500 px-4 text-[16px] font-semibold text-black transition-[background-color,translate] hover:-translate-y-px hover:bg-amber-400';
 ---
 
 <!-- Greeting bubble (v3.18.2): once per visit, when the prices are on screen and the visitor has
@@ -71,11 +76,10 @@ const link =
       width={128}
       class:list={[
         face,
-        'size-full translate-y-[6%] scale-[1.15] transition-transform duration-300 ease-mv group-hover/chat:translate-y-0 group-hover/chat:scale-[1.22] motion-reduce:transition-none',
+        'size-full transition-transform duration-300 ease-mv group-hover/chat:scale-[1.08] motion-reduce:transition-none',
       ]}
     />
   </span>
-  <!-- No «online» dot (v3.18.2): Marina is an AI, she doesn't pretend to be a person online. -->
 </button>
 
 <section
@@ -91,30 +95,38 @@ const link =
   data-bonus-cta={chat.bonus.cta}
   data-by-the-way={chat.bonus.byTheWay}
   data-contact={localizePath(lang, '#contact')}
+  data-human={chat.human}
+  data-handoff={chat.handoff.text}
+  data-off-hours={chat.offHours.text}
   class="top-auto right-0 bottom-0 left-0 m-0 h-[min(74dvh,600px)] w-auto max-w-none flex-col overflow-hidden rounded-t-card border-0 bg-warm-50 p-0 text-ink shadow-[0_-12px_40px_-12px_rgb(15_15_15/0.35)] max-tab:backdrop:bg-ink/20 max-tab:backdrop:backdrop-blur-[6px] open:flex motion-safe:open:animate-rise-in tab:right-[28px] tab:bottom-[108px] tab:left-auto tab:h-[min(540px,calc(100dvh-140px))] tab:w-[360px] tab:rounded-card tab:shadow-[0_28px_70px_-24px_rgb(15_15_15/0.45)]"
 >
+  <!-- Name, role, «online» (Oscar is a digital assistant: the role says so). -->
   <header class="flex items-center gap-3 bg-ink py-3.5 pr-3 pl-4 text-snow">
     <Image
       src={mascot}
       alt=""
       width={96}
-      class:list={[face, 'size-11 shrink-0 rounded-full bg-amber-500']}
+      class:list={[face, 'size-12 shrink-0 rounded-full bg-amber-500']}
     />
     <div class="min-w-0 flex-1">
       <h2
         id="chat-title"
-        class="font-head text-[18px] leading-tight font-bold tracking-[-0.01em]"
+        class="flex items-center gap-2.5 font-head text-[19px] leading-tight font-bold tracking-[-0.01em]"
       >
         {chat.title}
+        <span class="inline-flex items-center gap-1.5 font-sans text-[13px] font-medium tracking-normal text-[#9fe0a8]">
+          <i class="size-2 rounded-full bg-[#3ccf55]" aria-hidden="true"></i>
+          {chat.online}
+        </span>
       </h2>
-      <p class="mt-0.5 font-mono text-[12px] text-[#b9b9b4]">{chat.status}</p>
+      <p class="mt-1 text-[14px] text-[#c9c9c4]">{chat.status}</p>
     </div>
     <button
       type="button"
       popovertarget="chat"
       popovertargetaction="hide"
       aria-label={chat.close}
-      class="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-snow/10"
+      class="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-snow/10"
     >
       <svg
         viewBox="0 0 24 24"
@@ -123,7 +135,7 @@ const link =
         stroke-width="2"
         stroke-linecap="round"
         aria-hidden="true"
-        class="size-5"
+        class="size-6"
       >
         <path d="M6 6l12 12M18 6 6 18"></path>
       </svg>
@@ -134,7 +146,7 @@ const link =
   <div
     role="log"
     data-chat-log
-    class="flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain bg-grid px-4 py-5 text-[15px] leading-[1.45]"
+    class="flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain bg-grid px-4 py-5 text-[16px] leading-[1.45]"
   >
     <div
       data-row="assistant"
@@ -157,11 +169,15 @@ const link =
         <button
           type="button"
           data-chat-starter
-          class="cursor-pointer rounded-full bg-[#fff6e3] px-3.5 py-2 text-left text-[14px] text-black inset-ring-[1.5px] inset-ring-amber-500 transition-[background-color,translate] hover:-translate-y-px hover:bg-[#ffefcf]"
+          class="min-h-11 cursor-pointer rounded-full bg-[#fff6e3] px-4 py-2 text-left text-[16px] text-black inset-ring-[1.5px] inset-ring-amber-500 transition-[background-color,translate] hover:-translate-y-px hover:bg-[#ffefcf]"
         >
           {q}
         </button>
       ))}
+      <button type="button" data-chat-human class={human}>
+        {chat.human}
+        <Arrow class="size-[0.95em]" />
+      </button>
     </div>
   </div>
 
@@ -184,32 +200,60 @@ const link =
       ></textarea>
       <button
         type="submit"
-        aria-label={chat.send}
-        class="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-btn bg-amber-500 text-black transition-[background-color,translate] hover:-translate-y-px hover:bg-[#ffb829] aria-busy:cursor-wait aria-busy:opacity-60"
+        class="inline-flex h-11 shrink-0 cursor-pointer items-center justify-center rounded-btn bg-amber-500 px-4 text-[16px] font-semibold text-black transition-[background-color,translate] hover:-translate-y-px hover:bg-[#ffb829] aria-busy:cursor-wait aria-busy:opacity-60"
       >
-        <Arrow dir="up" />
+        {chat.send}
       </button>
     </form>
-    <!-- One way on (v3.18.4): to book right now, our team in Telegram. Questions go in the field above;
-         the form is on the page. -->
-    <div class="pt-3">
-      <a
-        href={site.telegram.href}
-        data-chat-telegram
-        target="_blank"
-        rel="noopener"
-        class="inline-flex h-10 items-center gap-2 rounded-full bg-amber-500 px-4 text-[15px] font-semibold text-black transition-[background-color,translate] hover:-translate-y-px hover:bg-amber-400"
-      >
-        <TelegramIcon aria-hidden="true" class="size-4" />
-        {chat.toTelegram}
+    <!-- The way to a person, always here once the starters are gone (v3.18.6). -->
+    <div data-chat-human-bar hidden class="pt-3 [&[hidden]]:hidden">
+      <button type="button" data-chat-human class={human}>
+        {chat.human}
         <Arrow class="size-[0.95em]" />
-      </a>
+      </button>
     </div>
-    <p class="pt-2.5 text-[12px] leading-[1.35] text-text-3">{chat.note}</p>
+    <p class="pt-2.5 text-[13px] leading-[1.4] text-text-3">{chat.note}</p>
   </div>
+
+  <!-- Cloned by the script after «Покликати людину». Marina: a real person, in her own Telegram. -->
+  <template data-chat-marina>
+    <a
+      href={FLOW.marinaTelegram}
+      target="_blank"
+      rel="noopener"
+      class="ml-9 flex w-fit max-w-[calc(100%-2.25rem)] items-center gap-3 rounded-card bg-snow py-3 pr-4 pl-3 text-black shadow-[0_1px_2px_rgb(15_15_15/0.06)] inset-ring inset-ring-line transition-[box-shadow,translate] hover:-translate-y-px hover:inset-ring-amber-500"
+    >
+      <Image
+        src={marina}
+        alt=""
+        width={96}
+        class="size-12 shrink-0 rounded-full object-cover object-[50%_30%]"
+      />
+      <span class="min-w-0">
+        <span class="block font-semibold">{chat.handoff.name}</span>
+        <span class="block text-[14px] text-text-2">{chat.handoff.role}</span>
+        <span class="mt-1.5 inline-flex min-h-10 items-center gap-2 rounded-full bg-[#0077B5] px-4 text-[15px] font-semibold text-snow">
+          <TelegramIcon aria-hidden="true" class="size-4" />
+          {chat.handoff.cta}
+        </span>
+      </span>
+    </a>
+  </template>
+  <template data-chat-form-link>
+    <a
+      href={localizePath(lang, '#contact')}
+      data-cta="chat_off_hours"
+      class="ml-9 inline-flex min-h-11 w-fit items-center gap-2 rounded-full bg-amber-500 px-4 text-[16px] font-semibold text-black transition-[background-color,translate] hover:-translate-y-px hover:bg-amber-400"
+    >
+      {chat.offHours.cta}
+      <Arrow class="size-[0.95em]" />
+    </a>
+  </template>
 </section>
 
 <script>
+  import { isWorkingNow } from '../../data/flow-config';
+
   const MAX_MESSAGES = 12; // same cap as /api/chat
   const TEASER_MIN_MS = 10_000; // on the page at least this long before the bubble
   const box = document.querySelector<HTMLElement>('[data-chat]');
@@ -223,6 +267,14 @@ const link =
     const { lang, limit, failed } = box.dataset;
     const history: { role: 'user' | 'assistant'; content: string }[] = [];
     let busy = false;
+
+    // The starters go once the visitor has asked something; then the way to a person moves under
+    // the input, so it's always in sight.
+    const humanBar = box.querySelector<HTMLElement>('[data-chat-human-bar]')!;
+    const dropStarters = () => {
+      box.querySelector('[data-chat-starters]')?.remove();
+      humanBar.hidden = false;
+    };
 
     // Visitor messages on the right in amber; the mascot's on the left, white, with its face.
     const bubble = (role: 'user' | 'assistant' | 'error', text = '') => {
@@ -264,7 +316,7 @@ const link =
       if (busy || !text.trim()) return;
       busy = true;
       send.setAttribute('aria-busy', 'true');
-      box!.querySelector('[data-chat-starters]')?.remove();
+      dropStarters();
       bubble('user', text);
       history.push({ role: 'user', content: text });
       input.value = '';
@@ -380,37 +432,51 @@ const link =
       .querySelector('[data-chat-dismiss]')!
       .addEventListener('click', retire);
 
-    // «Continue in Telegram»: the bot gets this chat's id (chat_<id>) to pick up the summary.
-    let sid = '';
-    try {
-      sid = sessionStorage.getItem('mavpy-chat-id') ?? '';
-      if (!sid) {
-        sid = Math.random().toString(36).slice(2, 10);
-        sessionStorage.setItem('mavpy-chat-id', sid);
-      }
-    } catch {}
-    const toTg = box.querySelector<HTMLAnchorElement>('[data-chat-telegram]')!;
-    if (sid) toTg.href = `${toTg.href}?start=chat_${sid}`;
-    toTg.addEventListener('click', () => {
-      window.posthog?.capture('chat_to_telegram');
-      // The chat goes along so the bot can pass its summary to the studio (/api/chat-handoff).
-      if (sid && history.length)
-        navigator.sendBeacon(
-          '/api/chat-handoff',
-          JSON.stringify({ sid, lang, messages: history.slice(-MAX_MESSAGES) }),
+    // «Покликати людину» (v3.18.6): in Kyiv working hours, Oscar hands over to Marina (a card to
+    // her own Telegram); outside them, to the form. The visitor's tap shows as their message.
+    const clone = (sel: string) =>
+      box
+        .querySelector<HTMLTemplateElement>(sel)!
+        .content.firstElementChild!.cloneNode(true) as HTMLAnchorElement;
+    const callHuman = () => {
+      if (busy) return;
+      dropStarters();
+      humanBar.hidden = true; // just used; back after the next question
+      bubble('user', box.dataset.human);
+      const working = isWorkingNow();
+      window.posthog?.capture('chat_handoff', { working });
+      if (working) {
+        bubble('assistant', box.dataset.handoff);
+        const card = clone('[data-chat-marina]');
+        card.addEventListener('click', () =>
+          window.posthog?.capture('chat_handoff_telegram'),
         );
-    });
+        log.append(card);
+      } else {
+        bubble('assistant', box.dataset.offHours);
+        const go = clone('[data-chat-form-link]');
+        go.addEventListener('click', () => {
+          box.hidePopover();
+          window.posthog?.capture('chat_offhours_form');
+        });
+        log.append(go);
+      }
+      log.scrollTop = log.scrollHeight;
+    };
+    box
+      .querySelectorAll<HTMLButtonElement>('[data-chat-human]')
+      .forEach((b) => b.addEventListener('click', callHuman));
 
-    // The banana bonus (Banana.astro, v3.18.3): Marina opens and tells about it, with a button to
+    // The banana bonus (Banana.astro, v3.18.3): Oscar opens and tells about it, with a button to
     // the form. After 1.01 (html[data-promo-over]) the bonus is on any package.
     addEventListener('mavpy:bonus', () =>
       setTimeout(() => {
         const after = document.documentElement.hasAttribute('data-promo-over');
-        // Not chatted yet: the banana comes first, then «by the way, I'm Marina» — no double hello.
+        // Not chatted yet: the banana comes first, then «by the way, I'm Oscar» — no double hello.
         const fresh = !log.querySelector('p.self-end'); // no question asked yet
         if (fresh) {
           log.querySelector('[data-chat-intro]')?.remove();
-          box.querySelector('[data-chat-starters]')?.remove();
+          dropStarters();
         }
         bubble('assistant', after ? box.dataset.bonusAfter : box.dataset.bonus);
         const go = document.createElement('a');
@@ -418,7 +484,7 @@ const link =
         go.dataset.cta = 'chat_bonus';
         go.textContent = `${box.dataset.bonusCta} →`;
         go.className =
-          'ml-9 inline-flex h-10 w-fit items-center rounded-full bg-amber-500 px-4 text-[15px] font-semibold text-black transition-[background-color,translate] hover:-translate-y-px hover:bg-amber-400';
+          'ml-9 inline-flex min-h-11 w-fit items-center rounded-full bg-amber-500 px-4 text-[16px] font-semibold text-black transition-[background-color,translate] hover:-translate-y-px hover:bg-amber-400';
         go.addEventListener('click', () => {
           box.hidePopover();
           window.posthog?.capture('chat_to_form', { from: 'bonus' });

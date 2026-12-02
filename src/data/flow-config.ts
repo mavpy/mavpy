@@ -10,6 +10,9 @@ export const FLOW = {
   // TODO(Nikita): a new bot without «Leads» in the username; then change site.telegram too.
   telegramBot: 'MavpyLeadsBot',
   viber: site.viber.href,
+  /** «Покликати людину» in the chat (v3.18.6): Marina's own Telegram, a real person (not the bot).
+   *  A phone link opens only if her privacy lets everyone find her by number. TODO: an @username. */
+  marinaTelegram: 'https://t.me/+380991618011',
   workHours: { tz: 'Europe/Kyiv', days: [1, 2, 3, 4, 5], from: 9, to: 19 },
   /** «Within an hour» needs at least this much of the working day left. */
   nowNeedsMinutes: 30,
