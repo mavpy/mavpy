@@ -22,7 +22,12 @@ import {
 } from '../../lib/leads';
 import { localizePath, t, type Lang } from '../../i18n/utils';
 import { site as studio } from '../../data/site';
-import { slots, slotForStudio, type Slot } from '../../data/flow-config';
+import {
+  callTimeOf,
+  slots,
+  slotForStudio,
+  type Slot,
+} from '../../data/flow-config';
 import { generate } from '../../lib/chat-model';
 import { knowledge, replyLang } from '../../lib/chat-knowledge';
 
@@ -434,11 +439,54 @@ function parsePrevious(json?: string): Fields | undefined {
  * `head`, everything they entered, and "Is everything correct?" with All good / Start over.
  * Sent when they finish and on every /start after that.
  */
+/** The form's call time in their language («завтра з 9:00 до 12:00»), as on «Done». */
+const formWhen = (lang: Lang, lead: Fields) => {
+  const key = callTimeOf(lead.CallTime);
+  return key ? t(lang).contact.when[key] : lead.CallTime;
+};
+
+/** The confirmation after /start <leadId>: with the form's call time when there is one. */
+const confirmation = (lang: Lang, lead: Fields) => {
+  const bot = t(lang).contact.bot;
+  const when = formWhen(lang, lead);
+  return (when ? bot.confirmedCall : bot.confirmed)
+    .replace('{name}', lead.Name ?? '')
+    .replace('{when}', when ?? '')
+    .replace('{phone}', studio.phone.display);
+};
+
+/** The package in their language (Airtable has the English name), with the price they saw. */
+function planShown(lang: Lang, lead: Fields) {
+  if (!lead.Plan) return undefined;
+  const i = t('en').pricing.plans.findIndex((p) => p.kind === lead.Plan);
+  const plan =
+    i >= 0
+      ? t(lang).pricing.plans[i].kind
+      : lead.Plan === 'Not sure yet'
+        ? t(lang).contact.plan.unsure
+        : lead.Plan;
+  return [plan, lead.Price].filter(Boolean).join(' · ');
+}
+
 function review(lang: Lang, lead: Fields, chatId: number, head: string) {
   const bot = t(lang).contact.bot;
-  const list = stepsFor(lead).map(
-    (s) => `${bot.questions[s].label}: ${shown(lang, lead, s) || '—'}`,
-  );
+  const s = bot.summary;
+  // What they gave in the form, then their answers here.
+  const form = [
+    [s.name, lead.Name],
+    [s.phone, lead.Phone],
+    [s.call, formWhen(lang, lead)],
+    [s.plan, planShown(lang, lead)],
+    [s.bonus, lead.Bonus],
+  ]
+    .filter(([, v]) => v)
+    .map(([label, v]) => `${label}: ${v}`);
+  const list = [
+    ...form,
+    ...stepsFor(lead).map(
+      (st) => `${bot.questions[st].label}: ${shown(lang, lead, st) || '—'}`,
+    ),
+  ];
   return {
     method: 'sendMessage',
     chat_id: chatId,
@@ -510,7 +558,7 @@ export const POST: APIRoute = async ({ request, site, url }) => {
             bot.already.replace('{name}', Name ?? ''),
           ),
         );
-      const confirmed = bot.confirmed.replace('{name}', Name ?? '');
+      const confirmed = confirmation(lang, lead.fields);
       // Half done: carry on from the current question, with a way to start over.
       if (isStep(Step)) {
         const q = ask(lang, Step, chatId, lead.fields, `${confirmed}\n\n`);

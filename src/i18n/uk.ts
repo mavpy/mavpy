@@ -411,6 +411,16 @@ export const uk: Dict = {
     bot: {
       confirmed:
         '🎉 Дякуємо, {name}!\n\nЗаявку підтверджено. Ми зв’яжемося з вами протягом 24 годин.',
+      // review: Serhii
+      confirmedCall:
+        '🎉 Дякуємо, {name}!\n\nЗаявку підтверджено. Сергій зателефонує вам {when} з номера {phone}.',
+      summary: {
+        name: '👤 Ім’я',
+        phone: '📞 Телефон',
+        call: '🕐 Дзвінок',
+        plan: '📦 Пакет',
+        bonus: '🍌 Бонус',
+      },
       hello:
         '👋 Вітаємо! Це бот студії MAVPY.\n\nЗалиште заявку на сайті, і ми з вами зв’яжемося: {site}',
       // review: Serhii
