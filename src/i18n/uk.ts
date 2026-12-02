@@ -434,7 +434,6 @@ export const uk: Dict = {
       otherDay: 'Інший день',
       back: '« Назад',
       manager: '💬 Написати менеджеру',
-      // review: Serhii
       managerHint:
         'Натисніть кнопку нижче, щоб написати менеджеру. Він підбере зручний для вас час.',
       slots: { today: 'Сьогодні', tomorrow: 'Завтра', m: '9–12', a: '13–18' },
