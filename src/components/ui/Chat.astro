@@ -89,8 +89,9 @@ const link =
   data-bonus={chat.bonus.text}
   data-bonus-after={chat.bonus.textAfter}
   data-bonus-cta={chat.bonus.cta}
+  data-by-the-way={chat.bonus.byTheWay}
   data-contact={localizePath(lang, '#contact')}
-  class="top-auto right-0 bottom-0 left-0 m-0 h-[88dvh] w-auto max-w-none flex-col overflow-hidden rounded-t-card border-0 bg-warm-50 p-0 text-ink shadow-[0_-12px_40px_-12px_rgb(15_15_15/0.35)] open:flex motion-safe:open:animate-rise-in tab:right-[28px] tab:bottom-[108px] tab:left-auto tab:h-[min(660px,calc(100dvh-140px))] tab:w-[400px] tab:rounded-card tab:shadow-[0_28px_70px_-24px_rgb(15_15_15/0.45)]"
+  class="top-auto right-0 bottom-0 left-0 m-0 h-[min(74dvh,600px)] w-auto max-w-none flex-col overflow-hidden rounded-t-card border-0 bg-warm-50 p-0 text-ink shadow-[0_-12px_40px_-12px_rgb(15_15_15/0.35)] backdrop:bg-ink/20 backdrop:backdrop-blur-[6px] open:flex motion-safe:open:animate-rise-in tab:right-[28px] tab:bottom-[108px] tab:left-auto tab:h-[min(540px,calc(100dvh-140px))] tab:w-[360px] tab:rounded-card tab:shadow-[0_28px_70px_-24px_rgb(15_15_15/0.45)]"
 >
   <header class="flex items-center gap-3 bg-ink py-3.5 pr-3 pl-4 text-snow">
     <Image
@@ -135,7 +136,11 @@ const link =
     data-chat-log
     class="flex flex-1 flex-col gap-3 overflow-y-auto overscroll-contain bg-grid px-4 py-5 text-[15px] leading-[1.45]"
   >
-    <div data-row="assistant" class="flex max-w-[92%] items-end gap-2">
+    <div
+      data-row="assistant"
+      data-chat-intro
+      class="flex max-w-[92%] items-end gap-2"
+    >
       <Image
         src={mascot}
         alt=""
@@ -185,26 +190,19 @@ const link =
         <Arrow dir="up" />
       </button>
     </form>
-    <!-- Booking is the main way on (filled); Telegram the second (outlined). v3.18.2 -->
-    <div class="flex flex-wrap items-center gap-2 pt-3">
-      <a
-        href={localizePath(lang, '#contact')}
-        data-chat-close
-        data-cta="chat"
-        class="inline-flex h-9 items-center gap-1.5 rounded-full bg-amber-500 px-4 text-[14px] font-semibold text-black transition-[background-color,translate] hover:-translate-y-px hover:bg-amber-400"
-      >
-        {chat.toForm}
-        <Arrow class="size-[0.95em]" />
-      </a>
+    <!-- One way on (v3.18.4): to book right now, our team in Telegram. Questions go in the field above;
+         the form is on the page. -->
+    <div class="pt-3">
       <a
         href={site.telegram.href}
         data-chat-telegram
         target="_blank"
         rel="noopener"
-        class={link}
+        class="inline-flex h-10 items-center gap-2 rounded-full bg-amber-500 px-4 text-[15px] font-semibold text-black transition-[background-color,translate] hover:-translate-y-px hover:bg-amber-400"
       >
         <TelegramIcon aria-hidden="true" class="size-4" />
         {chat.toTelegram}
+        <Arrow class="size-[0.95em]" />
       </a>
     </div>
     <p class="pt-2.5 text-[12px] leading-[1.35] text-text-3">{chat.note}</p>
@@ -331,9 +329,6 @@ const link =
       .forEach((b) =>
         b.addEventListener('click', () => ask(b.textContent!.trim())),
       );
-    box
-      .querySelector('[data-chat-close]')!
-      .addEventListener('click', () => box.hidePopover());
 
     // The greeting shows once per visit, when the prices are 40% on screen and the visitor has been
     // here 10s+ (not when scrolling past); opening the chat, closing the bubble or booking a call
@@ -400,18 +395,18 @@ const link =
     toTg.addEventListener('click', () =>
       window.posthog?.capture('chat_to_telegram'),
     );
-    box
-      .querySelector('[data-chat-close]')!
-      .addEventListener('click', () =>
-        window.posthog?.capture('chat_to_form', { suggestedPlan: 'unsure' }),
-      );
 
     // The banana bonus (Banana.astro, v3.18.3): Marina opens and tells about it, with a button to
     // the form. After 1.01 (html[data-promo-over]) the bonus is on any package.
     addEventListener('mavpy:bonus', () =>
       setTimeout(() => {
         const after = document.documentElement.hasAttribute('data-promo-over');
-        box.querySelector('[data-chat-starters]')?.remove();
+        // Not chatted yet: the banana comes first, then «by the way, I'm Marina» — no double hello.
+        const fresh = !log.querySelector('p.self-end'); // no question asked yet
+        if (fresh) {
+          log.querySelector('[data-chat-intro]')?.remove();
+          box.querySelector('[data-chat-starters]')?.remove();
+        }
         bubble('assistant', after ? box.dataset.bonusAfter : box.dataset.bonus);
         const go = document.createElement('a');
         go.href = box.dataset.contact!;
@@ -419,8 +414,12 @@ const link =
         go.textContent = `${box.dataset.bonusCta} →`;
         go.className =
           'ml-9 inline-flex h-10 w-fit items-center rounded-full bg-amber-500 px-4 text-[15px] font-semibold text-black transition-[background-color,translate] hover:-translate-y-px hover:bg-amber-400';
-        go.addEventListener('click', () => box.hidePopover());
+        go.addEventListener('click', () => {
+          box.hidePopover();
+          window.posthog?.capture('chat_to_form', { from: 'bonus' });
+        });
         log.append(go);
+        if (fresh) bubble('assistant', box.dataset.byTheWay);
         log.scrollTop = log.scrollHeight;
         trigger = 'bonus';
         if (!box.matches(':popover-open')) box.showPopover();

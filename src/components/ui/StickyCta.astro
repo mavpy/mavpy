@@ -3,8 +3,9 @@
 // form (Serhii, 2026-11-28). It shows once the hero is gone and hides while the hero, the prices
 // (they have their own buttons), the form or the footer is on screen, so it never meets «Back to top».
 // Floats above the screen edge (28px or the home-bar inset + 14px) so it's easy to hit.
-// Marina's button lives here on phones (v3.18.3): one bar, so she never covers the form, and she
-// hides whenever the bar does. Chat.astro hides its own corner button below 601px.
+// Marina's button lives here on phones (v3.18.3; v3.18.4: above the bar on the right, the bar has
+// only the centred call button): she never covers the form, and hides whenever the bar does.
+// Chat.astro hides its own corner button below 601px.
 import { Image } from 'astro:assets';
 import Arrow from './Arrow.astro';
 import marina from '../../assets/v3/chat-marina.jpg';
@@ -22,31 +23,30 @@ const { pricing, chat } = t(lang);
 <div
   data-sticky-cta
   inert
-  class="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex translate-y-[calc(100%+24px)] justify-center border-t border-black/5 bg-snow/15 px-[20px] pt-[14px] pb-[max(28px,calc(env(safe-area-inset-bottom)+14px))] backdrop-blur-xl backdrop-saturate-[1.8] transition-transform duration-300 ease-mv tab:hidden data-[on]:translate-y-0 motion-reduce:transition-none"
+  class="group/sticky pointer-events-none fixed inset-x-0 bottom-0 z-40 flex translate-y-[calc(100%+24px)] justify-center border-t border-black/5 bg-snow/15 px-[20px] pt-[14px] pb-[max(28px,calc(env(safe-area-inset-bottom)+14px))] backdrop-blur-xl backdrop-saturate-[1.8] transition-transform duration-300 ease-mv tab:hidden data-[on]:translate-y-0 motion-reduce:transition-none"
 >
-  <div class="flex w-full max-w-[350px] items-center gap-[10px]">
-    <Button
-      href={localizePath(lang, '#contact')}
-      data-cta="sticky"
-      class="pointer-events-auto h-[52px]! min-w-0 flex-1 rounded-full! px-[20px]! text-[17px]! shadow-[0_8px_24px_-6px_rgb(15_15_15/0.35)] max-[370px]:text-[16px]!"
-    >
-      {pricing.cta}
-      <Arrow class="max-[370px]:hidden" />
-    </Button>
-    <button
-      type="button"
-      popovertarget="chat"
-      aria-label={chat.open}
-      class="pointer-events-auto size-[52px] shrink-0 cursor-pointer overflow-hidden rounded-full bg-amber-500 shadow-[0_8px_24px_-6px_rgb(15_15_15/0.35)] ring-[3px] ring-snow"
-    >
-      <Image
-        src={marina}
-        alt=""
-        width={104}
-        class="size-full scale-[1.15] object-cover object-[50%_38%]"
-      />
-    </button>
-  </div>
+  <Button
+    href={localizePath(lang, '#contact')}
+    data-cta="sticky"
+    class="pointer-events-auto h-[52px]! min-w-[280px] rounded-full! px-[28px]! text-[17px]! shadow-[0_8px_24px_-6px_rgb(15_15_15/0.35)]"
+  >
+    {pricing.cta}
+    <Arrow />
+  </Button>
+  <!-- Marina: just above the bar on the right, and she goes with it (v3.18.4). -->
+  <button
+    type="button"
+    popovertarget="chat"
+    aria-label={chat.open}
+    class="pointer-events-auto invisible absolute right-[16px] bottom-[calc(100%+12px)] opacity-0 transition-[opacity,visibility] duration-300 group-data-[on]/sticky:visible group-data-[on]/sticky:opacity-100 size-[56px] cursor-pointer overflow-hidden rounded-full bg-amber-500 shadow-[0_10px_26px_-8px_rgb(15_15_15/0.4)] ring-[3px] ring-snow"
+  >
+    <Image
+      src={marina}
+      alt=""
+      width={112}
+      class="size-full scale-[1.15] object-cover object-[50%_38%]"
+    />
+  </button>
 </div>
 
 <script>
