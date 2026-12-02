@@ -1,0 +1,53 @@
+# Adds a card to the Trello board's "In review" list each time a PR is merged into main.
+# Needs repo secrets TRELLO_KEY and TRELLO_TOKEN (https://trello.com/power-ups/admin → API key → token).
+name: Trello card on merge
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  card:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
+          TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
+          BOARD_ID: 6b040d850da6e246efd0abee # Mavpy website
+          LIST_ID: 6b040d9ba836529309f0b292 # "In review" on that board
+          # PR fields come in through env, never inlined: titles and bodies are untrusted.
+          NUMBER: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+          URL: ${{ github.event.pull_request.html_url }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          MERGER: ${{ github.event.pull_request.merged_by.login }}
+          MERGED_AT: ${{ github.event.pull_request.merged_at }}
+          HEAD: ${{ github.event.pull_request.head.ref }}
+          COMMITS: ${{ github.event.pull_request.commits }}
+          FILES: ${{ github.event.pull_request.changed_files }}
+          ADDS: ${{ github.event.pull_request.additions }}
+          DELS: ${{ github.event.pull_request.deletions }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          desc=$(printf '**Merged:** %s\n**Author:** %s · **Merged by:** %s · %s UTC\n**Branch:** %s → main\n**Changes:** %s commits, %s files, +%s / −%s\n\n---\n\n%s' \
+            "$URL" "$AUTHOR" "$MERGER" "${MERGED_AT%Z}" "$HEAD" "$COMMITS" "$FILES" "$ADDS" "$DELS" "${BODY:0:4000}")
+          auth="key=$TRELLO_KEY&token=$TRELLO_TOKEN"
+          # The "PR merged" label: found by name, created if the board has none.
+          label=$(curl -fsS "https://api.trello.com/1/boards/$BOARD_ID/labels?fields=name&limit=1000&$auth" | jq -r '.[] | select(.name == "PR merged") | .id' | head -1)
+          if [ -z "$label" ]; then
+            label=$(curl -fsS -X POST "https://api.trello.com/1/labels?$auth" --data-urlencode "idBoard=$BOARD_ID" --data-urlencode "name=PR merged" --data-urlencode "color=purple_light" | jq -r .id)
+          fi
+          curl -fsS -X POST https://api.trello.com/1/cards \
+            --data-urlencode "key=$TRELLO_KEY" \
+            --data-urlencode "token=$TRELLO_TOKEN" \
+            --data-urlencode "idList=$LIST_ID" \
+            --data-urlencode "pos=top" \
+            --data-urlencode "name=🍻 PR #$NUMBER merged: $TITLE" \
+            --data-urlencode "desc=$desc" \
+            --data-urlencode "urlSource=$URL" \
+            --data-urlencode "idLabels=$label" \
+            -o /dev/null
