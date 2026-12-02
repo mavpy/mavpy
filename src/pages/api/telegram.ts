@@ -127,8 +127,8 @@ const who = (chatId: number, from?: From) =>
 // c_booked. Buttons: «n» (use the Telegram first name), «t:<slot id>», «more:<page>».
 
 type Contact = { id: string; fields: Fields };
-const SLOTS_SHOWN = 4;
-const DAYS_PER_PAGE = 3;
+const SLOTS_PER_PAGE = 3;
+const SLOT_PAGES = 2; // the page after them has only «Message a manager»
 type Button = {
   text: string;
   callback_data?: string;
@@ -197,21 +197,14 @@ function askPhone(lang: Lang, chatId: number, text: string) {
 }
 
 /**
- * The call windows of page `page`: page 0 is the 4 nearest; «Another day» pages through the
- * working days after them, 3 days at a time.
+ * The call windows of page `page`: 3 per page, 2 pages; page 2 is empty (only «Message a manager»).
  */
 function timePage(page: number) {
-  const all = slots();
-  if (page <= 0)
-    return { list: all.slice(0, SLOTS_SHOWN), more: all.length > SLOTS_SHOWN };
-  const rest = all.slice(SLOTS_SHOWN);
-  const day = (s: Slot) => s.id.slice(0, 8);
-  const days = [...new Set(rest.map(day))];
-  const shown = days.slice((page - 1) * DAYS_PER_PAGE, page * DAYS_PER_PAGE);
-  return {
-    list: rest.filter((s) => shown.includes(day(s))),
-    more: days.length > page * DAYS_PER_PAGE,
-  };
+  const list =
+    page < SLOT_PAGES
+      ? slots().slice(page * SLOTS_PER_PAGE, (page + 1) * SLOTS_PER_PAGE)
+      : [];
+  return { list, more: page < SLOT_PAGES };
 }
 
 /**
@@ -243,7 +236,8 @@ function timeRows(lang: Lang, page = 0, prefix = ''): Button[][] {
 }
 
 /** «more:<page>» from a button, kept in range. */
-const pageOf = (v?: string) => Math.min(Math.max(Number(v) || 0, 0), 10);
+const pageOf = (v?: string) =>
+  Math.min(Math.max(Number(v) || 0, 0), SLOT_PAGES);
 
 const timeButtons = (lang: Lang, page = 0) => ({
   inline_keyboard: timeRows(lang, page),
