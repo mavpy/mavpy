@@ -44,15 +44,13 @@ npm run dev            # http://localhost:4321
 
 Set them in `.env` locally and in the host's project settings for production. All are optional: a channel with missing values is skipped, and a lead counts as delivered if at least one channel accepts it.
 
-| Variable             | Used for                                                                                                                      |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `TELEGRAM_BOT_TOKEN` | Bot token from @BotFather                                                                                                     |
-| `TELEGRAM_CHAT_ID`   | Chat id of the studio group the bot is in (a negative number)                                                                 |
-| `AIRTABLE_TOKEN`     | Personal access token with `data.records:write` on the base                                                                   |
-| `AIRTABLE_BASE_ID`   | Base id (`app...`)                                                                                                            |
-| `AIRTABLE_TABLE`     | Table name, default `Leads`. Fields: Name, Phone, Email, Locale, Page, Status                                                 |
-| `RESEND_API_KEY`     | Auto-reply e-mail to the visitor. No key means no auto-reply                                                                  |
-| `MAIL_FROM`          | Sender, e.g. `MAVPY <hello@your-domain>`. Needs a domain verified in Resend; empty uses Resend's test sender                  |
+| Variable             | Used for                                                                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `TELEGRAM_BOT_TOKEN` | Bot token from @BotFather                                                                                                                         |
+| `TELEGRAM_CHAT_ID`   | Chat id of the studio group the bot is in (a negative number)                                                                                     |
+| `AIRTABLE_TOKEN`     | Personal access token with `data.records:write` on the base                                                                                       |
+| `AIRTABLE_BASE_ID`   | Base id (`app...`)                                                                                                                                |
+| `AIRTABLE_TABLE`     | Table name, default `Leads`. Fields: Name, Phone, Email, Locale, Page, Status                                                                     |
 | `PUBLIC_POSTHOG_KEY` | PostHog project API key (`phc_...`, EU cloud). Empty = no analytics. Set = cookie banner; PostHog loads only after Accept. Baked in at build time |
 
 Delivery code is in `src/lib/leads.ts`; the form action and its validation are in `src/actions/index.ts`.
@@ -81,9 +79,9 @@ src/
   components/sections/     one component per page section
   components/ui/           Button, Container, Input, LangSwitch, SectionHead
   i18n/                    copy (en.ts, uk.ts) and helpers (utils.ts)
-  pages/                   index.astro (UK), en/index.astro (EN), 404, robots.txt, api/telegram.ts
+  pages/                   index.astro (UK), en/index.astro (EN), 404, robots.txt, api/ (chat, chat-handoff, telegram)
   actions/index.ts         contact form action
-  lib/leads.ts             lead delivery (Telegram, Airtable, Resend)
+  lib/leads.ts             lead delivery (Telegram, Airtable)
   assets/                  images, icons, logos (optimised at build time)
 public/                    favicons, OG image, self-hosted font
 docs/screenshots/          README screenshots
