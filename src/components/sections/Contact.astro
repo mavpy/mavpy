@@ -29,7 +29,8 @@ import { getLang, t } from '../../i18n/utils';
 
 const lang = getLang(Astro.url);
 const { contact, pricing } = t(lang);
-const tg = (from: string) => `${site.telegram.href}?start=${from}`;
+// The bot link with where they tapped and the page language (site_time-uk), so the bot answers in it.
+const tg = (from: string) => `${site.telegram.href}?start=${from}-${lang}`;
 const messages = {
   ...contact.errors,
   when: contact.when,

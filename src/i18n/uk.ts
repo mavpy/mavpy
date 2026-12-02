@@ -382,7 +382,6 @@ export const uk: Dict = {
     callTime: {
       label: 'Коли зателефонувати?',
       options: {
-        hour: 'Протягом години',
         today_later: 'Сьогодні, до 19:00',
         tomorrow_morning: 'Завтра, 9–12',
         tomorrow_afternoon: 'Завтра, 13–18',
@@ -400,7 +399,6 @@ export const uk: Dict = {
     doneTitle: 'Готово, {name}!',
     doneText: '{caller} зателефонує вам {when} з номера {phone}.',
     when: {
-      hour: 'протягом години',
       today_later: 'сьогодні до 19:00',
       tomorrow_morning: 'завтра з 9:00 до 12:00',
       tomorrow_afternoon: 'завтра з 13:00 до 18:00',
@@ -418,6 +416,9 @@ export const uk: Dict = {
       // review: Serhii
       welcome:
         '👋 Вітаємо, {name}! Це MAVPY.\n\nЗапитуйте тут про сайти й ціни або запишіться на безкоштовний 15-хвилинний дзвінок: {form}',
+      // review: Serhii
+      welcomeTime:
+        '👋 Вітаємо, {name}! Коли вам зручно поговорити 15 хвилин безкоштовно (за київським часом, Пн–Пт 9–19)? Напишіть день і час разом із номером телефону, і Сергій вам зателефонує.',
       // review: Serhii
       welcomeError:
         '😔 Вибачте, {name}, форма не надіслалася.\n\nНапишіть тут свій номер телефону й зручний час, і Сергій вам зателефонує. Запитання про сайти й ціни теж вітаються.',

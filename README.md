@@ -79,7 +79,7 @@ src/
   components/sections/     one component per page section
   components/ui/           Button, Container, Input, LangSwitch, SectionHead
   i18n/                    copy (en.ts, uk.ts) and helpers (utils.ts)
-  pages/                   index.astro (UK), en/index.astro (EN), 404, robots.txt, api/ (chat, chat-handoff, telegram)
+  pages/                   index.astro (UK), en/index.astro (EN), 404, robots.txt, api/ (chat, telegram)
   actions/index.ts         contact form action
   lib/leads.ts             lead delivery (Telegram, Airtable)
   assets/                  images, icons, logos (optimised at build time)

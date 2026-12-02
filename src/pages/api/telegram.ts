@@ -11,9 +11,7 @@ import { TELEGRAM_WEBHOOK_SECRET } from 'astro:env/server';
 import {
   esc,
   findChatLead,
-  findChatSession,
   findContact,
-  isChatSession,
   isLeadId,
   saveContact,
   telegram,
@@ -64,7 +62,14 @@ const langOf = (locale?: string, fallback?: string): Lang =>
 type Fields = Record<string, string | undefined>;
 
 // The site's own bot links (v3.18.2): where on the site they tapped «Telegram».
-const SOURCES = ['site_contact', 'site_footer', 'site_done', 'site_error'];
+const SOURCES = [
+  'site_contact',
+  'site_footer',
+  'site_done',
+  'site_error',
+  // The form's «Another time — in Telegram» (v3.18.5): they want a time the form doesn't offer.
+  'site_time',
+];
 // A phone number inside a message (they were asked for one after a failed form).
 const PHONE = /\+?\d[\d\s().-]{7,18}\d/;
 
@@ -307,12 +312,11 @@ export const POST: APIRoute = async ({ request, site, url }) => {
               .catch((err) => console.error('telegram: link failed:', err))
           : await findChatLead(chatId);
       if (!lead) {
-        const lang = langOf(undefined, userLang);
-        const sid = payload?.match(/^chat_(\w+)$/)?.[1];
-        if (sid && isChatSession(sid))
-          return fromChat(chatId, message.from, userLang, sid);
-        return payload && SOURCES.includes(payload)
-          ? welcome(chatId, message.from, lang, payload)
+        // Site links carry the page language: site_time-uk (no suffix: Telegram's language).
+        const [source, pageLang] = payload?.split('-') ?? [];
+        const lang = langOf(pageLang, userLang);
+        return source && SOURCES.includes(source)
+          ? welcome(chatId, message.from, lang, source)
           : hello(chatId, lang);
       }
       const { Name, Locale, Step } = lead.fields;
@@ -346,8 +350,9 @@ export const POST: APIRoute = async ({ request, site, url }) => {
     const step = lead?.fields.Step;
     if (!lead || !isStep(step)) {
       const text = message.text.slice(0, 500);
-      const lang = langOf(lead?.fields.Locale, userLang);
       const contact = lead ? undefined : await findContact(chatId);
+      // A contact keeps the language of the page they came from (its Locale).
+      const lang = langOf((lead ?? contact)?.fields.Locale, userLang);
       if (!contact) return question(chatId, lang, text);
       return fromContact(contact, chatId, message.from, lang, text);
     }
@@ -400,38 +405,6 @@ export const POST: APIRoute = async ({ request, site, url }) => {
     return greet(chatId, from, lang, source);
   }
 
-  /**
-   * /start chat_<id> from the site chat's «Continue in Telegram»: the record /api/chat-handoff saved
-   * gets this chat (once), the group gets the chat summary, they get the greeting. No record (they
-   * never typed, or the save failed): a plain site-link contact, Source tg_site_chat.
-   */
-  async function fromChat(
-    chatId: number,
-    from: From | undefined,
-    userLang: string | undefined,
-    sid: string,
-  ) {
-    const found = await findChatSession(sid).catch((err) =>
-      console.error('telegram: chat lookup failed:', err),
-    );
-    const linked = found?.fields.TelegramChatId;
-    // Another Telegram chat already took this session (a shared link): start this one fresh.
-    if (!found || (linked && linked !== String(chatId)))
-      return welcome(chatId, from, langOf(undefined, userLang), 'site_chat');
-    const lang = langOf(found.fields.Locale, userLang);
-    if (!linked)
-      await Promise.all([
-        updateLead(found.id, {
-          TelegramChatId: String(chatId),
-          Name: tgName(from),
-        }).catch((err) => console.error('telegram: chat link failed:', err)),
-        toStudio(
-          `<b>💬 From the site chat</b> (${lang.toUpperCase()})\n\n${who(chatId, from)}\nChat: ${esc(found.fields.Chat || '—')}`,
-        ).catch((err) => console.error('telegram: note failed:', err)),
-      ]);
-    return greet(chatId, from, lang, 'site_chat');
-  }
-
   function greet(
     chatId: number,
     from: From | undefined,
@@ -443,7 +416,12 @@ export const POST: APIRoute = async ({ request, site, url }) => {
     return reply({
       method: 'sendMessage',
       chat_id: chatId,
-      text: (source === 'site_error' ? bot.welcomeError : bot.welcome)
+      text: (source === 'site_error'
+        ? bot.welcomeError
+        : source === 'site_time'
+          ? bot.welcomeTime
+          : bot.welcome
+      )
         .replace('{name}', from?.first_name ?? '')
         .replace('{form}', form),
     });

@@ -26,7 +26,6 @@ export const server = {
         // When to call (chips; src/data/flow-config.ts).
         callTime: z
           .enum([
-            'hour',
             'today_later',
             'tomorrow_morning',
             'tomorrow_afternoon',
@@ -120,7 +119,6 @@ async function chatSummary(json?: string) {
 function callLabel(time?: string) {
   if (!time) return undefined;
   const windows: Record<string, string> = {
-    hour: 'within an hour',
     today_later: 'later today, before 19:00',
     tomorrow_morning: 'tomorrow 9:00–12:00',
     tomorrow_afternoon: 'tomorrow 13:00–18:00',
