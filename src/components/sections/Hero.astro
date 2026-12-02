@@ -17,8 +17,7 @@ const [s1, s2, s3] = hero.statement;
 const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not the sides
 ---
 
-<!-- overflow-x only (v3.18.5): the banana may fly up past the top, over the header. -->
-<section id="top" class="relative overflow-x-clip bg-warm-50">
+<section id="top" class="relative overflow-hidden bg-warm-50">
   <div
     aria-hidden="true"
     class="absolute inset-0 [--d:1.05s] motion-safe:animate-fade-in"

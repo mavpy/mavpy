@@ -156,6 +156,7 @@ Copy, translation, prices, contact details and brand content. Nikita and Serhii 
 - New Year offer banner on phones uses a shorter text (`pricing.promo.banner[2]`) to fit 2 lines at 390px: approve the wording.
 - Button extra effects: shine or magnetic?
 - Chat (v3.18.6): Marina's Telegram @username instead of the phone link (the link only opens if her privacy lets everyone find her by number; a username also keeps the number out of the site's code). Oscar's UA copy is marked review.
+- Banana bonus (v3.18.7, the game is gone): remove the dormant −5% bonus code (form field and badge, Oscar's bonus message, `banana_*` events, `Bonus` in the lead), or bring back some other way to earn it?
 - Chat widget: its look (no design yet; built from the site's tokens: dark round button, white panel, amber user bubbles), the UA strings (`chat`, marked review), the FAQ in `src/data/chat-faq.md` (lines marked `TODO(copy)` are guesses: revisions, hosting, ownership, platforms, languages, ads), and whether it shows on both languages from launch.
 - AI in the bot and leads: the «🤖 Brief» format in the studio summary, and whether the bot's answers sound right.
 - Testimonials autoplay: the previous card now peeks into the left gutter on desktop (Figma shows the row starting at the column).

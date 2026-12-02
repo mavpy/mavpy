@@ -66,8 +66,8 @@ export const en = {
     statement: ['Not just', 'a new', 'website'],
     note: ['Scoped, priced upfront,', 'delivered end-to-end.'],
     cta: 'Get my estimate',
-    // The banana game (Banana.astro): «−5%» pops over the banana when it lands on the ledge.
-    banana: { points: '−5%' },
+    // The banana lands on this letter of «clients» (Banana.astro, v3.18.7).
+    banana: { letter: 'e' },
   },
   trust: {
     label: 'Why clients work with us',
