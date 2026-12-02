@@ -109,6 +109,20 @@
   --animate-marquee: marquee 70s linear infinite;
   /* The banana's ledge (Banana.astro): the hint glow after 3 misses. */
   --animate-ledge: ledge 1.2s ease-in-out infinite;
+  /* The banana at rest (Banana.astro): a slow sway on its bottom edge. */
+  --animate-sway: sway 3.4s ease-in-out infinite;
+
+  @keyframes sway {
+    0%,
+    100% {
+      transform: rotate(-2.5deg);
+      transform-origin: 50% 90%;
+    }
+    50% {
+      transform: rotate(2.5deg);
+      transform-origin: 50% 90%;
+    }
+  }
 
   @keyframes ledge {
     0%,

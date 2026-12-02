@@ -4,7 +4,11 @@
 // cards so the line never shows a gap at 1920px; only the first copy is exposed to screen readers.
 // Phones: no running line; one card at a time with the design's ← 1 / 3 → pager, looping (no swipe,
 // Serhii 2026-11-28). The script slides the row to the current card.
+// The hero's banana lies on top of the 3rd card and rides along with the line (desktop and tablet,
+// v3.18.4): the 3rd, because the 1st leaves the screen before anyone gets here. The row gets room
+// above the cards for it (padding, cancelled by a negative margin, so nothing moves).
 import Arrow from '../ui/Arrow.astro';
+import banana from '../../assets/v3/banana.svg?url';
 import { Image } from 'astro:assets';
 import Container from '../ui/Container.astro';
 import SectionHead from '../ui/SectionHead.astro';
@@ -28,7 +32,7 @@ const avatar = (name: string) =>
   <div
     data-reviews
     data-total={r.items.length}
-    class="overflow-hidden py-[4px] max-tab:px-[20px]"
+    class="overflow-hidden py-[4px] max-tab:px-[20px] tab:-mt-[60px] tab:pt-[64px]"
   >
     <ul
       aria-label={r.listLabel}
@@ -36,14 +40,25 @@ const avatar = (name: string) =>
       class="flex w-max transition-transform duration-500 ease-mv motion-reduce:transition-none [animation-delay:-30s] [animation-duration:90s] hover:[animation-play-state:paused] tab:motion-safe:animate-marquee"
     >
       {[0, 1, 2, 3].map((copy) =>
-        r.items.map((item) => (
+        r.items.map((item, i) => (
           <li
             aria-hidden={copy ? 'true' : undefined}
             class:list={[
-              'mr-[16px] max-tab:mr-[24px] h-[max(400px,calc(480*var(--u)))] w-[calc(100vw-40px)] shrink-0 tab:w-[max(300px,calc(560*var(--u)))]',
+              'relative mr-[16px] max-tab:mr-[24px] h-[max(400px,calc(480*var(--u)))] w-[calc(100vw-40px)] shrink-0 tab:w-[max(300px,calc(560*var(--u)))]',
               copy && 'max-tab:hidden',
             ]}
           >
+            {i === 2 && (
+              <img
+                src={banana}
+                alt=""
+                width="784"
+                height="606"
+                loading="lazy"
+                decoding="async"
+                class="absolute -top-[max(48px,calc(64*var(--u)))] right-[max(28px,calc(44*var(--u)))] z-10 h-auto w-[max(84px,calc(116*var(--u)))] -rotate-[8deg] max-tab:hidden"
+              />
+            )}
             <figure class="flex h-full flex-col rounded-[12px] border border-line bg-snow p-[max(24px,calc(36*var(--u)))]">
               <span
                 aria-hidden="true"
