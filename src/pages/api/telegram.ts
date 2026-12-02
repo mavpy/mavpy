@@ -29,6 +29,7 @@ import {
   type Slot,
 } from '../../data/flow-config';
 import { generate } from '../../lib/chat-model';
+import { planOf } from '../../lib/plans';
 import { knowledge, replyLang } from '../../lib/chat-knowledge';
 
 export const prerender = false;
@@ -57,18 +58,28 @@ type Update = {
   };
 };
 
-// Question order and the Airtable column each answer goes to.
+// Questions for a form lead, in order, and the Airtable column each answer goes to. The first round
+// asks what the form didn't give (call time, package) plus the questionnaire (business, site);
+// «Start over» goes through all of them, so the form's answers can be corrected here too.
 const fields = {
-  slot: 'CallSlot',
+  name: 'Name',
+  phone: 'Phone',
+  call: 'CallTime',
+  plan: 'Plan',
   business: 'Business',
   site: 'CurrentSite',
 } as const;
 type Step = keyof typeof fields;
 const steps = Object.keys(fields) as Step[];
 const isStep = (s?: string): s is Step => !!s && s in fields;
-// A form lead already picked a call time (CallTime, v3.18.2): don't ask it again.
+/** Asked every first round: not in the form. */
+const QUESTIONNAIRE: Step[] = ['business', 'site'];
 const stepsFor = (lead: Fields) =>
-  steps.filter((s) => s !== 'slot' || !lead.CallTime);
+  lead.Redone
+    ? steps
+    : steps.filter((s) => QUESTIONNAIRE.includes(s) || !lead[fields[s]]);
+/** Columns kept at «Start over», so the studio summary can bold what changed. */
+const ANSWER_COLUMNS = [...Object.values(fields), 'Price', 'CallSlot'];
 
 const ok = () => new Response(null, { status: 200 });
 const reply = (body: object) =>
@@ -133,10 +144,16 @@ function slotLabel(lang: Lang, s: Slot) {
   return `${day}, ${b[s.part]}`;
 }
 
-/** The booked time in their language: the window from CallSlot, else what they typed. */
-const bookedWhen = (lang: Lang, f: Fields) => {
+/**
+ * The call time in their language: a window picked here (CallSlot), the form's choice as on
+ * «Done» («завтра з 9:00 до 12:00»), or what they typed.
+ */
+const whenShown = (lang: Lang, f: Fields) => {
   const s = slots().find((x) => x.id === f.CallSlot);
-  return s ? slotLabel(lang, s) : (f.CallTime ?? '').replace(/^asked: /, '');
+  if (s) return slotLabel(lang, s);
+  const key = callTimeOf(f.CallTime);
+  if (key) return t(lang).contact.when[key];
+  return f.CallTime?.replace(/^asked: /, '') || undefined;
 };
 
 function askName(lang: Lang, chatId: number, from?: From, prefix = '') {
@@ -172,24 +189,25 @@ function askPhone(lang: Lang, chatId: number, text: string) {
 }
 
 /** The nearest call windows as buttons, then «Another day» for the next ones. */
-const timeButtons = (lang: Lang, skip = 0) => ({
-  inline_keyboard: [
-    ...slots()
-      .slice(skip, skip + SLOTS_SHOWN)
-      .map((s) => [
-        {
-          text: slotLabel(lang, s),
-          callback_data: `t:${s.id}`,
-          style: 'primary',
-        },
-      ]),
-    [
+const timeRows = (lang: Lang, skip = 0, prefix = '') => [
+  ...slots()
+    .slice(skip, skip + SLOTS_SHOWN)
+    .map((s) => [
       {
-        text: t(lang).contact.bot.otherDay,
-        callback_data: `more:${skip + SLOTS_SHOWN}`,
+        text: slotLabel(lang, s),
+        callback_data: `${prefix}t:${s.id}`,
+        style: 'primary',
       },
-    ],
+    ]),
+  [
+    {
+      text: t(lang).contact.bot.otherDay,
+      callback_data: `${prefix}more:${skip + SLOTS_SHOWN}`,
+    },
   ],
+];
+const timeButtons = (lang: Lang, skip = 0) => ({
+  inline_keyboard: timeRows(lang, skip),
 });
 
 const askTime = (lang: Lang, chatId: number, text?: string) => ({
@@ -215,7 +233,7 @@ function contactStep(lang: Lang, chatId: number, c: Contact, from?: From) {
       return askTime(
         lang,
         chatId,
-        bot.bookedAlready.replace('{when}', bookedWhen(lang, c.fields)),
+        bot.bookedAlready.replace('{when}', whenShown(lang, c.fields) ?? ''),
       );
     default:
       return askName(lang, chatId, from);
@@ -260,16 +278,54 @@ async function book(
   };
 }
 
-/** A saved answer in their language (Airtable holds the English button label; typed text as is). */
-function shown(lang: Lang, lead: Fields, step: Step) {
-  const v = lead[fields[step]];
+/** A business/site answer in their language (Airtable holds the English button label). */
+function optionShown(lang: Lang, step: 'business' | 'site', v?: string) {
   const i = t('en').contact.bot.questions[step].options.indexOf(v ?? '');
   return i >= 0 ? t(lang).contact.bot.questions[step].options[i] : v;
 }
 
+/** The package in their language (Airtable has the English name), with the price they saw. */
+function planShown(lang: Lang, lead: Fields) {
+  if (!lead.Plan) return undefined;
+  const i = t('en').pricing.plans.findIndex((p) => p.kind === lead.Plan);
+  const plan =
+    i >= 0
+      ? t(lang).pricing.plans[i].kind
+      : lead.Plan === 'Not sure yet'
+        ? t(lang).contact.plan.unsure
+        : lead.Plan;
+  return [plan, lead.Price].filter(Boolean).join(' · ');
+}
+
+/** A saved answer as they'd read it. */
+function shown(lang: Lang, lead: Fields, step: Step) {
+  if (step === 'call') return whenShown(lang, lead);
+  if (step === 'plan') return planShown(lang, lead);
+  if (step === 'business' || step === 'site')
+    return optionShown(lang, step, lead[fields[step]]);
+  return lead[fields[step]];
+}
+
+/** Package buttons: the pricing plans in their language, then «Not sure yet». */
+const planOptions = (lang: Lang) => [
+  ...t(lang).pricing.plans.map((p) => p.kind),
+  t(lang).contact.plan.unsure,
+];
+
+/** The Airtable fields for package button i (its English name and the price on their page). */
+function planPatch(lead: Fields, i: number) {
+  const goals = [...t('en').pricing.plans.map((p) => p.goal), 'unsure'];
+  if (!goals[i]) return undefined;
+  const { plan, price } = planOf(langOf(lead.Locale), goals[i]);
+  return { Plan: plan, Price: price ?? null };
+}
+
+type Button = { text: string; callback_data: string; style?: string };
+
 /**
- * A question with one button per option, plus "Other", "Skip" and (before the last question)
- * "Finish now" (redo only). On a redo it shows the saved answer, which Skip keeps.
+ * A question: its answer buttons (call windows, packages, or options with «Other»; name and phone
+ * are typed), then «Skip» and, on a redo before the last question, «Finish now». The saved answer
+ * is shown, and Skip keeps it.
  */
 function ask(
   lang: Lang,
@@ -284,31 +340,34 @@ function ask(
   // Every button is coloured (Bot API 9.4): blue "primary" moves forward (answers, Other, Start over),
   // red "danger" declines (Skip), green "success" confirms (Finish now, All good).
   // Older Telegram apps ignore `style` and show the plain button.
-  const buttons: { text: string; callback_data: string; style?: string }[] =
-    q.options.map((text, i) => ({
-      text,
-      callback_data: `a:${step}:${i}`,
-      style: 'primary',
-    }));
-  // "Other" asks for a typed answer; a question can rename it (site: "I have a website").
-  if (q.other)
-    buttons.push({
-      text: 'otherText' in q ? q.otherText : bot.other,
-      callback_data: `a:${step}:other`,
-      style: 'primary',
-    });
-  buttons.push({
-    text: bot.skip,
-    callback_data: `a:${step}:skip`,
-    style: 'danger',
-  });
+  const rows: Button[][] = [];
+  if (step === 'call') rows.push(...timeRows(lang, 0, 'a:call:'));
+  if (step === 'plan')
+    planOptions(lang).forEach((text, i) =>
+      rows.push([{ text, callback_data: `a:plan:${i}`, style: 'primary' }]),
+    );
+  if (step === 'business' || step === 'site') {
+    const opt = bot.questions[step];
+    opt.options.forEach((text, i) =>
+      rows.push([{ text, callback_data: `a:${step}:${i}`, style: 'primary' }]),
+    );
+    // "Other" asks for a typed answer; a question can rename it (site: "I have a website").
+    rows.push([
+      {
+        text: 'otherText' in opt ? opt.otherText : bot.other,
+        callback_data: `a:${step}:other`,
+        style: 'primary',
+      },
+    ]);
+  }
+  rows.push([
+    { text: bot.skip, callback_data: `a:${step}:skip`, style: 'danger' },
+  ]);
   // Only on a redo (the first round goes through every question); on the last one Skip finishes.
   if (lead.Redone && step !== steps.at(-1))
-    buttons.push({
-      text: bot.finish,
-      callback_data: `a:${step}:finish`,
-      style: 'success',
-    });
+    rows.push([
+      { text: bot.finish, callback_data: `a:${step}:finish`, style: 'success' },
+    ]);
   return {
     method: 'sendMessage',
     chat_id: chatId,
@@ -316,7 +375,7 @@ function ask(
       prefix +
       q.text +
       (current ? `\n\n${bot.current.replace('{answer}', current)}` : ''),
-    reply_markup: { inline_keyboard: buttons.map((b) => [b]) },
+    reply_markup: { inline_keyboard: rows },
   };
 }
 
@@ -331,7 +390,7 @@ async function begin(
   prefix = '',
   extra: Fields = {},
 ) {
-  const first = stepsFor(lead.fields)[0];
+  const first = stepsFor({ ...lead.fields, ...extra })[0];
   const saved = await updateLead(lead.id, { ...extra, Step: first });
   return ask(
     lang,
@@ -342,22 +401,19 @@ async function begin(
   );
 }
 
-/** Saves the answer (undefined = skipped), moves Step on, returns the next message. */
+/** Saves the answer's fields (undefined = skipped), moves Step on, returns the next message. */
 async function answer(
   lead: { id: string; fields: Fields },
   lang: Lang,
   step: Step,
-  value: string | undefined,
+  patch: Record<string, string | null | undefined> | undefined,
   chatId: number,
 ) {
   const next = stepsFor(lead.fields).find(
     (s) => steps.indexOf(s) > steps.indexOf(step),
   );
-  if (!next) return finish(lead.id, lang, chatId, { [fields[step]]: value });
-  const saved = await updateLead(lead.id, {
-    [fields[step]]: value,
-    Step: next,
-  });
+  if (!next) return finish(lead.id, lang, chatId, patch);
+  const saved = await updateLead(lead.id, { ...patch, Step: next });
   return ask(lang, next, chatId, saved);
 }
 
@@ -366,7 +422,7 @@ async function finish(
   leadId: string,
   lang: Lang,
   chatId: number,
-  last: Fields = {},
+  last: Record<string, string | null | undefined> = {},
 ) {
   const lead = await updateLead(leadId, {
     ...last,
@@ -378,11 +434,16 @@ async function finish(
   // ponytail: summary only when finished; an abandoned questionnaire stays in Airtable unannounced.
   // On a redo, lines that differ from the answers saved at "Start over" are bold.
   const prev = lead.Redone ? parsePrevious(lead.PreviousAnswers) : undefined;
-  const line = (label: string, col: string) => {
-    const text = `${label}: ${esc(lead[col] || '—')}`;
-    return prev && (prev[col] ?? '') !== (lead[col] ?? '')
-      ? `<b>${text}</b>`
-      : text;
+  const line = (label: string, ...cols: string[]) => {
+    const value = cols
+      .map((c) => lead[c])
+      .filter(Boolean)
+      .join(' · ');
+    const text = `${label}: ${esc(value || '—')}`;
+    const changed = cols.some(
+      (c) => prev && (prev[c] ?? '') !== (lead[c] ?? ''),
+    );
+    return changed ? `<b>${text}</b>` : text;
   };
   const brief = await callBrief(lead);
   await toStudio(
@@ -391,13 +452,12 @@ async function finish(
         ? '<b>📋 Questionnaire (updated)</b>'
         : '<b>📋 Questionnaire</b>',
       '',
-      `Name: ${esc(lead.Name ?? '')}`,
-      `Phone: ${esc(lead.Phone ?? '')}`,
-      '',
-      // The form's call time when they gave one there, else the bot's slot answer.
-      lead.CallTime ? `Call: ${esc(lead.CallTime)}` : line('Call', fields.slot),
-      line('Business', fields.business),
-      line('Site', fields.site),
+      line('Name', 'Name'),
+      line('Phone', 'Phone'),
+      line('Call', 'CallTime'),
+      line('Plan', 'Plan', 'Price'),
+      line('Business', 'Business'),
+      line('Site', 'CurrentSite'),
       ...(brief ? ['', `<b>🤖 Brief</b>\n${esc(brief)}`] : []),
     ].join('\n'),
   ).catch((err) => console.error('telegram: summary failed:', err));
@@ -410,7 +470,7 @@ async function finish(
  */
 function callBrief(lead: Fields) {
   const answers = Object.fromEntries(
-    ['Locale', 'Plan', 'Price', 'Source', ...Object.values(fields)]
+    ['Locale', 'Plan', 'Price', 'Source', 'Business', 'CurrentSite']
       .filter((col) => lead[col])
       .map((col) => [col, lead[col]]),
   );
@@ -435,58 +495,28 @@ function parsePrevious(json?: string): Fields | undefined {
   }
 }
 
-/**
- * `head`, everything they entered, and "Is everything correct?" with All good / Start over.
- * Sent when they finish and on every /start after that.
- */
-/** The form's call time in their language («завтра з 9:00 до 12:00»), as on «Done». */
-const formWhen = (lang: Lang, lead: Fields) => {
-  const key = callTimeOf(lead.CallTime);
-  return key ? t(lang).contact.when[key] : lead.CallTime;
-};
-
 /** The confirmation after /start <leadId>: with the form's call time when there is one. */
 const confirmation = (lang: Lang, lead: Fields) => {
   const bot = t(lang).contact.bot;
-  const when = formWhen(lang, lead);
+  const when = whenShown(lang, lead);
   return (when ? bot.confirmedCall : bot.confirmed)
     .replace('{name}', lead.Name ?? '')
     .replace('{when}', when ?? '')
     .replace('{phone}', studio.phone.display);
 };
 
-/** The package in their language (Airtable has the English name), with the price they saw. */
-function planShown(lang: Lang, lead: Fields) {
-  if (!lead.Plan) return undefined;
-  const i = t('en').pricing.plans.findIndex((p) => p.kind === lead.Plan);
-  const plan =
-    i >= 0
-      ? t(lang).pricing.plans[i].kind
-      : lead.Plan === 'Not sure yet'
-        ? t(lang).contact.plan.unsure
-        : lead.Plan;
-  return [plan, lead.Price].filter(Boolean).join(' · ');
-}
-
+/**
+ * `head`, everything they gave (form and questionnaire, in question order, plus the banana bonus),
+ * and "Is everything correct?" with All good / Start over. Sent when they finish and on every
+ * /start after that.
+ */
 function review(lang: Lang, lead: Fields, chatId: number, head: string) {
   const bot = t(lang).contact.bot;
-  const s = bot.summary;
-  // What they gave in the form, then their answers here.
-  const form = [
-    [s.name, lead.Name],
-    [s.phone, lead.Phone],
-    [s.call, formWhen(lang, lead)],
-    [s.plan, planShown(lang, lead)],
-    [s.bonus, lead.Bonus],
-  ]
-    .filter(([, v]) => v)
-    .map(([label, v]) => `${label}: ${v}`);
-  const list = [
-    ...form,
-    ...stepsFor(lead).map(
-      (st) => `${bot.questions[st].label}: ${shown(lang, lead, st) || '—'}`,
-    ),
-  ];
+  const list = steps
+    .map((st) => [bot.questions[st].label, shown(lang, lead, st)] as const)
+    .filter(([, v], i) => v || QUESTIONNAIRE.includes(steps[i]))
+    .map(([label, v]) => `${label}: ${v || '—'}`);
+  if (lead.Bonus) list.push(`${bot.bonusLabel}: ${lead.Bonus}`);
   return {
     method: 'sendMessage',
     chat_id: chatId,
@@ -582,11 +612,26 @@ export const POST: APIRoute = async ({ request, site, url }) => {
       if (!message.text) return ok();
       return question(chatId, lang, message.text.slice(0, 500));
     }
-    if (!message.text) return ok();
     const lang = langOf(lead.fields.Locale, userLang);
-    return reply(
-      await answer(lead, lang, step, message.text.slice(0, 500), chatId),
-    );
+    const text = (message.text ?? '').trim().slice(0, 500);
+    const bot = t(lang).contact.bot;
+    let patch: Record<string, string | null> | undefined;
+    if (step === 'phone') {
+      const phone = sharedPhone(message) ?? phoneIn(text);
+      if (!phone)
+        return reply(
+          ask(lang, step, chatId, lead.fields, `${bot.badPhone}\n\n`),
+        );
+      patch = { Phone: phone };
+    } else if (!text || step === 'plan') {
+      // The package is picked with its buttons: show them again.
+      return reply(ask(lang, step, chatId, lead.fields));
+    } else if (step === 'call') {
+      patch = { CallTime: `asked: ${text}`, CallSlot: null };
+    } else {
+      patch = { [fields[step]]: step === 'name' ? text.slice(0, 60) : text };
+    }
+    return reply(await answer(lead, lang, step, patch, chatId));
   } catch (err) {
     console.error('telegram: update failed:', err);
     return ok();
@@ -753,7 +798,7 @@ async function onButton(cb: NonNullable<Update['callback_query']>) {
     // "PreviousAnswers" (long text, JSON) keeps the answers as they were, so the summary can bold
     // what changed.
     const previous = Object.fromEntries(
-      Object.values(fields).map((col) => [col, lead.fields[col] ?? '']),
+      ANSWER_COLUMNS.map((col) => [col, lead.fields[col] ?? '']),
     );
     return reply(
       await begin(lead, lang, msg.chat.id, '', {
@@ -763,7 +808,7 @@ async function onButton(cb: NonNullable<Update['callback_query']>) {
     );
   }
 
-  const [, step, choice] = cb.data?.split(':') ?? [];
+  const [, step, choice, more] = cb.data?.split(':') ?? [];
   if (!isStep(step)) return done().then(ok);
 
   const lead = await findChatLead(msg.chat.id);
@@ -783,9 +828,8 @@ async function onButton(cb: NonNullable<Update['callback_query']>) {
     ]);
 
   // Other: mark the choice, then ask for the text (the next message answers this step).
-  if (choice === 'other') {
+  if (choice === 'other' && (step === 'business' || step === 'site')) {
     const q = bot.questions[step];
-    if (!q.other) return done().then(ok);
     await edit('otherText' in q ? q.otherText : bot.other);
     return reply({
       method: 'sendMessage',
@@ -793,21 +837,70 @@ async function onButton(cb: NonNullable<Update['callback_query']>) {
       text: 'otherPrompt' in q ? q.otherPrompt : bot.otherPrompt,
     });
   }
-
   if (choice === 'finish') {
     await edit(bot.finish);
     return reply(await finish(lead.id, lang, msg.chat.id));
   }
-  const i = Number(choice);
-  const label = bot.questions[step].options[i];
-  if (choice !== 'skip' && !label) return done().then(ok);
+  if (choice === 'skip') {
+    await edit(bot.skip);
+    return reply(await answer(lead, lang, step, undefined, msg.chat.id));
+  }
 
+  // Call windows: «a:call:t:<id>», and «a:call:more:<n>» for the next ones (same message).
+  if (step === 'call') {
+    if (choice === 'more') {
+      const rows = ask(lang, step, msg.chat.id, lead.fields).reply_markup;
+      rows.inline_keyboard.splice(
+        0,
+        SLOTS_SHOWN + 1,
+        ...timeRows(lang, Math.min(Number(more) || 0, 40), 'a:call:'),
+      );
+      await Promise.all([
+        done(),
+        telegram('editMessageReplyMarkup', {
+          chat_id: msg.chat.id,
+          message_id: msg.message_id,
+          reply_markup: rows,
+        }).catch((err) => console.error('telegram: edit failed:', err)),
+      ]);
+      return ok();
+    }
+    const slot = slots().find((x) => x.id === more);
+    // An old button (that window has passed): the question again with fresh windows.
+    if (choice !== 't' || !slot)
+      return done().then(() =>
+        reply(ask(lang, step, msg.chat.id, lead.fields)),
+      );
+    await edit(slotLabel(lang, slot));
+    return reply(
+      await answer(
+        lead,
+        lang,
+        step,
+        { CallTime: slotForStudio(slot), CallSlot: slot.id },
+        msg.chat.id,
+      ),
+    );
+  }
+
+  const i = Number(choice);
+  if (step === 'plan') {
+    const patch = planPatch(lead.fields, i);
+    if (!patch) return done().then(ok);
+    await edit(planOptions(lang)[i]);
+    return reply(await answer(lead, lang, step, patch, msg.chat.id));
+  }
+  if (step !== 'business' && step !== 'site') return done().then(ok);
+  const label = bot.questions[step].options[i];
+  if (!label) return done().then(ok);
   // Show the choice under the question and drop its buttons (no reply_markup = removed), so no
   // question looks unanswered; review() lists all the answers again at the end.
-  await edit(label ?? bot.skip);
+  await edit(label);
   // Airtable gets the English label, so the studio reads one language.
-  const value = label && t('en').contact.bot.questions[step].options[i];
-  return reply(await answer(lead, lang, step, value, msg.chat.id));
+  const value = t('en').contact.bot.questions[step].options[i];
+  return reply(
+    await answer(lead, lang, step, { [fields[step]]: value }, msg.chat.id),
+  );
 }
 
 /** The booking's buttons: their Telegram name, a call window, «Another day». */

@@ -428,14 +428,8 @@ export const en = {
       // Instead of `confirmed` when the form had a call time. {when} as on «Done», {phone}: who calls from.
       confirmedCall:
         '🎉 Thanks, {name}!\n\nYour request is confirmed. Serhii will call you {when} from {phone}.',
-      // The form's answers at the top of the summary (answer list, «already have your answers»).
-      summary: {
-        name: '👤 Name',
-        phone: '📞 Phone',
-        call: '🕐 Call',
-        plan: '📦 Package',
-        bonus: '🍌 Bonus',
-      },
+      // The banana bonus in the summary.
+      bonusLabel: '🍌 Bonus',
       // /start without a valid lead (opened the bot directly, or an old link).
       hello:
         "👋 Hi! This is the MAVPY studio bot.\n\nLeave a request on our site and we'll get in touch: {site}",
@@ -481,11 +475,21 @@ export const en = {
       check:
         '🤔 Is everything correct?\nIf not, tap Start over: a question you skip keeps your earlier answer.',
       questions: {
-        slot: {
-          label: '🕐 Call time',
-          text: '🕐 What time suits you best for the call? (Kyiv time)',
-          options: ['11:00–13:00', '15:00–16:00', '18:00–19:00'],
-          other: true,
+        // Asked only when the form didn't give it, and all of them on «Start over».
+        name: { label: '👤 Name', text: '👤 What should we call you?' },
+        phone: {
+          label: '📞 Phone',
+          text: '📞 Your phone number? Type it, e.g. +380 67 123 45 67.',
+        },
+        // Answered with the call-window buttons (or a typed time).
+        call: {
+          label: '🕐 Call',
+          text: '🕐 When should Serhii call you? (Kyiv time)',
+        },
+        // Answered with the pricing packages plus «Not sure yet».
+        plan: {
+          label: '📦 Package',
+          text: '📦 Which package are you interested in?',
         },
         business: {
           label: '💼 Business',

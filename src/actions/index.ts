@@ -1,10 +1,8 @@
 import { ActionError, defineAction } from 'astro:actions';
 import { z } from 'astro/zod';
 import { countries, toE164 } from '../data/phone';
-import { isPromo } from '../data/promo';
-import { en } from '../i18n/en';
-import { uk } from '../i18n/uk';
 import { sendLead, telegramLink } from '../lib/leads';
+import { planOf } from '../lib/plans';
 import { CALL_WINDOWS, kyivNow, type CallTime } from '../data/flow-config';
 import { summarizeChat } from '../lib/chat-model';
 import { Messages } from '../lib/chat-knowledge';
@@ -78,23 +76,6 @@ export const server = {
     },
   }),
 };
-
-/**
- * The picked plan for Telegram and Airtable: English plan name, and the price the visitor saw (in
- * their language, once or in 3 parts) with «новорічна ціна» while the offer runs. Unknown goals: none.
- */
-function planOf(locale: 'en' | 'uk', goal?: string, pay?: string) {
-  if (goal === 'unsure') return { plan: 'Not sure yet' };
-  const plan = en.pricing.plans.find((p) => p.goal === goal)?.kind;
-  if (!plan || !goal) return {};
-  const { pricing } = locale === 'uk' ? uk : en;
-  const key = pay === '3' ? 'parts' : 'once';
-  const promo = isPromo() ? pricing.promo : undefined;
-  const price = promo
-    ? `${promo.prices[goal][key]} · ${promo.label}`
-    : pricing.plans.find((p) => p.goal === goal)![key];
-  return { plan, price };
-}
 
 /**
  * One or two lines on what the visitor asked in the site chat, for the Telegram lead. undefined when
