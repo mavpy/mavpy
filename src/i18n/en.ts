@@ -383,15 +383,10 @@ export const en = {
     cta: 'Book a call',
     // While the form is sending.
     sending: 'Booking…',
-    // Under the button: within working hours / outside them (Kyiv time, src/data/flow-config.ts).
-    reply: 'We’ll call at the time you pick · no spam',
     // Under the two call times: any other time is picked in Telegram (v3.18.4).
     otherTime: 'Another time — in Telegram',
-    replyLater: 'We’ll call at the time you pick · no spam',
     // Next to the button: who calls (photo from the team section).
     caller: 'Serhii will call you',
-    callerNow: 'Serhii will call at the time you pick · no spam',
-    callerLater: 'Serhii will call at the time you pick · no spam',
     callerName: 'Serhii',
     // Choice chips (v3.18.2). Values are fixed; the labels are the copy.
     callTime: {
@@ -508,11 +503,8 @@ export const en = {
     dismiss: 'Hide',
     intro:
       'Hi, I’m Marina, MAVPY’s AI assistant. Ask me about sites, prices and timelines right here. Want to book right now? Our team is in Telegram.',
-    starters: [
-      'How much does a site cost?',
-      'How long will it take?',
-      'What do you need from me?',
-    ],
+    // Two common questions (v3.18.5).
+    starters: ['How much does it cost?', 'How long does it take?'],
     label: 'Your question',
     placeholder: 'Type your question…',
     send: 'Send',

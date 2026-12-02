@@ -375,14 +375,9 @@ export const uk: Dict = {
     phoneHint: '67 123 45 67',
     cta: 'Записатися на дзвінок',
     sending: 'Записуємо…',
-    reply: 'Зателефонуємо в обраний час · без спаму',
     // Under the two call times: any other time is picked in Telegram (v3.18.4).
     otherTime: 'Інший час — у Telegram',
-    replyLater: 'Зателефонуємо в обраний час · без спаму',
     caller: 'Вам зателефонує Сергій',
-    // Phones: one line under the button, in place of «caller» + «reply».
-    callerNow: 'Сергій зателефонує в обраний час · без спаму',
-    callerLater: 'Сергій зателефонує в обраний час · без спаму',
     callerName: 'Сергій',
     callTime: {
       label: 'Коли зателефонувати?',
@@ -483,11 +478,8 @@ export const uk: Dict = {
     dismiss: 'Сховати',
     intro:
       'Вітаю, я Марина — AI-помічниця MAVPY. Відповім на запитання про сайт, ціни й строки — пишіть тут. Хочете записатися просто зараз? Наша команда в Telegram.',
-    starters: [
-      'Скільки коштує сайт?',
-      'Скільки часу це займе?',
-      'Що потрібно від мене?',
-    ],
+    // Два частих запитання (v3.18.5).
+    starters: ['Скільки коштує?', 'Які терміни?'],
     label: 'Ваше запитання',
     placeholder: 'Напишіть запитання…',
     send: 'Надіслати',

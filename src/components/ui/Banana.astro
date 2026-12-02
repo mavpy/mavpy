@@ -6,8 +6,7 @@
 // the air, even up by the ledge; it may fly above the section for a moment); a click (or a tap on
 // phones) throws it, aimed by where you hit it: the right side sends it left, the left side right,
 // the further from the middle the further.
-// Goal: the ledge right of «НОВІ», sliding slowly towards «Не просто новий сайт» and back. After 3
-// missed throws it glows and the 4th throw lands on it. It fades in ~2s after the banana first
+// Goal: the ledge right of «НОВІ», sliding slowly towards «Не просто новий сайт» and back. It fades in ~2s after the banana first
 // lands (v3.18.3). On the ledge: «−5%» pops, confetti, and Marina opens her chat to tell about the
 // bonus (Chat.astro listens for «mavpy:bonus»; −5% on top of the New Year price, on any package
 // after 1.01). The bonus goes into the form (Contact.astro) and the lead. Resting on the ledge, the
@@ -17,6 +16,11 @@
 // some x, the first surface from above catches it. If it lands with its middle over nothing, it tips
 // over that side and falls further. It lands at an angle and rocks upright (a damped swing), never
 // snapping round.
+// v3.18.5 (Serhii, 2026-12-02): hover still pushes it away; every click throws it towards the
+// ledge and turns it that way. Clicks 1–2 bring it closer, the 3rd or 4th always lands it on the
+// ledge (no misses). Throws rise higher, up to the top of the screen, over the header. After a win,
+// a reload in the same visit brings it to its usual place, swaying, with no game (the bonus stays).
+// Phones: it lies further from the screen edge.
 // v3.18.4: one game only — once on the ledge it stays and rides along, nothing more to do (also on
 // a reload in the same visit). At rest it sways a little. It flies over everything, the header too
 // (z-70). Phones: no game and no ledge — it flies in from the corner, lies on the line above
@@ -122,11 +126,15 @@ const b = hero.banana;
     };
     let settle = { t0: 0, r: 0, T: 0 };
     let onScreen = true;
-    // A throw in the air: 'aim' (click) counts a hit or a miss, 'juggle' (hover) only a hit.
+    // A throw in the air: 'aim' (click) or 'juggle' (hover); either can land on the ledge.
     let thrown: '' | 'aim' | 'juggle' = '';
-    let misses = 0;
+    // Clicks so far, and the click that lands on the ledge: the 3rd or the 4th (v3.18.5).
+    let clicks = 0;
+    const goal = Math.random() < 0.5 ? 3 : 4;
     let lastTouch = 0;
     let won = Boolean(store.get('mavpy-bonus'));
+    // Won earlier in this visit (a reload): usual place, no game, no ledge (v3.18.5).
+    const wonBefore = won;
     // Phones: no game, no ledge (Serhii, 2026-12-02).
     const play = () => matchMedia('(width >= 37.5625rem)').matches;
     const note = document.querySelector<HTMLElement>('[data-note]');
@@ -209,7 +217,7 @@ const b = hero.banana;
         top: `${ledge.top}px`,
         width: `${ledge.width}px`,
       });
-      ledgeEl.hidden = false;
+      ledgeEl.hidden = wonBefore;
     };
     const t0 = performance.now();
     const moveLedge = (now: number) => {
@@ -303,17 +311,19 @@ const b = hero.banana;
       return out;
     };
     const steady = (all: Spot[]) => all.filter((s) => !s.edge);
-    // Phones: lying on the line above the note («Обсяг і ціна — до старту»), at its left.
+    // Phones: lying on the line above the note («Обсяг і ціна — до старту»), away from the
+    // screen edge (v3.18.5: ~a third of the banana's width in from the start of the line).
     const phoneHome = (all = spots()) => {
       if (!note) return undefined;
       const L = layer.getBoundingClientRect();
       const g: Box[] = [];
       glyphs(note, g, L);
       const top = Math.min(...g.map((b) => b.t));
-      const { h } = size();
+      const { w, h } = size();
+      const want = Math.min(...g.map((b) => b.l)) + Math.max(24, w * 0.35);
       return steady(all)
         .filter((s) => Math.abs(s.y + h + 1 - top) < 6)
-        .sort((a, b) => a.x - b.x)[0];
+        .sort((a, b) => Math.abs(a.x - want) - Math.abs(b.x - want))[0];
     };
     // Home: the floor spot closest to the start of «clients».
     const home = (all = spots()) => {
@@ -359,8 +369,8 @@ const b = hero.banana;
       draw();
       img.toggleAttribute('data-on', true);
       img.toggleAttribute('data-rest', true); // the idle sway (CSS)
-      if (won && s.ledge) img.toggleAttribute('data-done', true);
-      if (!shown && !showing && play())
+      if (won) img.toggleAttribute('data-done', true);
+      if (!shown && !showing && !won && play())
         showing = window.setTimeout(
           () => {
             shown = true;
@@ -513,20 +523,13 @@ const b = hero.banana;
       draw();
     };
 
-    // A throw has landed: the ledge wins the bonus (once); a missed aimed throw counts.
+    // A throw has landed: the ledge wins the bonus (once).
     const landed = (s: Spot) => {
       const kind = thrown;
       thrown = '';
-      if (!kind) return;
-      if (s.ledge) {
-        if (!won) reward();
-        img.toggleAttribute('data-done', true);
-        return;
-      }
-      if (won || kind !== 'aim') return;
-      misses++;
-      window.posthog?.capture('banana_miss', { misses });
-      if (misses >= 3) ledgeEl.toggleAttribute('data-hint', true);
+      if (!kind || !s.ledge) return;
+      if (!won) reward();
+      img.toggleAttribute('data-done', true);
     };
 
     // The win: the ledge lights up, «−5%» rises, confetti, and the bonus note.
@@ -535,7 +538,7 @@ const b = hero.banana;
       store.set('mavpy-bonus');
       // The form shows the bonus; Marina opens her chat and tells about it (Chat.astro).
       dispatchEvent(new Event('mavpy:bonus'));
-      window.posthog?.capture('banana_reward', { misses });
+      window.posthog?.capture('banana_reward', { clicks });
       ledgeEl.removeAttribute('data-hint');
       ledgeEl.toggleAttribute('data-hit', true);
       const { w } = size();
@@ -585,13 +588,9 @@ const b = hero.banana;
     const launch = () => {
       track();
       moveLedge(performance.now());
-      // Already won in this visit: the ledge is there and the banana flies straight onto it.
-      if (won && play()) {
-        shown = true;
-        ledgeEl.toggleAttribute('data-show', true);
-        ledgeEl.toggleAttribute('data-hit', true);
-      }
-      const to = won && play() ? (onLedge() ?? home()) : home();
+      // Already won in this visit: it flies to its usual place and sways; no ledge, no game.
+      if (wonBefore) ledgeEl.hidden = true;
+      const to = home();
       if (!to) return;
       if (reduce || !onScreen) return restAt(to);
       const { H, W } = size();
@@ -602,45 +601,55 @@ const b = hero.banana;
       throwTo(to, H * 0.08, 1500, 2, 2, 0);
     };
 
-    // Click / tap: an aimed throw (right side → flies left; the further from the middle, the
-    // further). After 3 misses the 4th throw goes onto the ledge.
+    // How high a throw goes: `rise` px above where it starts or lands, but never past the top of
+    // the screen (v3.18.5: it may fly over the header). Higher throws take a little longer going
+    // up, so the speed stays about the same.
+    const arc = (to: Spot, rise: number) => {
+      const top = -layer.getBoundingClientRect().top + 6; // the screen's top edge, in layer px
+      const apexY = Math.max(top, Math.min(y, to.y) - rise);
+      const tUp = Math.min(950, Math.max(450, Math.sqrt(y - apexY) * 30));
+      return { apexY, tUp };
+    };
+
+    // Click / tap: a throw towards the ledge, turning that way. Each click covers part of what is
+    // left (1/3, then 1/2…), and the 3rd or 4th click (`goal`) lands on the ledge — no misses.
     const aimThrow = (e: PointerEvent) => {
       if (reduce || !play() || won || state === 'idle' || state === 'tip')
         return;
       if (e.button > 0) return;
       lastTouch = performance.now();
-      const { w, W, H } = size();
-      const b = img.getBoundingClientRect();
-      const aim = Math.max(
-        -1,
-        Math.min(1, (e.clientX - (b.left + b.width / 2)) / (b.width / 2)),
-      );
+      const { w, H } = size();
+      clicks++;
+      // From the first click on, the ledge glows: that's where it goes.
+      if (!shown) {
+        clearTimeout(showing);
+        shown = true;
+        ledgeEl.toggleAttribute('data-show', true);
+      }
+      ledgeEl.toggleAttribute('data-hint', true);
       const all = spots();
       let to: Spot | undefined;
-      if (misses >= 3 && !won) to = onLedge(all);
+      if (clicks >= goal) to = onLedge(all);
       if (!to) {
-        const dir = aim > 0 ? -1 : 1;
-        // Reach: about half the hero on wide screens, most of it on phones.
-        const reach = W * (W < 600 ? 0.8 : 0.55);
-        const want = x + dir * (0.15 + 0.85 * Math.abs(aim)) * reach;
+        const target = ledge.l + ledge.width / 2 - w / 2;
+        const want = x + (target - x) / (goal - clicks + 1);
         to = catchNear(
-          all.filter(
-            (s) => Math.abs(s.x - x) > w * 0.3 || Math.abs(s.y - y) > 10,
+          steady(all).filter(
+            (s) =>
+              !s.ledge &&
+              (Math.abs(s.x - x) > w * 0.3 || Math.abs(s.y - y) > 10),
           ),
           want,
-          w * 0.2,
+          w * 0.25,
         );
       }
       if (!to) return;
       thrown = 'aim';
-      const apexY = Math.max(
-        H * 0.04,
-        Math.min(y, to.y) - Math.max(H * 0.22, 100),
-      );
-      throwTo(to, apexY, 650, 0, Math.abs(to.x - x) > W * 0.3 ? 1 : 0);
-      window.posthog?.capture('banana_click', {
-        aim: Math.round(aim * 100) / 100,
-      });
+      const { apexY, tUp } = arc(to, Math.max(H * 0.5, 260));
+      // One turn the ledge's way, landing tilted towards it, then it rocks upright.
+      const dir = ledge.l + ledge.width / 2 > x + w / 2 ? 1 : -1;
+      throwTo(to, apexY, tUp, 0, 1, dir * 18);
+      window.posthog?.capture('banana_click', { click: clicks });
     };
 
     // Mouse over it: a soft bounce up, a little away from the cursor — even in the air, so it
@@ -661,11 +670,10 @@ const b = hero.banana;
       );
       if (!to) return;
       if (thrown !== 'aim') thrown = 'juggle';
-      // Always the same height above where it is (no cap at the top: near the ledge it may rise
-      // above the section for a moment, like a ball thrown out of frame).
-      const apexY = Math.min(y, to.y) - Math.max(H * 0.25, 130);
+      // Always about as high above where it is, up to the top of the screen.
+      const { apexY, tUp } = arc(to, Math.max(H * 0.35, 180));
       // It turns the way it flies: hit on its left side, it goes and spins to the right.
-      throwTo(to, apexY, 450, 0, 1);
+      throwTo(to, apexY, tUp, 0, 1);
       window.posthog?.capture('banana_juggle');
     };
     img.addEventListener('pointerdown', aimThrow);
