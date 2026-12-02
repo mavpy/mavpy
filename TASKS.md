@@ -129,6 +129,7 @@ Same model and knowledge as the chat; all best effort (no AI = the flow works as
 ## Decisions for Nikita
 - **Telegram bot, v3.18.4 (Serhii, 2026-12-02):** what the bot says and asks is in `docs/telegram-bot-v3.18.4.md` (scenarios by `start=`, time slots, no budget/launch questions, one group card per lead).
 - **v3.18.2 (Serhii, 2026-12-01), Nikita's side of the call path:** Airtable columns `CallTime`, `Channel`, `Bonus` (text; until then those fields are dropped from the record, Telegram has them all); merge duplicate leads by phone; the group card «call by …» with Take / No answer / Call done; the bot: drop budget/launch questions, site language, `start=chat_<id>` picks up the chat summary, `start=site_contact|site_footer|site_done|site_error` as sources; `/api/chat` `suggestedPlan` (the «Book a call» button in the chat then picks that package).
+- **Chat → Marina (v3.18.6, Serhii 2026-12-02):** «Покликати людину» opens Marina's own Telegram (`FLOW.marinaTelegram`, a phone link for now). Later: a real live chat in the widget (Marina answers from Telegram into the site) and passing her the chat history — architecture is Nikita's call.
 - **New bot username** without «Leads» (Serhii, 2026-12-01: keep @MavpyLeadsBot for now, rename later). Change `src/data/site.ts` and `FLOW.telegramBot` in `src/data/flow-config.ts`.
 - The form no longer asks for an e-mail (v3.18.2): the Resend auto-reply isn't sent any more; `autoreply-email.ts` and `contact.autoReply` stay for now.
 
@@ -154,6 +155,7 @@ Copy, translation, prices, contact details and brand content. Nikita and Serhii 
 - Which pricing tier is recommended.
 - New Year offer banner on phones uses a shorter text (`pricing.promo.banner[2]`) to fit 2 lines at 390px: approve the wording.
 - Button extra effects: shine or magnetic?
+- Chat (v3.18.6): Marina's Telegram @username instead of the phone link (the link only opens if her privacy lets everyone find her by number; a username also keeps the number out of the site's code). Oscar's UA copy is marked review.
 - Chat widget: its look (no design yet; built from the site's tokens: dark round button, white panel, amber user bubbles), the UA strings (`chat`, marked review), the FAQ in `src/data/chat-faq.md` (lines marked `TODO(copy)` are guesses: revisions, hosting, ownership, platforms, languages, ads), and whether it shows on both languages from launch.
 - AI in the bot and leads: the «🤖 Brief» format in the studio summary, and whether the bot's answers sound right.
 - Testimonials autoplay: the previous card now peeks into the left gutter on desktop (Figma shows the row starting at the column).
