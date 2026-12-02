@@ -8,9 +8,6 @@ export const FLOW = {
   caller: 'serhii',
   phone: site.phone,
   viber: site.viber.href,
-  /** «Покликати людину» in the chat (v3.18.6): Marina's own Telegram, a real person (not the bot).
-   *  A phone link opens only if her privacy lets everyone find her by number. TODO: an @username. */
-  marinaTelegram: 'https://t.me/+380991618011',
   /** «Написати менеджеру» under the bot's call windows: Serhii's own Telegram. */
   serhiiTelegram: 'https://t.me/soloryn_s',
   workHours: { tz: 'Europe/Kyiv', days: [1, 2, 3, 4, 5], from: 9, to: 19 },

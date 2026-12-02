@@ -18,8 +18,6 @@ export type Lead = {
   locale: string;
   /** When to call, readable, with the time they asked (Kyiv). */
   callTime?: string;
-  /** The hero banana game's bonus, e.g. "banana -5%". */
-  bonus?: string;
   /** The pricing plan the visitor picked (English name). */
   plan?: string;
   /** The price they saw for it, e.g. "₴30 000 · новорічна ціна". */
@@ -86,7 +84,6 @@ async function toAirtable(lead: Lead): Promise<string> {
     Price: lead.price,
     // v3.18.2 (Serhii): new optional columns; dropped one by one if the table lacks them.
     CallTime: lead.callTime,
-    Bonus: lead.bonus,
     Source: lead.source,
     Chat: lead.chat,
   });
@@ -207,7 +204,6 @@ async function toTelegram(lead: Lead) {
     lines.push(
       `Plan: ${esc([lead.plan, lead.price].filter(Boolean).join(' · '))}`,
     );
-  if (lead.bonus) lines.push(`🍌 Bonus: ${esc(lead.bonus)}`);
   if (lead.source) lines.push(`Source: ${esc(lead.source)}`);
   if (lead.chat) lines.push(`Chat: ${esc(lead.chat)}`);
   if (lead.page) lines.push(`Page: ${esc(lead.page)}`);

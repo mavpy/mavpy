@@ -20,8 +20,11 @@ const bar =
   'absolute left-0 h-[1.6px] w-full bg-black transition-[top,rotate] duration-250 ease-mv';
 ---
 
+<!-- data-hero: the hero is still under the header (set by the script below; on by default, so the
+     first paint already has the outline button). -->
 <header
   data-head
+  data-hero
   class="group/head sticky top-0 z-60 border-b border-black/[0.045] transition-[background-color,translate] duration-300 ease-mv data-stuck:bg-warm-50/94 data-stuck:backdrop-blur-[8px] max-tab:data-stuck:mb-[16px] max-tab:data-hidden:-translate-y-full motion-reduce:transition-none"
 >
   <Container class="flex h-head items-center justify-between max-tab:group-data-stuck/head:h-[56px]">
@@ -42,7 +45,14 @@ const bar =
         </a>
       ))}
       <LangSwitch />
-      <Button href={cost} size="sm" data-cta="header">
+      <!-- v3.18.8 (Serhii): on the first screen only an amber outline, so it doesn't compete with
+           the hero button; once the hero has scrolled away, amber again. Hover fills it. -->
+      <Button
+        href={cost}
+        size="sm"
+        data-cta="header"
+        class="group-data-hero/head:bg-transparent group-data-hero/head:inset-ring-[1.5px] group-data-hero/head:inset-ring-amber-500 group-data-hero/head:hover:bg-amber-500 group-data-hero/head:focus-visible:bg-amber-500"
+      >
         {nav.cta}
       </Button>
     </nav>
@@ -102,9 +112,15 @@ const bar =
   const phone = matchMedia('(width < 37.5625rem)');
   let lastY = scrollY;
   let navigating = false; // an in-page link is scrolling: the phone header stays out of the way
+  const hero = document.getElementById('top');
   const stuck = () => {
     const y = scrollY;
     head.toggleAttribute('data-stuck', y > 24);
+    // The hero is still (partly) below the header: the header button stays an outline.
+    head.toggleAttribute(
+      'data-hero',
+      !!hero && hero.getBoundingClientRect().bottom > head.offsetHeight,
+    );
     const dy = y - lastY;
     if (Math.abs(dy) < 6 && y > 24) return; // ignore jitter and the iOS bounce
     lastY = y;

@@ -31,8 +31,6 @@ export const server = {
             'next_afternoon',
           ])
           .optional(),
-        // The hero banana game's −5% bonus ('' when not won).
-        bonus: z.string().max(30).optional(),
         // The pricing switch when a plan was picked: '1' once, '3' in three parts.
         pay: z.string().max(1).optional(),
         // utm_source of the visit ('' or missing: came directly).
@@ -53,7 +51,6 @@ export const server = {
         phone: toE164(input.country, input.phone)!,
         locale: input.locale,
         callTime: callLabel(input.callTime),
-        bonus: input.bonus || undefined,
         ...planOf(input.locale, input.goal, input.pay),
         // Only a tidy tag (instagram, google_ads…); anything else counts as direct.
         source: /^[\w.-]{1,50}$/.test(input.source ?? '')

@@ -66,8 +66,8 @@ export const en = {
     statement: ['Not just', 'a new', 'website'],
     note: ['Scoped, priced upfront,', 'delivered end-to-end.'],
     cta: 'Get my estimate',
-    // The banana game (Banana.astro): «−5%» pops over the banana when it lands on the ledge.
-    banana: { points: '−5%' },
+    // The banana lands on this letter of «clients» (Banana.astro, v3.18.8).
+    banana: { letter: 'e' },
   },
   trust: {
     label: 'Why clients work with us',
@@ -384,7 +384,7 @@ export const en = {
     // While the form is sending.
     sending: 'Booking…',
     // Under the two call times: any other time is picked in Telegram (v3.18.4).
-    otherTime: 'Another time — in Telegram',
+    otherTime: 'Pick another time on Telegram',
     // Next to the button: who calls (photo from the team section).
     caller: 'Serhii will call you',
     callerName: 'Serhii',
@@ -401,7 +401,6 @@ export const en = {
     },
     plan: { label: 'Package', unsure: 'Not sure yet' },
     // Next to the button once the banana game was won (Hero).
-    bonus: '🍌 −5% bonus applied',
     errors: {
       required: 'Please fill this in',
       phone: 'Enter a valid phone number',
@@ -428,8 +427,6 @@ export const en = {
       // Instead of `confirmed` when the form had a call time. {when} as on «Done», {phone}: who calls from.
       confirmedCall:
         '🎉 Thanks, {name}!\n\nYour request is confirmed. Serhii will call you {when} from {phone}.',
-      // The banana bonus in the summary.
-      bonusLabel: '🍌 Bonus',
       // /start without a valid lead (opened the bot directly, or an old link).
       hello:
         "👋 Hi! This is the MAVPY studio bot.\n\nLeave a request on our site and we'll get in touch: {site}",
@@ -523,8 +520,9 @@ export const en = {
   // Chat widget (ui/Chat.astro, /api/chat). The answers themselves come from the model.
   chat: {
     open: 'Ask Oscar a question',
-    // Oscar (v3.18.6, Serhii 2026-12-02): the studio's digital assistant (an AI, labelled as one).
-    // Questions he can't answer go to Marina, a real person, in Telegram.
+    // Oscar (v3.18.6): the studio's digital assistant (an AI, labelled as one). To book or reach
+    // the team: the Telegram bot (v3.18.8), which finds a call time and, if none fits, passes them
+    // to Serhii.
     title: 'Oscar',
     close: 'Close chat',
     status: 'MAVPY digital assistant',
@@ -533,39 +531,20 @@ export const en = {
     teaser: 'Got a question? I’ll help in 10 seconds',
     dismiss: 'Hide',
     intro:
-      'Hi! I’m Oscar, MAVPY’s digital assistant. I can quickly help with prices and timelines, or pass your question to Marina from our team. What would you like to know?',
-    // Two common questions (v3.18.5) and the way to a person (v3.18.6).
+      'Hi! I’m Oscar, MAVPY’s digital assistant. I can quickly help with prices and timelines, or help you book a call on Telegram. What would you like to know?',
+    // Two common questions (v3.18.5).
     starters: ['How much does it cost?', 'How long does it take?'],
-    human: 'Talk to a person',
+    // Telegram, the bot (v3.18.8): with the starters, then always under the input.
+    book: 'Book on Telegram',
+    team: 'Our team on Telegram',
     label: 'Your question',
     placeholder: 'Type your question…',
     send: 'Send',
     note: 'I’m a digital assistant and can make mistakes. Serhii gives the exact price on the call.',
-    // «Talk to a person» in working hours: Marina, in her own Telegram.
-    handoff: {
-      text: 'Got it. Marina from our team will help you best with this. She answers in Telegram.',
-      name: 'Marina · MAVPY Agency',
-      role: 'Replies in Telegram',
-      cta: 'Message Marina',
-    },
-    // Outside working hours: the form.
-    offHours: {
-      text: 'We’re offline right now (Mon–Fri 9:00–19:00, Kyiv time). Leave a request and we’ll get back to you soon.',
-      cta: 'Leave a request',
-    },
-    // Oscar announces the banana bonus (v3.18.3): until 31.12 / from 1.01.
-    bonus: {
-      text: '🍌 Nice shot! Your bonus: −5% on top of the New Year price. It’s already in the form: book a call and Serhii will lock in the price.',
-      textAfter:
-        '🍌 Nice shot! Your bonus: −5% on any package. It’s already in the form: book a call and Serhii will lock in the price.',
-      cta: 'Book a call with the bonus',
-      byTheWay:
-        'By the way, I’m Oscar, MAVPY’s digital assistant. Ask me here; for anything tricky, I’ll pass you to Marina from our team.',
-    },
     errors: {
       limit: 'Too many messages. Please wait a minute and try again.',
       failed:
-        'Oscar is unavailable right now. Book a call or message Marina in Telegram.',
+        'Oscar is unavailable right now. Book a call, or message our team on Telegram.',
     },
   },
 };

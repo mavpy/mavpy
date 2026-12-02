@@ -265,8 +265,6 @@ const link =
           </div>
           <input type="hidden" name="pay" value="" />
           <input type="hidden" name="source" value="" />
-          <!-- Set by the hero's banana game (Banana.astro): the −5% bonus. -->
-          <input type="hidden" name="bonus" value="" />
           <!-- The chat widget's conversation (JSON), so the lead says what they already asked. -->
           <input type="hidden" name="chat" value="" />
           <input type="hidden" name="locale" value={lang} />
@@ -333,15 +331,6 @@ const link =
               </span>
             </Button>
           </div>
-          <p class="mt-[14px] flex flex-wrap items-center gap-x-[14px] gap-y-[6px] font-mono text-[max(13px,calc(15*var(--u)))] text-text-3 max-tab:mt-[8px] max-tab:text-[14px] desk:justify-end [&:not(:has([data-bonus]:not([hidden])))]:hidden">
-            <span
-              data-bonus
-              hidden
-              class="rounded-full bg-amber-500/15 px-[10px] py-[2px] font-sans font-semibold text-black [&[hidden]]:hidden"
-            >
-              {contact.bonus}
-            </span>
-          </p>
         </form>
 
         <!-- In place of the form after sending, at the form's height (v3.18.2): who calls and when. -->
@@ -474,17 +463,6 @@ const link =
       });
   });
 
-  // The banana bonus (Banana.astro): shown next to the button and sent with the lead.
-  const bonus = form.querySelector<HTMLElement>('[data-bonus]')!;
-  const applyBonus = () => {
-    field('bonus').value = 'banana -5%';
-    bonus.hidden = false;
-  };
-  try {
-    if (sessionStorage.getItem('mavpy-bonus')) applyBonus();
-  } catch {}
-  addEventListener('mavpy:bonus', applyBonus);
-
   const fields = [
     ...form.querySelectorAll<HTMLInputElement>('input[id^=field-]'),
   ];
@@ -589,7 +567,6 @@ const link =
       capture('form_submit', {
         plan: data.get('goal'),
         callTime: data.get('callTime'),
-        bonus: Boolean(data.get('bonus')),
         lang: data.get('locale'),
         utm_source: data.get('source') || undefined,
       });

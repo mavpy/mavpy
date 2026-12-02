@@ -98,6 +98,8 @@ const SOURCES = [
   'site_error',
   // The form's «Another time — in Telegram» (v3.18.5): they want a time the form doesn't offer.
   'site_time',
+  // Oscar's chat window, «Записатися в Telegram» / «Команда в Telegram» (v3.18.8).
+  'site_chat',
 ];
 // A phone number typed in a message.
 const PHONE = /\+?\d[\d\s().-]{7,18}\d/;
@@ -553,7 +555,7 @@ const confirmation = (lang: Lang, lead: Fields) => {
 };
 
 /**
- * `head`, everything they gave (form and questionnaire, in question order, plus the banana bonus),
+ * `head`, everything they gave (form and questionnaire, in question order),
  * and "Is everything correct?" with All good / Start over. Sent when they finish and on every
  * /start after that.
  */
@@ -563,7 +565,6 @@ function review(lang: Lang, lead: Fields, chatId: number, head: string) {
     .map((st) => [bot.questions[st].label, shown(lang, lead, st)] as const)
     .filter(([, v], i) => v || QUESTIONNAIRE.includes(steps[i]))
     .map(([label, v]) => `${label}: ${v || '—'}`);
-  if (lead.Bonus) list.push(`${bot.bonusLabel}: ${lead.Bonus}`);
   return {
     method: 'sendMessage',
     chat_id: chatId,
