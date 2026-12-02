@@ -133,13 +133,14 @@ export const saveContact = (
       Locale: locale,
       Status: 'New',
       TelegramChatId: String(chatId),
+      Step: 'c_name',
     },
     { Source: `tg_${source}` },
   );
 
-/** This chat's contact record (saveContact): linked to the chat, never started the questionnaire. */
+/** This chat's contact record (saveContact): its booking step is in Step, prefixed c_. */
 export const findContact = (chatId: number) =>
-  findLead(`AND({TelegramChatId}='${chatId}', {Step}='')`);
+  findLead(`AND({TelegramChatId}='${chatId}', LEFT({Step}, 2)='c_')`);
 
 /** Updates a lead's fields and returns all its fields (the PATCH response carries the record). */
 export async function updateLead(
@@ -160,7 +161,9 @@ export async function updateLead(
  * The newest lead that started the bot questionnaire in this chat (Step set; may be "done").
  */
 export const findChatLead = (chatId: number) =>
-  findLead(`AND({TelegramChatId}='${chatId}', {Step}!='')`);
+  findLead(
+    `AND({TelegramChatId}='${chatId}', {Step}!='', LEFT({Step}, 2)!='c_')`,
+  );
 
 /** The newest record matching an Airtable formula. Needs data.records:read on the token. */
 async function findLead(formula: string) {

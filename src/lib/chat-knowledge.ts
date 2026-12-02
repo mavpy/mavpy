@@ -46,7 +46,7 @@ export function knowledge(
 ) {
   // On the site (v3.18.6) the assistant is Oscar; a person (Marina, in Telegram) is one button away.
   const handoff = formUrl
-    ? `the request form on the site (${formUrl}); the team replies to every request`
+    ? `booking a free 15-minute call right here in this Telegram chat (send /start), or the form on the site (${formUrl})`
     : `the «${t(reply).chat.human}» button under this chat (Marina from the team answers in Telegram; outside working hours it leads to the request form)`;
   const d = t(lang);
   const promo = d.pricing.promo;

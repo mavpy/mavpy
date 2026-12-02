@@ -1,6 +1,8 @@
-// Telegram bot webhook. The visitor opens t.me/<bot>?start=<leadId> from the success card or the
-// auto-reply; Telegram posts the "/start <leadId>" message here. We save their chat id on the lead,
-// confirm in the lead's language and run a short pre-call questionnaire.
+// Telegram bot webhook. Two kinds of visitor:
+// - a form lead opens t.me/<bot>?start=<leadId> from «Done»: we save their chat id on the lead,
+//   confirm in the lead's language and run a short pre-call questionnaire;
+// - anyone else (a site link, start=site_time-uk…, or a plain /start) books a call here, spec
+//   docs/telegram-bot-v3.18.4.md flow В: name → phone (Telegram's share button) → a call window.
 // Stateless: the current question lives in the lead's Airtable "Step" field; every message or
 // button tap looks the lead up by chat id. The reply goes back in the response body (Telegram runs
 // it as an API call); extra calls (edit the answered question, the studio summary) use the token.
@@ -19,23 +21,33 @@ import {
   updateLead,
 } from '../../lib/leads';
 import { localizePath, t, type Lang } from '../../i18n/utils';
+import { site as studio } from '../../data/site';
+import { slots, slotForStudio, type Slot } from '../../data/flow-config';
 import { generate } from '../../lib/chat-model';
 import { knowledge, replyLang } from '../../lib/chat-knowledge';
 
 export const prerender = false;
 
 type Chat = { id: number; type: string };
-type From = { language_code?: string; first_name?: string; username?: string };
+type From = {
+  id?: number;
+  language_code?: string;
+  first_name?: string;
+  username?: string;
+};
+type Message = {
+  text?: string;
+  chat: Chat;
+  from?: From;
+  // Telegram's «share my number» button sends this instead of text.
+  contact?: { phone_number: string; user_id?: number };
+};
 type Update = {
-  message?: {
-    text?: string;
-    chat: Chat;
-    from?: From;
-  };
+  message?: Message;
   callback_query?: {
     id: string;
     data?: string;
-    from?: { language_code?: string };
+    from?: From;
     message?: { message_id: number; text?: string; chat: Chat };
   };
 };
@@ -70,8 +82,18 @@ const SOURCES = [
   // The form's «Another time — in Telegram» (v3.18.5): they want a time the form doesn't offer.
   'site_time',
 ];
-// A phone number inside a message (they were asked for one after a failed form).
+// A phone number typed in a message.
 const PHONE = /\+?\d[\d\s().-]{7,18}\d/;
+/** The number in a typed message: 10+ digits (067… or longer), so «10 000-20 000» isn't one. */
+const phoneIn = (text: string) => {
+  const match = text.match(PHONE)?.[0];
+  return match && match.replace(/\D/g, '').length >= 10 ? match : undefined;
+};
+/** Their own number from the share button (not a contact card of someone else). */
+const sharedPhone = (m: Message) =>
+  m.contact && (!m.contact.user_id || m.contact.user_id === m.from?.id)
+    ? `+${m.contact.phone_number.replace(/^\+/, '')}`
+    : undefined;
 
 /** Their Telegram name for the record: first name and @username. */
 const tgName = (from?: From) =>
@@ -83,6 +105,155 @@ const tgName = (from?: From) =>
 const who = (chatId: number, from?: From) =>
   `<a href="tg://user?id=${chatId}">${esc(from?.first_name || 'Visitor')}</a>` +
   (from?.username ? ` @${esc(from.username)}` : '');
+
+// ---- Booking a call (flow В). The step is the contact's Airtable Step: c_name, c_phone, c_time,
+// c_booked. Buttons: «n» (use the Telegram first name), «t:<slot id>», «more:<offset>».
+
+type Contact = { id: string; fields: Fields };
+const SLOTS_SHOWN = 4;
+
+/** «Сьогодні, 9–12», «Чт 4.12, 13–18». */
+function slotLabel(lang: Lang, s: Slot) {
+  const b = t(lang).contact.bot.slots;
+  const weekday = new Date(Date.UTC(s.y, s.m - 1, s.d)).toLocaleDateString(
+    lang === 'uk' ? 'uk-UA' : 'en-GB',
+    { weekday: 'short', timeZone: 'UTC' },
+  );
+  const day =
+    s.inDays === 0
+      ? b.today
+      : s.inDays === 1
+        ? b.tomorrow
+        : `${weekday[0].toUpperCase()}${weekday.slice(1)} ${s.d}.${s.m}`;
+  return `${day}, ${b[s.part]}`;
+}
+
+/** The booked time in their language: the window from CallSlot, else what they typed. */
+const bookedWhen = (lang: Lang, f: Fields) => {
+  const s = slots().find((x) => x.id === f.CallSlot);
+  return s ? slotLabel(lang, s) : (f.CallTime ?? '').replace(/^asked: /, '');
+};
+
+function askName(lang: Lang, chatId: number, from?: From, prefix = '') {
+  const name = from?.first_name?.slice(0, 40);
+  return {
+    method: 'sendMessage',
+    chat_id: chatId,
+    text: prefix + t(lang).contact.bot.askName,
+    // One tap answers with their Telegram name.
+    ...(name && {
+      reply_markup: {
+        inline_keyboard: [
+          [{ text: name, callback_data: 'n', style: 'primary' }],
+        ],
+      },
+    }),
+  };
+}
+
+function askPhone(lang: Lang, chatId: number, text: string) {
+  return {
+    method: 'sendMessage',
+    chat_id: chatId,
+    text,
+    reply_markup: {
+      keyboard: [
+        [{ text: t(lang).contact.bot.sharePhone, request_contact: true }],
+      ],
+      resize_keyboard: true,
+      one_time_keyboard: true,
+    },
+  };
+}
+
+/** The nearest call windows as buttons, then «Another day» for the next ones. */
+const timeButtons = (lang: Lang, skip = 0) => ({
+  inline_keyboard: [
+    ...slots()
+      .slice(skip, skip + SLOTS_SHOWN)
+      .map((s) => [
+        {
+          text: slotLabel(lang, s),
+          callback_data: `t:${s.id}`,
+          style: 'primary',
+        },
+      ]),
+    [
+      {
+        text: t(lang).contact.bot.otherDay,
+        callback_data: `more:${skip + SLOTS_SHOWN}`,
+      },
+    ],
+  ],
+});
+
+const askTime = (lang: Lang, chatId: number, text?: string) => ({
+  method: 'sendMessage',
+  chat_id: chatId,
+  text: text ?? t(lang).contact.bot.askTime,
+  reply_markup: timeButtons(lang),
+});
+
+/** The question for the step they're on (after /start again, or after answering a question). */
+function contactStep(lang: Lang, chatId: number, c: Contact, from?: From) {
+  const bot = t(lang).contact.bot;
+  switch (c.fields.Step) {
+    case 'c_phone':
+      return askPhone(
+        lang,
+        chatId,
+        bot.askPhone.replace('{name}', c.fields.Name ?? ''),
+      );
+    case 'c_time':
+      return askTime(lang, chatId);
+    case 'c_booked':
+      return askTime(
+        lang,
+        chatId,
+        bot.bookedAlready.replace('{when}', bookedWhen(lang, c.fields)),
+      );
+    default:
+      return askName(lang, chatId, from);
+  }
+}
+
+/**
+ * Saves the time (studio: English, Kyiv; slotId when a window was picked), sends the studio one
+ * card, and returns the confirmation. A second booking says «changed» on the card.
+ */
+async function book(
+  c: Contact,
+  lang: Lang,
+  chatId: number,
+  from: From | undefined,
+  studioWhen: string,
+  shownWhen: string,
+  slotId?: string,
+) {
+  const changed = c.fields.Step === 'c_booked';
+  const f = await updateLead(c.id, {
+    CallTime: studioWhen,
+    CallSlot: slotId ?? null,
+    Step: 'c_booked',
+  });
+  await toStudio(
+    [
+      `<b>📞 Call ${esc(studioWhen)}</b>${changed ? ' (changed)' : ''} (${lang.toUpperCase()})`,
+      '',
+      `Name: ${esc(f.Name ?? '')}`,
+      `Phone: ${esc(f.Phone ?? '')}`,
+      `Source: ${esc(f.Source ?? 'Telegram')}`,
+      `Telegram: ${who(chatId, from)}`,
+    ].join('\n'),
+  ).catch((err) => console.error('telegram: card failed:', err));
+  return {
+    method: 'sendMessage',
+    chat_id: chatId,
+    text: t(lang)
+      .contact.bot.booked.replace('{when}', shownWhen)
+      .replace('{phone}', studio.phone.display),
+  };
+}
 
 /** A saved answer in their language (Airtable holds the English button label; typed text as is). */
 function shown(lang: Lang, lead: Fields, step: Step) {
@@ -296,11 +467,16 @@ export const POST: APIRoute = async ({ request, site, url }) => {
     if (update.callback_query) return await onButton(update.callback_query);
     const { message } = update;
     // Private chats only; the bot also sits in the studio group.
-    if (!message?.text || message.chat.type !== 'private') return ok();
+    if (
+      !message ||
+      (!message.text && !message.contact) ||
+      message.chat.type !== 'private'
+    )
+      return ok();
     const chatId = message.chat.id;
     const userLang = message.from?.language_code;
 
-    const start = message.text.match(/^\/start(?:\s+(\S+))?/);
+    const start = message.text?.match(/^\/start(?:\s+(\S+))?/);
     if (start) {
       const payload = start[1];
       // The site link carries the lead id (save the chat id; the returned record says how far
@@ -314,10 +490,12 @@ export const POST: APIRoute = async ({ request, site, url }) => {
       if (!lead) {
         // Site links carry the page language: site_time-uk (no suffix: Telegram's language).
         const [source, pageLang] = payload?.split('-') ?? [];
-        const lang = langOf(pageLang, userLang);
-        return source && SOURCES.includes(source)
-          ? welcome(chatId, message.from, lang, source)
-          : hello(chatId, lang);
+        return startContact(
+          chatId,
+          message.from,
+          langOf(pageLang, userLang),
+          source && SOURCES.includes(source) ? source : 'direct',
+        );
       }
       const { Name, Locale, Step } = lead.fields;
       const lang = langOf(Locale, userLang);
@@ -349,13 +527,14 @@ export const POST: APIRoute = async ({ request, site, url }) => {
     const lead = await findChatLead(chatId);
     const step = lead?.fields.Step;
     if (!lead || !isStep(step)) {
-      const text = message.text.slice(0, 500);
       const contact = lead ? undefined : await findContact(chatId);
       // A contact keeps the language of the page they came from (its Locale).
       const lang = langOf((lead ?? contact)?.fields.Locale, userLang);
-      if (!contact) return question(chatId, lang, text);
-      return fromContact(contact, chatId, message.from, lang, text);
+      if (contact) return onContact(contact, chatId, message, lang);
+      if (!message.text) return ok();
+      return question(chatId, lang, message.text.slice(0, 500));
     }
+    if (!message.text) return ok();
     const lang = langOf(lead.fields.Locale, userLang);
     return reply(
       await answer(lead, lang, step, message.text.slice(0, 500), chatId),
@@ -367,97 +546,108 @@ export const POST: APIRoute = async ({ request, site, url }) => {
 
   /** An answer from the site's facts (one question, no history); the old hello if the AI can't. */
   async function question(chatId: number, lang: Lang, text: string) {
-    const limited =
-      env.CHAT_LIMIT &&
-      !(await env.CHAT_LIMIT.limit({ key: `tg:${chatId}` })).success;
-    const formUrl = new URL(localizePath(lang, '#contact'), site ?? url).href;
-    const answer = limited
-      ? undefined
-      : await generate(
-          knowledge(lang, replyLang(text, lang), { formUrl }),
-          text,
-        );
+    const answer = await aiAnswer(chatId, lang, text);
     if (!answer) return hello(chatId, lang);
     // Plain text (no parse_mode): nothing the model writes is read as markup.
     return reply({ method: 'sendMessage', chat_id: chatId, text: answer });
   }
 
+  /** The AI's answer from the site's facts (one question, no history); undefined if it can't. */
+  async function aiAnswer(chatId: number, lang: Lang, text: string) {
+    const limited =
+      env.CHAT_LIMIT &&
+      !(await env.CHAT_LIMIT.limit({ key: `tg:${chatId}` })).success;
+    if (limited) return undefined;
+    const formUrl = new URL(localizePath(lang, '#contact'), site ?? url).href;
+    return generate(knowledge(lang, replyLang(text, lang), { formUrl }), text);
+  }
+
   /**
-   * First /start from a site link with no lead in this chat: a record (once per chat), a note to
-   * the studio group, and a greeting; site_error asks for the phone the form didn't deliver.
+   * /start with no form lead in this chat: carry on with this chat's booking, or start one
+   * (a record, Source tg_<link> or tg_direct) by asking the name.
    */
-  async function welcome(
+  async function startContact(
     chatId: number,
     from: From | undefined,
     lang: Lang,
     source: string,
   ) {
-    if (!(await findContact(chatId))) {
-      await Promise.all([
-        saveContact(chatId, tgName(from), lang, source).catch((err) =>
-          console.error('telegram: contact not saved:', err),
-        ),
-        toStudio(
-          `<b>💬 Telegram contact</b> (${lang.toUpperCase()}) from ${source}\n\n${who(chatId, from)}`,
-        ).catch((err) => console.error('telegram: note failed:', err)),
-      ]);
-    }
-    return greet(chatId, from, lang, source);
+    const c = await findContact(chatId);
+    if (c)
+      return reply(contactStep(langOf(c.fields.Locale, lang), chatId, c, from));
+    await saveContact(chatId, tgName(from), lang, source).catch((err) =>
+      console.error('telegram: contact not saved:', err),
+    );
+    const bot = t(lang).contact.bot;
+    return reply(
+      askName(
+        lang,
+        chatId,
+        from,
+        source === 'site_error' ? `${bot.formFailed}\n\n` : '',
+      ),
+    );
   }
 
-  function greet(
+  /**
+   * A message during the booking answers its step: the name, the phone (shared or typed), or a
+   * typed time. A question (with «?») or anything after booking gets the AI's answer, goes to
+   * the studio group too, and the step is asked again.
+   */
+  async function onContact(
+    c: Contact,
     chatId: number,
-    from: From | undefined,
+    message: Message,
     lang: Lang,
-    source: string,
   ) {
     const bot = t(lang).contact.bot;
-    const form = new URL(localizePath(lang, '#contact'), site ?? url).href;
-    return reply({
-      method: 'sendMessage',
-      chat_id: chatId,
-      text: (source === 'site_error'
-        ? bot.welcomeError
-        : source === 'site_time'
-          ? bot.welcomeTime
-          : bot.welcome
-      )
-        .replace('{name}', from?.first_name ?? '')
-        .replace('{form}', form),
-    });
-  }
+    const text = (message.text ?? '').trim().slice(0, 500);
+    const asking = text.includes('?');
+    const step = c.fields.Step;
 
-  /**
-   * A message from a Telegram contact: the studio group sees it; a phone number is saved on the
-   * record and thanked, anything else gets the AI answer as before.
-   */
-  async function fromContact(
-    contact: { id: string; fields: Fields },
-    chatId: number,
-    from: From | undefined,
-    lang: Lang,
-    text: string,
-  ) {
-    const match = text.match(PHONE)?.[0];
-    // 10+ digits: a Ukrainian number (067…) or longer; budgets like «10 000-20 000» stay text.
-    const phone =
-      match && match.replace(/\D/g, '').length >= 10 ? match : undefined;
-    await Promise.all([
+    if (step === 'c_name' && text && !asking) {
+      const name = text.slice(0, 60);
+      await updateLead(c.id, { Name: name, Step: 'c_phone' });
+      return reply(
+        askPhone(lang, chatId, bot.askPhone.replace('{name}', name)),
+      );
+    }
+    if (step === 'c_phone') {
+      const phone = sharedPhone(message) ?? phoneIn(text);
+      if (phone) {
+        await updateLead(c.id, { Phone: phone, Step: 'c_time' });
+        // Takes the share button away (a reply keyboard can only go with its own message).
+        await telegram('sendMessage', {
+          chat_id: chatId,
+          text: `✅ ${phone}`,
+          reply_markup: { remove_keyboard: true },
+        }).catch((err) => console.error('telegram: send failed:', err));
+        return reply(askTime(lang, chatId));
+      }
+      if (!asking) return reply(askPhone(lang, chatId, bot.badPhone));
+    }
+    if (step === 'c_time' && text && !asking)
+      return reply(
+        await book(c, lang, chatId, message.from, `asked: ${text}`, text),
+      );
+    if (!text) return reply(contactStep(lang, chatId, c, message.from));
+
+    const [answer] = await Promise.all([
+      aiAnswer(chatId, lang, text),
       toStudio(
-        `💬 ${who(chatId, from)} (${esc(contact.fields.Source ?? 'Telegram')}):\n${esc(text)}${phone ? `\n📞 <b>${esc(phone)}</b>` : ''}`,
+        `💬 ${who(chatId, message.from)} (${esc(c.fields.Source ?? 'Telegram')}):\n${esc(text)}`,
       ).catch((err) => console.error('telegram: forward failed:', err)),
-      phone &&
-        updateLead(contact.id, { Phone: phone }).catch((err) =>
-          console.error('telegram: phone not saved:', err),
-        ),
     ]);
-    if (phone)
-      return reply({
-        method: 'sendMessage',
-        chat_id: chatId,
-        text: t(lang).contact.bot.gotPhone,
-      });
-    return question(chatId, lang, text);
+    if (step === 'c_booked')
+      return answer
+        ? reply({ method: 'sendMessage', chat_id: chatId, text: answer })
+        : ok();
+    // Plain text (no parse_mode): nothing the model writes is read as markup.
+    if (answer)
+      await telegram('sendMessage', { chat_id: chatId, text: answer }).catch(
+        (err) => console.error('telegram: send failed:', err),
+      );
+    return reply(contactStep(lang, chatId, c, message.from));
   }
 
   function hello(chatId: number, lang: Lang) {
@@ -478,6 +668,9 @@ async function onButton(cb: NonNullable<Update['callback_query']>) {
     );
   const msg = cb.message;
   if (!msg || msg.chat.type !== 'private') return done().then(ok);
+
+  if (cb.data === 'n' || /^(t|more):/.test(cb.data ?? ''))
+    return onBookingButton(cb, msg, done);
 
   if (cb.data === 'keep') {
     const lead = await findChatLead(msg.chat.id);
@@ -567,4 +760,61 @@ async function onButton(cb: NonNullable<Update['callback_query']>) {
   // Airtable gets the English label, so the studio reads one language.
   const value = label && t('en').contact.bot.questions[step].options[i];
   return reply(await answer(lead, lang, step, value, msg.chat.id));
+}
+
+/** The booking's buttons: their Telegram name, a call window, «Another day». */
+async function onBookingButton(
+  cb: NonNullable<Update['callback_query']>,
+  msg: { message_id: number; text?: string; chat: Chat },
+  done: () => Promise<unknown>,
+) {
+  const chatId = msg.chat.id;
+  const c = await findContact(chatId);
+  if (!c) return done().then(ok);
+  const lang = langOf(c.fields.Locale, cb.from?.language_code);
+  const bot = t(lang).contact.bot;
+  const step = c.fields.Step;
+  // Shows the choice under the question and drops its buttons, so it can't be tapped twice.
+  const mark = (choice: string) =>
+    Promise.all([
+      done(),
+      telegram('editMessageText', {
+        chat_id: chatId,
+        message_id: msg.message_id,
+        text: `${msg.text ?? ''}\n\n→ ${choice}`,
+      }).catch((err) => console.error('telegram: edit failed:', err)),
+    ]);
+
+  if (cb.data === 'n') {
+    const name = cb.from?.first_name?.slice(0, 60);
+    if (step !== 'c_name' || !name) return done().then(ok);
+    await Promise.all([
+      mark(name),
+      updateLead(c.id, { Name: name, Step: 'c_phone' }),
+    ]);
+    return reply(askPhone(lang, chatId, bot.askPhone.replace('{name}', name)));
+  }
+  if (step !== 'c_time' && step !== 'c_booked') return done().then(ok);
+
+  const [kind, value] = cb.data!.split(':');
+  if (kind === 'more') {
+    // The same message, the next windows.
+    await Promise.all([
+      done(),
+      telegram('editMessageReplyMarkup', {
+        chat_id: chatId,
+        message_id: msg.message_id,
+        reply_markup: timeButtons(lang, Math.min(Number(value) || 0, 40)),
+      }).catch((err) => console.error('telegram: edit failed:', err)),
+    ]);
+    return ok();
+  }
+  const s = slots().find((x) => x.id === value);
+  // An old button (that window has passed): fresh windows.
+  if (!s) return done().then(() => reply(askTime(lang, chatId)));
+  const shown = slotLabel(lang, s);
+  await mark(shown);
+  return reply(
+    await book(c, lang, chatId, cb.from, slotForStudio(s), shown, s.id),
+  );
 }

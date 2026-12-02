@@ -428,17 +428,25 @@ export const en = {
       // /start without a valid lead (opened the bot directly, or an old link).
       hello:
         "👋 Hi! This is the MAVPY studio bot.\n\nLeave a request on our site and we'll get in touch: {site}",
-      // /start from a site link (footer, contacts, «Done») with no lead yet. {name}, {form} are replaced.
-      welcome:
-        '👋 Hi, {name}! This is MAVPY.\n\nAsk me anything about sites and prices, or book a free 15-minute call: {form}',
-      // The same after a failed form submit (site_error): asks for the phone the form didn't send.
-      // From the form's «Another time — in Telegram» (site_time): asks for the time and the phone.
-      welcomeTime:
-        '👋 Hi, {name}! Which day and time suit you for a free 15-minute call (Kyiv time, Mon–Fri 9–19)? Send it here with your phone number, and Serhii will call you.',
-      welcomeError:
-        "😔 Sorry, {name}, the form didn't go through.\n\nSend your phone number and a convenient time here, and Serhii will call you. Questions about sites and prices are welcome too.",
-      // Reply when a Telegram contact sends their phone number.
-      gotPhone: '✅ Thank you! Serhii will call you soon.',
+      // Booking from a site link or a plain /start (spec docs/telegram-bot-v3.18.4.md, flow В):
+      // name → phone → call window. {name}, {when}, {phone} are replaced.
+      askName:
+        "👋 Hi! This is the MAVPY team bot. I'll book you a free 15-minute call.\n\nWhat should we call you?",
+      // Before askName after a failed form submit (site_error).
+      formFailed: "😔 Sorry, the form didn't go through.",
+      askPhone:
+        '📱 Nice to meet you, {name}! Your phone number? Tap the button below or type it.',
+      sharePhone: '📱 Share my number',
+      badPhone:
+        "That doesn't look like a phone number. Tap the button below or type it like +380 67 123 45 67.",
+      askTime: '🕐 When should Serhii call you? (Kyiv time)',
+      otherDay: 'Another day',
+      // Window labels on the buttons: «Today, 9–12», «Thu 4.12, 1–6 pm».
+      slots: { today: 'Today', tomorrow: 'Tomorrow', m: '9–12', a: '1–6 pm' },
+      booked:
+        '✅ Booked: {when}. Serhii will call you from {phone}. Talk soon!',
+      // /start again after booking, with the windows to change it.
+      bookedAlready: "📞 You're booked: {when}. Another time?",
       // Pre-call questionnaire, sent after `confirmed` (the first question in the same message).
       // Button labels are saved to Airtable in English. TODO(copy): agree with Serhii.
       intro:
