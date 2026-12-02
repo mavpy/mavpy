@@ -208,7 +208,7 @@ function timePage(page: number) {
 }
 
 /**
- * The window buttons of a page, «« Back» / «Another day», and always «Message a manager» (Marina's
+ * The window buttons of a page, «« Back» / «Another day», and always «Message a manager» (Serhii's
  * Telegram, a person). `prefix` tells the booking («t:», «more:») from the form questionnaire.
  */
 function timeRows(lang: Lang, page = 0, prefix = ''): Button[][] {
@@ -231,7 +231,7 @@ function timeRows(lang: Lang, page = 0, prefix = ''): Button[][] {
       },
     ]),
     ...(nav.length ? [nav] : []),
-    [{ text: bot.manager, url: FLOW.marinaTelegram }],
+    [{ text: bot.manager, url: FLOW.serhiiTelegram }],
   ];
 }
 

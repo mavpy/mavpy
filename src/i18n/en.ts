@@ -447,7 +447,7 @@ export const en = {
       askTime: '🕐 When should Serhii call you? (Kyiv time)',
       otherDay: 'Another day',
       back: '« Back',
-      // Under the call windows, always: Marina's Telegram (FLOW.marinaTelegram), a person.
+      // Under the call windows, always: Serhii's Telegram (FLOW.serhiiTelegram), a person.
       manager: '💬 Message a manager',
       managerHint:
         'Tap the button below to message a manager. They’ll find a time that suits you.',
