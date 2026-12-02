@@ -26,6 +26,21 @@ export type CallTime =
   | 'next_morning'
   | 'next_afternoon';
 
+/** The form's call times for the studio (English, Kyiv), as CallTime starts in Airtable. */
+export const CALL_WINDOWS: Record<CallTime, string> = {
+  today_later: 'later today, before 19:00',
+  tomorrow_morning: 'tomorrow 9:00–12:00',
+  tomorrow_afternoon: 'tomorrow 13:00–18:00',
+  next_morning: 'Monday 9:00–12:00',
+  next_afternoon: 'Monday 13:00–18:00',
+};
+
+/** Which form call time a CallTime value is (the bot shows it in the visitor's language). */
+export const callTimeOf = (value?: string) =>
+  (Object.keys(CALL_WINDOWS) as CallTime[]).find((k) =>
+    value?.startsWith(CALL_WINDOWS[k]),
+  );
+
 /** Kyiv weekday (1 = Monday … 7 = Sunday) and minutes since midnight. */
 export function kyivNow(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-GB', {

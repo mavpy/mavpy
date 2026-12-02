@@ -425,6 +425,17 @@ export const en = {
     bot: {
       confirmed:
         "🎉 Thanks, {name}!\n\nYour request is confirmed. We'll get back to you within 24 hours.",
+      // Instead of `confirmed` when the form had a call time. {when} as on «Done», {phone}: who calls from.
+      confirmedCall:
+        '🎉 Thanks, {name}!\n\nYour request is confirmed. Serhii will call you {when} from {phone}.',
+      // The form's answers at the top of the summary (answer list, «already have your answers»).
+      summary: {
+        name: '👤 Name',
+        phone: '📞 Phone',
+        call: '🕐 Call',
+        plan: '📦 Package',
+        bonus: '🍌 Bonus',
+      },
       // /start without a valid lead (opened the bot directly, or an old link).
       hello:
         "👋 Hi! This is the MAVPY studio bot.\n\nLeave a request on our site and we'll get in touch: {site}",

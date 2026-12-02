@@ -5,7 +5,7 @@ import { isPromo } from '../data/promo';
 import { en } from '../i18n/en';
 import { uk } from '../i18n/uk';
 import { sendLead, telegramLink } from '../lib/leads';
-import { kyivNow } from '../data/flow-config';
+import { CALL_WINDOWS, kyivNow, type CallTime } from '../data/flow-config';
 import { summarizeChat } from '../lib/chat-model';
 import { Messages } from '../lib/chat-knowledge';
 
@@ -118,14 +118,7 @@ async function chatSummary(json?: string) {
  */
 function callLabel(time?: string) {
   if (!time) return undefined;
-  const windows: Record<string, string> = {
-    today_later: 'later today, before 19:00',
-    tomorrow_morning: 'tomorrow 9:00–12:00',
-    tomorrow_afternoon: 'tomorrow 13:00–18:00',
-    next_morning: 'Monday 9:00–12:00',
-    next_afternoon: 'Monday 13:00–18:00',
-  };
   const { minutes } = kyivNow();
   const at = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
-  return `${windows[time]} (asked at ${at} Kyiv)`;
+  return `${CALL_WINDOWS[time as CallTime]} (asked at ${at} Kyiv)`;
 }
