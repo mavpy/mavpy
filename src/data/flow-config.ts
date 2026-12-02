@@ -75,3 +75,63 @@ export function callTimes(now = new Date()): CallTime[] {
   );
   return out.slice(0, 2);
 }
+
+/** A call window in the bot (v3.18.4 spec): a Kyiv working day and its morning or afternoon. */
+export type Slot = {
+  id: string;
+  y: number;
+  m: number;
+  d: number;
+  part: 'm' | 'a';
+  inDays: number;
+};
+
+/** Kyiv calendar date of `now`. */
+function kyivDate(now: Date) {
+  const [y, m, d] = new Intl.DateTimeFormat('en-CA', {
+    timeZone: FLOW.workHours.tz,
+  })
+    .format(now)
+    .split('-')
+    .map(Number);
+  return { y, m, d };
+}
+
+/**
+ * The call windows from now on (working days, FLOW.morning / FLOW.afternoon), nearest first.
+ * A window ending in less than an hour is left out. id: «20261203m» (date + m/a), the bot's button data.
+ */
+export function slots(now = new Date(), days = 21): Slot[] {
+  const { y, m, d } = kyivDate(now);
+  const { minutes } = kyivNow(now);
+  const out: Slot[] = [];
+  for (let i = 0; i < days; i++) {
+    const day = new Date(Date.UTC(y, m - 1, d + i));
+    if (!isWorkday(((day.getUTCDay() + 6) % 7) + 1)) continue;
+    for (const part of ['m', 'a'] as const) {
+      const end = (part === 'm' ? FLOW.morning : FLOW.afternoon)[1] * 60;
+      if (i === 0 && end - minutes < 60) continue;
+      const [yy, mm, dd] = [
+        day.getUTCFullYear(),
+        day.getUTCMonth() + 1,
+        day.getUTCDate(),
+      ];
+      const id = `${yy}${String(mm).padStart(2, '0')}${String(dd).padStart(2, '0')}${part}`;
+      out.push({ id, y: yy, m: mm, d: dd, part, inDays: i });
+    }
+  }
+  return out;
+}
+
+/** For the studio (English, Kyiv time): «Thu 4.12, 9:00–12:00 (Kyiv)». */
+export function slotForStudio(s: Slot) {
+  const day = new Date(Date.UTC(s.y, s.m - 1, s.d)).toLocaleDateString(
+    'en-GB',
+    {
+      weekday: 'short',
+      timeZone: 'UTC',
+    },
+  );
+  const [from, to] = s.part === 'm' ? FLOW.morning : FLOW.afternoon;
+  return `${day} ${s.d}.${s.m}, ${from}:00–${to}:00 (Kyiv)`;
+}
