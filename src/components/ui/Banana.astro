@@ -2,13 +2,16 @@
 // The banana game in the hero (Serhii, 2026-12-01; v3.18.1 flight, v3.18.2 game).
 // Flight: thrown up from below the section, it turns slowly a couple of times, glances off the
 // side walls and drops onto the empty space under «clients».
-// Play: the mouse keeps it up — every touch of the cursor bounces it a little (juggling, even in
-// the air); a click (or a tap on phones) throws it, aimed by where you hit it: the right side sends
-// it left, the left side right, the further from the middle the further.
+// Play: the mouse keeps it up — every move of the cursor over it bounces it, always as high (even in
+// the air, even up by the ledge; it may fly above the section for a moment); a click (or a tap on
+// phones) throws it, aimed by where you hit it: the right side sends it left, the left side right,
+// the further from the middle the further.
 // Goal: the ledge right of «НОВІ», sliding slowly towards «Не просто новий сайт» and back. After 3
-// missed throws it glows and the 4th throw lands on it. On the ledge: «−5%» pops, confetti, and a
-// note with the bonus (−5% on top of the New Year price, on any package after 1.01). The bonus goes
-// into the form (Contact.astro) and the lead. Resting on the ledge, the banana rides along.
+// missed throws it glows and the 4th throw lands on it. It fades in ~2s after the banana first
+// lands (v3.18.3). On the ledge: «−5%» pops, confetti, and Marina opens her chat to tell about the
+// bonus (Chat.astro listens for «mavpy:bonus»; −5% on top of the New Year price, on any package
+// after 1.01). The bonus goes into the form (Contact.astro) and the lead. Resting on the ledge, the
+// banana rides along.
 // Physics: it only rests where its box touches no letter, the button or an edge; the hero's text
 // ([data-solid]) is measured glyph by glyph (canvas metrics; line boxes are much taller). Falling at
 // some x, the first surface from above catches it. If it lands with its middle over nothing, it tips
@@ -19,11 +22,9 @@
 // With reduced motion it just lies there and the ledge stands still. Decorative for screen readers
 // (the bonus note is a status message).
 import banana from '../../assets/v3/banana.svg?url';
-import Arrow from './Arrow.astro';
-import { getLang, localizePath, t } from '../../i18n/utils';
+import { getLang, t } from '../../i18n/utils';
 
-const lang = getLang(Astro.url);
-const { hero } = t(lang);
+const { hero } = t(getLang(Astro.url));
 const b = hero.banana;
 ---
 
@@ -32,7 +33,7 @@ const b = hero.banana;
   <i
     data-ledge
     hidden
-    class="absolute h-[3px] rounded-full bg-black transition-colors duration-300 data-hint:bg-amber-500 data-hint:motion-safe:animate-ledge data-hit:bg-amber-500 [&[hidden]]:hidden"
+    class="absolute h-[3px] rounded-full bg-black opacity-0 transition-[opacity,background-color] duration-700 data-show:opacity-100 data-hint:bg-amber-500 data-hint:motion-safe:animate-ledge data-hit:bg-amber-500 [&[hidden]]:hidden"
   ></i>
   <img
     data-banana
@@ -50,47 +51,6 @@ const b = hero.banana;
   >
     {b.points}
   </span>
-</div>
-
-<div
-  data-banana-toast
-  role="status"
-  hidden
-  class="fixed bottom-[20px] left-[20px] z-50 w-[min(380px,calc(100%-40px))] rounded-card bg-snow p-4 pr-11 text-black shadow-[0_18px_40px_-16px_rgb(15_15_15/0.35)] inset-ring inset-ring-line max-tab:bottom-[104px] motion-safe:animate-rise-in desk:left-[calc((100%-var(--container-site))/2)] [&[hidden]]:hidden"
->
-  <p class="font-head text-[18px] leading-tight font-bold">🍌 {b.hit}</p>
-  <p class="mt-1 text-[15px] leading-[1.4] text-text-2">
-    <span class="promo-over:hidden">{b.text}</span>
-    <span class="hidden promo-over:inline">{b.textAfter}</span>
-    {b.note}
-  </p>
-  <a
-    href={localizePath(lang, '#contact')}
-    data-cta="banana"
-    data-toast-go
-    class="mt-3 inline-flex h-10 items-center gap-2 rounded-btn bg-amber-500 px-4 text-[15px] font-semibold text-black transition-colors hover:bg-amber-400"
-  >
-    {b.cta}
-    <Arrow />
-  </a>
-  <button
-    type="button"
-    data-toast-close
-    aria-label={b.close}
-    class="absolute top-2 right-2 inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-text-3 transition-colors hover:bg-warm-100 hover:text-black"
-  >
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2.25"
-      stroke-linecap="round"
-      aria-hidden="true"
-      class="size-4"
-    >
-      <path d="M6 6l12 12M18 6 6 18"></path>
-    </svg>
-  </button>
 </div>
 
 <script>
@@ -122,7 +82,6 @@ const b = hero.banana;
     const hero = layer.parentElement!;
     const ledgeEl = layer.querySelector<HTMLElement>('[data-ledge]')!;
     const pop = layer.querySelector<HTMLElement>('[data-pop]')!;
-    const toast = document.querySelector<HTMLElement>('[data-banana-toast]')!;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const ctx = document.createElement('canvas').getContext('2d')!;
     const store = {
@@ -165,6 +124,8 @@ const b = hero.banana;
     let lastTouch = 0;
     let won = Boolean(store.get('mavpy-bonus'));
     let riding = false; // resting on the ledge, so it moves with it
+    let shown = false; // the ledge fades in ~2s after the first landing
+    let showing = 0;
 
     // Exact (fractional) size: a rounded height let it touch a letter by a fraction of a pixel.
     const size = () => {
@@ -282,7 +243,8 @@ const b = hero.banana;
       const L = layer.getBoundingClientRect();
       const S = solids();
       const lg = ledgeBox();
-      S.push(lg);
+      // Not there yet: not a surface (and not in the way) until it has faded in.
+      if (shown) S.push(lg);
       const word: Box[] = [];
       glyphs(clients, word, L);
       const floorY = Math.max(...word.map((g) => g.b)) + w * 0.08;
@@ -306,7 +268,9 @@ const b = hero.banana;
       // Every few px across the section, and every 2px along the ledge.
       const xs: number[] = [];
       for (let sx = 4; sx <= W - w - 4; sx += Math.max(8, w / 6)) xs.push(sx);
-      for (let sx = lg.l - w * 0.2; sx <= lg.r - w * 0.8; sx += 2) xs.push(sx);
+      if (shown)
+        for (let sx = lg.l - w * 0.2; sx <= lg.r - w * 0.8; sx += 2)
+          xs.push(sx);
       const out: Spot[] = [];
       for (const sx of xs) {
         const under = supports.filter((s) => s.l < sx + w && s.r > sx);
@@ -370,6 +334,14 @@ const b = hero.banana;
       riding = Boolean(s.ledge);
       draw();
       img.toggleAttribute('data-on', true);
+      if (!shown && !showing)
+        showing = window.setTimeout(
+          () => {
+            shown = true;
+            ledgeEl.toggleAttribute('data-show', true);
+          },
+          reduce ? 0 : 2000,
+        );
     };
 
     // Folds a straight run into the space between the side walls: each fold is a bounce.
@@ -533,6 +505,7 @@ const b = hero.banana;
     const reward = () => {
       won = true;
       store.set('mavpy-bonus');
+      // The form shows the bonus; Marina opens her chat and tells about it (Chat.astro).
       dispatchEvent(new Event('mavpy:bonus'));
       window.posthog?.capture('banana_reward', { misses });
       ledgeEl.removeAttribute('data-hint');
@@ -578,7 +551,6 @@ const b = hero.banana;
           )
           .finished.then(() => dot.remove());
       }
-      setTimeout(() => (toast.hidden = false), 500);
     };
 
     // First throw: from below the section, near the left, up high, down onto home.
@@ -640,7 +612,7 @@ const b = hero.banana;
     // can be kept up. It comes down on the first surface below.
     const juggle = (e: PointerEvent) => {
       if (reduce || state === 'idle' || state === 'tip') return;
-      if (performance.now() - lastTouch < 280) return;
+      if (performance.now() - lastTouch < 250) return;
       lastTouch = performance.now();
       const { w, H } = size();
       const b = img.getBoundingClientRect();
@@ -653,24 +625,18 @@ const b = hero.banana;
       );
       if (!to) return;
       if (thrown !== 'aim') thrown = 'juggle';
-      const apexY = Math.max(
-        H * 0.03,
-        Math.min(y, to.y) - Math.max(H * 0.14, 60),
-      );
-      throwTo(to, apexY, 420, 0, 0);
+      // Always the same height above where it is (no cap at the top: near the ledge it may rise
+      // above the section for a moment, like a ball thrown out of frame).
+      const apexY = Math.min(y, to.y) - Math.max(H * 0.25, 130);
+      throwTo(to, apexY, 450, 0, 0);
       window.posthog?.capture('banana_juggle');
     };
     img.addEventListener('pointerdown', aimThrow);
-    img.addEventListener('pointerenter', (e) => {
-      if (e.pointerType === 'mouse') juggle(e);
-    });
-
-    toast
-      .querySelector('[data-toast-close]')!
-      .addEventListener('click', () => (toast.hidden = true));
-    toast
-      .querySelector('[data-toast-go]')!
-      .addEventListener('click', () => (toast.hidden = true));
+    // Every move of the mouse over it, not just the first touch (throttled in juggle).
+    for (const type of ['pointerenter', 'pointermove'] as const)
+      img.addEventListener(type, (e) => {
+        if (e.pointerType === 'mouse') juggle(e);
+      });
 
     new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;

@@ -62,7 +62,7 @@ const link =
   aria-label={chat.open}
   title={chat.open}
   data-chat-launcher
-  class="group/chat fixed right-[20px] bottom-[20px] z-40 size-16 cursor-pointer rounded-full bg-amber-500 shadow-[0_12px_30px_-10px_rgb(204_136_0/0.7)] ring-[3px] ring-snow transition-[translate,bottom,box-shadow] duration-300 ease-mv hover:-translate-y-1 hover:shadow-[0_16px_34px_-10px_rgb(204_136_0/0.8)] max-tab:[body:has([data-sticky-cta][data-on])_&]:bottom-[108px] tab:right-[28px] tab:bottom-[28px] motion-reduce:transition-none"
+  class="group/chat fixed right-[20px] bottom-[20px] z-40 size-16 cursor-pointer rounded-full bg-amber-500 shadow-[0_12px_30px_-10px_rgb(204_136_0/0.7)] ring-[3px] ring-snow transition-[translate,bottom,box-shadow] duration-300 ease-mv hover:-translate-y-1 hover:shadow-[0_16px_34px_-10px_rgb(204_136_0/0.8)] max-tab:hidden tab:right-[28px] tab:bottom-[28px] motion-reduce:transition-none"
 >
   <span class="block size-full overflow-hidden rounded-full">
     <Image
@@ -86,6 +86,10 @@ const link =
   data-lang={lang}
   data-limit={chat.errors.limit}
   data-failed={chat.errors.failed}
+  data-bonus={chat.bonus.text}
+  data-bonus-after={chat.bonus.textAfter}
+  data-bonus-cta={chat.bonus.cta}
+  data-contact={localizePath(lang, '#contact')}
   class="top-auto right-0 bottom-0 left-0 m-0 h-[88dvh] w-auto max-w-none flex-col overflow-hidden rounded-t-card border-0 bg-warm-50 p-0 text-ink shadow-[0_-12px_40px_-12px_rgb(15_15_15/0.35)] open:flex motion-safe:open:animate-rise-in tab:right-[28px] tab:bottom-[108px] tab:left-auto tab:h-[min(660px,calc(100dvh-140px))] tab:w-[400px] tab:rounded-card tab:shadow-[0_28px_70px_-24px_rgb(15_15_15/0.45)]"
 >
   <header class="flex items-center gap-3 bg-ink py-3.5 pr-3 pl-4 text-snow">
@@ -352,7 +356,7 @@ const link =
       mark(KEY);
     };
     const start = performance.now();
-    let trigger: 'teaser' | 'button' = 'button';
+    let trigger: 'teaser' | 'button' | 'bonus' = 'button';
     const pricing = document.getElementById('pricing');
     if (pricing)
       new IntersectionObserver(
@@ -407,6 +411,27 @@ const link =
       .addEventListener('click', () =>
         window.posthog?.capture('chat_to_form', { suggestedPlan: 'unsure' }),
       );
+
+    // The banana bonus (Banana.astro, v3.18.3): Marina opens and tells about it, with a button to
+    // the form. After 1.01 (html[data-promo-over]) the bonus is on any package.
+    addEventListener('mavpy:bonus', () =>
+      setTimeout(() => {
+        const after = document.documentElement.hasAttribute('data-promo-over');
+        box.querySelector('[data-chat-starters]')?.remove();
+        bubble('assistant', after ? box.dataset.bonusAfter : box.dataset.bonus);
+        const go = document.createElement('a');
+        go.href = box.dataset.contact!;
+        go.dataset.cta = 'chat_bonus';
+        go.textContent = `${box.dataset.bonusCta} →`;
+        go.className =
+          'ml-9 inline-flex h-10 w-fit items-center rounded-full bg-amber-500 px-4 text-[15px] font-semibold text-black transition-[background-color,translate] hover:-translate-y-px hover:bg-amber-400';
+        go.addEventListener('click', () => box.hidePopover());
+        log.append(go);
+        log.scrollTop = log.scrollHeight;
+        trigger = 'bonus';
+        if (!box.matches(':popover-open')) box.showPopover();
+      }, 900),
+    );
 
     // Focus the field on open, except on phones, where the keyboard would cover the starter questions.
     box.addEventListener('toggle', (e) => {

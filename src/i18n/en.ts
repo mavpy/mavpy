@@ -68,17 +68,8 @@ export const en = {
     statement: ['Not just', 'a new', 'website'],
     note: ['Scoped, priced upfront,', 'delivered end-to-end.'],
     cta: 'Get my estimate',
-    // The banana game (Banana.astro): land it on the ledge right of «MORE» for a −5% bonus.
-    banana: {
-      hit: 'Nice shot!',
-      // Until 31.12 / from 1.01 (src/data/promo.ts).
-      text: 'Your bonus: −5% on top of the New Year price.',
-      textAfter: 'Your bonus: −5% on any package.',
-      note: 'It’s already in the form.',
-      cta: 'Book a call',
-      close: 'Close',
-      points: '−5%',
-    },
+    // The banana game (Banana.astro): «−5%» pops over the banana when it lands on the ledge.
+    banana: { points: '−5%' },
   },
   trust: {
     label: 'Why clients work with us',
@@ -399,17 +390,19 @@ export const en = {
     replyLater: 'We’ll call at the time you pick · no spam',
     // Next to the button: who calls (photo from the team section).
     caller: 'Serhii will call you',
+    callerNow: 'Serhii will call within an hour · no spam',
+    callerLater: 'Serhii will call at the time you pick · no spam',
     callerName: 'Serhii',
     // Choice chips (v3.18.2). Values are fixed; the labels are the copy.
     callTime: {
       label: 'When should we call?',
       options: {
         hour: 'Within an hour',
-        today_later: 'Later today',
-        tomorrow_morning: 'Tomorrow morning',
-        tomorrow_afternoon: 'Tomorrow afternoon',
-        next_morning: 'Monday morning',
-        next_afternoon: 'Monday afternoon',
+        today_later: 'Today by 7 pm',
+        tomorrow_morning: 'Tomorrow 9–12',
+        tomorrow_afternoon: 'Tomorrow 1–6 pm',
+        next_morning: 'Monday 9–12',
+        next_afternoon: 'Monday 1–6 pm',
       },
     },
     plan: { label: 'Package', unsure: 'Not sure yet' },
@@ -525,6 +518,13 @@ export const en = {
     send: 'Send',
     note: 'I’m an AI and can make mistakes. Serhii gives the exact price on the call.',
     toForm: 'Book a call',
+    // Marina announces the banana bonus (v3.18.3): until 31.12 / from 1.01.
+    bonus: {
+      text: '🍌 Nice shot! Your bonus: −5% on top of the New Year price. It’s already in the form: book a call and Serhii will lock in the price.',
+      textAfter:
+        '🍌 Nice shot! Your bonus: −5% on any package. It’s already in the form: book a call and Serhii will lock in the price.',
+      cta: 'Book a call with the bonus',
+    },
     toTelegram: 'Continue in Telegram',
     errors: {
       limit: 'Too many messages. Please wait a minute and try again.',

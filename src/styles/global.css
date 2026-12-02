@@ -324,6 +324,12 @@
       border-color 0.2s var(--ease-mv),
       box-shadow 0.2s var(--ease-mv);
   }
+  /* Phones: the contact form fits one screen (v3.18.3). */
+  @media (width < 37.5625rem) {
+    #contact .frame {
+      min-height: 48px;
+    }
+  }
   .frame:is(:focus-visible, :has(:focus-visible)) {
     outline: none;
     border-color: var(--color-amber-600);

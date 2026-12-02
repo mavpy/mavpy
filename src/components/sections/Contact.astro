@@ -111,9 +111,10 @@ const link =
     />
     <div
       data-ri
-      class="grid grid-cols-[minmax(0,1fr)] gap-[max(24px,calc(48*var(--u)))] rounded-[16px] border border-line bg-snow p-[16px] desk:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] desk:p-[max(20px,calc(40*var(--u)))]"
+      class="grid grid-cols-[minmax(0,1fr)] gap-[max(24px,calc(48*var(--u)))] rounded-[16px] border border-line bg-snow p-[16px] max-tab:border-0 max-tab:bg-transparent max-tab:p-0 desk:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] desk:p-[max(20px,calc(40*var(--u)))]"
     >
-      <div class="flex flex-col">
+      <!-- Phones: hidden, the footer has the same contacts (v3.18.3). -->
+      <div class="flex flex-col max-tab:hidden">
         <p class="mb-[max(12px,calc(16*var(--u)))] text-[max(18px,calc(24*var(--u)))] font-medium text-black">
           {contact.side.title}
         </p>
@@ -138,9 +139,9 @@ const link =
         ))}
       </div>
 
-      <div class="rounded-[12px] border-2 border-amber-500 bg-snow p-[20px] max-tab:order-first desk:p-[max(24px,calc(56*var(--u)))]">
+      <div class="rounded-[12px] border-2 border-amber-500 bg-snow p-[20px] max-tab:order-first max-tab:p-[16px] desk:p-[max(24px,calc(56*var(--u)))]">
         <form method="post" novalidate data-messages={JSON.stringify(messages)}>
-          <div class="grid gap-x-g gap-y-[28px] desk:grid-cols-2">
+          <div class="grid gap-x-g gap-y-[28px] max-tab:gap-y-[12px] desk:grid-cols-2">
             <Input
               label={contact.name}
               name="name"
@@ -197,15 +198,22 @@ const link =
             <div class="col-span-full flex flex-col gap-[10px]">
               <label
                 for="field-goal"
-                class="text-[15px] font-medium text-text-2"
+                class="text-[15px] font-medium text-text-2 max-tab:sr-only"
               >
                 {contact.plan.label}
               </label>
               <div class="relative">
+                <!-- Phones: the label sits inside the field (v3.18.3). -->
+                <span
+                  aria-hidden="true"
+                  class="pointer-events-none absolute top-1/2 left-[16px] -translate-y-1/2 text-[15px] text-text-3 tab:hidden"
+                >
+                  {contact.plan.label}:
+                </span>
                 <select
                   id="field-goal"
                   name="goal"
-                  class="frame w-full cursor-pointer appearance-none pr-[44px] pl-[16px]"
+                  class="frame w-full cursor-pointer appearance-none pr-[44px] pl-[16px] max-tab:pl-[78px]"
                 >
                   {plans.map((o) => (
                     <option value={o.value} selected={o.value === 'unsure'}>
@@ -233,6 +241,7 @@ const link =
               name="callTime"
               options={times}
               checked="tomorrow_morning"
+              halves
               class="col-span-full"
             />
           </div>
@@ -276,24 +285,33 @@ const link =
             {errAfter}
           </p>
 
-          <div class="mt-[32px] flex flex-col gap-[16px] desk:flex-row desk:items-center desk:justify-between desk:gap-[24px]">
-            <div class="flex items-center gap-[12px]">
+          <!-- Phones (v3.18.3): the button first, then one line — photo + «Serhii will call …». -->
+          <div class="mt-[32px] flex flex-col gap-[16px] max-tab:mt-[16px] max-tab:gap-[10px] desk:flex-row desk:items-center desk:justify-between desk:gap-[24px]">
+            <div class="flex items-center gap-[12px] max-tab:order-2 max-tab:gap-[10px]">
               <Image
                 src={serhii}
                 alt={contact.callerName}
                 width={80}
                 loading="lazy"
-                class:list={[face, 'size-[40px]']}
+                class:list={[face, 'size-[40px] max-tab:size-[28px]']}
               />
-              <span class="text-small whitespace-nowrap text-text-2">
+              <span class="text-small whitespace-nowrap text-text-2 max-tab:hidden">
                 {contact.caller}
+              </span>
+              <span
+                data-reply
+                data-now={contact.callerNow}
+                data-later={contact.callerLater}
+                class="text-[14px] text-text-2 tab:hidden"
+              >
+                {contact.callerLater}
               </span>
             </div>
             <Button
               type="submit"
               data-label={contact.cta}
               data-sending={contact.sending}
-              class="max-tab:w-full"
+              class="max-tab:order-1 max-tab:w-full"
             >
               <span data-cta-label>{contact.cta}</span>
               <span
@@ -304,8 +322,9 @@ const link =
               </span>
             </Button>
           </div>
-          <p class="mt-[14px] flex flex-wrap items-center gap-x-[14px] gap-y-[6px] font-mono text-[max(13px,calc(15*var(--u)))] text-text-3 max-tab:text-[14px] desk:justify-end">
+          <p class="mt-[14px] flex flex-wrap items-center gap-x-[14px] gap-y-[6px] font-mono text-[max(13px,calc(15*var(--u)))] text-text-3 max-tab:mt-[8px] max-tab:text-[14px] desk:justify-end [&:not(:has([data-bonus]:not([hidden])))]:max-tab:hidden">
             <span
+              class="max-tab:hidden"
               data-reply
               data-now={contact.reply}
               data-later={contact.replyLater}
@@ -401,7 +420,7 @@ const link =
 
   // Call times we can keep right now (Kyiv working hours); the first one is picked unless the
   // visitor already chose one that is still on offer. Again on focus: the page may sit open a while.
-  const reply = form.querySelector<HTMLElement>('[data-reply]')!;
+  const replies = form.querySelectorAll<HTMLElement>('[data-reply]');
   const syncTimes = () => {
     const offer = callTimes();
     const radios = [
@@ -415,9 +434,10 @@ const link =
     const picked = radios.find((r) => r.checked);
     if (!picked || !offer.includes(picked.value as never))
       radios.find((r) => r.value === offer[0])!.checked = true;
-    reply.textContent = isWorkingNow()
-      ? reply.dataset.now!
-      : reply.dataset.later!;
+    const now = isWorkingNow();
+    replies.forEach(
+      (r) => (r.textContent = now ? r.dataset.now! : r.dataset.later!),
+    );
   };
   syncTimes();
   let started = false;

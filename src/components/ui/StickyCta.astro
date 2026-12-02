@@ -3,12 +3,16 @@
 // form (Serhii, 2026-11-28). It shows once the hero is gone and hides while the hero, the prices
 // (they have their own buttons), the form or the footer is on screen, so it never meets «Back to top».
 // Floats above the screen edge (28px or the home-bar inset + 14px) so it's easy to hit.
+// Marina's button lives here on phones (v3.18.3): one bar, so she never covers the form, and she
+// hides whenever the bar does. Chat.astro hides its own corner button below 601px.
+import { Image } from 'astro:assets';
 import Arrow from './Arrow.astro';
+import marina from '../../assets/v3/chat-marina.jpg';
 import Button from './Button.astro';
 import { getLang, localizePath, t } from '../../i18n/utils';
 
 const lang = getLang(Astro.url);
-const { pricing } = t(lang);
+const { pricing, chat } = t(lang);
 ---
 
 <!-- A floating pill, narrower than the screen and fully rounded like iOS/Android controls
@@ -20,14 +24,29 @@ const { pricing } = t(lang);
   inert
   class="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex translate-y-[calc(100%+24px)] justify-center border-t border-black/5 bg-snow/15 px-[20px] pt-[14px] pb-[max(28px,calc(env(safe-area-inset-bottom)+14px))] backdrop-blur-xl backdrop-saturate-[1.8] transition-transform duration-300 ease-mv tab:hidden data-[on]:translate-y-0 motion-reduce:transition-none"
 >
-  <Button
-    href={localizePath(lang, '#contact')}
-    data-cta="sticky"
-    class="pointer-events-auto h-[52px]! min-w-[280px] rounded-full! px-[28px]! text-[17px]! shadow-[0_8px_24px_-6px_rgb(15_15_15/0.35)]"
-  >
-    {pricing.cta}
-    <Arrow />
-  </Button>
+  <div class="flex w-full max-w-[350px] items-center gap-[10px]">
+    <Button
+      href={localizePath(lang, '#contact')}
+      data-cta="sticky"
+      class="pointer-events-auto h-[52px]! min-w-0 flex-1 rounded-full! px-[20px]! text-[17px]! shadow-[0_8px_24px_-6px_rgb(15_15_15/0.35)] max-[370px]:text-[16px]!"
+    >
+      {pricing.cta}
+      <Arrow class="max-[370px]:hidden" />
+    </Button>
+    <button
+      type="button"
+      popovertarget="chat"
+      aria-label={chat.open}
+      class="pointer-events-auto size-[52px] shrink-0 cursor-pointer overflow-hidden rounded-full bg-amber-500 shadow-[0_8px_24px_-6px_rgb(15_15_15/0.35)] ring-[3px] ring-snow"
+    >
+      <Image
+        src={marina}
+        alt=""
+        width={104}
+        class="size-full scale-[1.15] object-cover object-[50%_38%]"
+      />
+    </button>
+  </div>
 </div>
 
 <script>

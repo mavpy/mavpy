@@ -9,6 +9,8 @@ interface Props {
   options: { value: string; label: string; hidden?: boolean }[];
   checked?: string;
   size?: 'md' | 'sm';
+  /** Phones: equal halves, two per row (the call times, v3.18.3). */
+  halves?: boolean;
   class?: string;
 }
 const {
@@ -17,6 +19,7 @@ const {
   options,
   checked,
   size = 'md',
+  halves = false,
   class: className,
 } = Astro.props;
 const chip =
@@ -36,7 +39,7 @@ const chip =
         hidden={o.hidden}
         class:list={[
           chip,
-          'relative inline-flex cursor-pointer items-center rounded-btn border border-line bg-snow whitespace-nowrap text-black transition-[border-color,background-color,box-shadow] duration-200 select-none hover:border-text-3 has-checked:border-amber-500 has-checked:bg-amber-500/12 has-checked:font-semibold has-checked:inset-ring-1 has-checked:inset-ring-amber-500 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-black [&[hidden]]:hidden',
+          'relative inline-flex cursor-pointer items-center justify-center rounded-btn border border-line bg-snow whitespace-nowrap text-black transition-[border-color,background-color,box-shadow] duration-200 select-none hover:border-text-3 has-checked:border-amber-500 has-checked:bg-amber-500/12 has-checked:font-semibold has-checked:inset-ring-1 has-checked:inset-ring-amber-500 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-black [&[hidden]]:hidden',
         ]}
       >
         <input
