@@ -36,6 +36,11 @@ export default defineConfig({
       DEV_TG_BOT_TOKEN: secret(),
       DEV_TG_CHAT_ID: secret(),
       TRELLO_SECRET: secret(),
+      // /task in the dev group (/api/dev-bot): Trello key + token to create cards, and the random
+      // secret_token passed to setWebhook for @mavpy_dev_bot.
+      TRELLO_KEY: secret(),
+      TRELLO_TOKEN: secret(),
+      DEV_TG_WEBHOOK_SECRET: secret(),
       AIRTABLE_TOKEN: secret(),
       AIRTABLE_BASE_ID: secret(),
       // Chat widget (/api/chat): Gemini key from aistudio.google.com/apikey.
