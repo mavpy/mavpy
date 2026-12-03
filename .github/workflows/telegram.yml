@@ -53,7 +53,7 @@ jobs:
             elif $ev == "pull_request" then
               .pull_request as $p |
               (if .action == "closed" then (if $p.merged then "🟣 Merged" else "⚪ Closed" end)
-               elif .action == "ready_for_review" then "🟢 Ready for review"
+               elif .action == "ready_for_review" then "🚀 Ready for review"
                elif .action == "reopened" then "🟢 Reopened"
                elif $p.draft then "📝 Draft"
                else "🟢 Opened" end)
