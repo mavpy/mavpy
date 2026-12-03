@@ -2,6 +2,8 @@
 # @mavpy_dev_bot. Needs repo secrets TG_BOT_TOKEN (from @BotFather) and TG_CHAT_ID (the group's id,
 # from https://api.telegram.org/bot<TOKEN>/getUpdates after a message in the group).
 # Comments made by workflows (GITHUB_TOKEN) don't trigger this, so the preview-link comment stays quiet.
+# Also failed Cloudflare builds: Workers Builds reports as a check run from Cloudflare's app (a Bot
+# sender, hence the special case below). check_run only fires for the workflow file on main.
 name: Telegram notify
 
 on:
@@ -13,12 +15,19 @@ on:
     types: [created]
   issues:
     types: [opened, closed]
+  check_run:
+    types: [completed]
 
 permissions: {}
 
 jobs:
   notify:
-    if: github.event.sender.type != 'Bot'
+    # Failed or timed-out Cloudflare builds; everything else only from people.
+    if: >-
+      (github.event_name == 'check_run'
+        && startsWith(github.event.check_run.name, 'Workers Builds')
+        && contains(fromJSON('["failure", "timed_out"]'), github.event.check_run.conclusion))
+      || (github.event_name != 'check_run' && github.event.sender.type != 'Bot')
     runs-on: ubuntu-latest
     steps:
       - env:
@@ -48,6 +57,11 @@ jobs:
             elif $ev == "issues" then
               (if .action == "opened" then "🟡 New" else "⚪ Closed" end)
               + " issue #\(.issue.number): \(.issue.title)\nby \($who)\n\(.issue.html_url)"
+            elif $ev == "check_run" then
+              .check_run as $c |
+              "🔴 Cloudflare build failed: \($c.check_suite.head_branch // "?") @ \($c.head_sha[0:7])"
+              + (if ($c.pull_requests | length) > 0 then " (PR #\($c.pull_requests[0].number))" else "" end)
+              + "\n\($c.details_url // $c.html_url)"
             else empty end' "$GITHUB_EVENT_PATH")
           [ -n "$text" ] || exit 0
           curl -fsS "https://api.telegram.org/bot$TG_BOT_TOKEN/sendMessage" \
