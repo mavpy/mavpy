@@ -1,8 +1,8 @@
 ---
 // The banana in the hero (Serhii, v3.18.9, 2026-12-03, after his drawn path):
-// 1. It shoots up from below the section towards the left, fast, spinning fast;
-// 2. hits the left edge of the screen and bounces off like rubber (a short squash);
-// 3. flies up and right, slower, over «НОВІ» near the header;
+// 1. It comes up from below the section towards the left, spinning, a little slow-motion;
+// 2. hits the left edge of the screen and rebounds at once like rubber (no stop, a brief squash);
+// 3. flies up and right, slowing down, over «НОВІ» near the header;
 // 4. settles on one letter of «клієнти» — «л» (EN «clients»: «e»; `hero.banana.letter`) with no jolt
 //    (speed and spin ease out to zero), and 0.2s later starts to sway, forever, easing in from still.
 // Hover (mouse) or tap: a rubbery hop and back onto the letter. The 3rd time it hops higher, falls
@@ -239,36 +239,29 @@ const { hero } = t(getLang(Astro.url));
       const rA = -540; // 1.5 fast turns, towards the left
       const rB = 0; // 1.5 slow turns back the other way: lands upright
       return [
-        // 1 → 2: fast and straight-ish, a slight rise, constant speed.
+        // 1 → 2: a little slow-motion (v3.18.9 round 2): steady speed, a slight rise, spinning.
         {
-          T: 560,
+          T: 950,
           at: (k) => ({
             x: lerp(x0, 0, k),
             y: quad(y0, lerp(y0, yw, 0.35), yw, k),
             r: lerp(0, rA, k),
           }),
         },
-        // 2: the rubber hit on the left edge.
+        // 2 → 3 → 4: it doesn't stop at the edge: it rebounds at once like rubber (squashed for a
+        // moment as it leaves), flies up and right over «НОВІ», slowing all the way, and settles
+        // on the letter. Speed and turn ease out together to zero at the touch-down.
         {
-          T: 150,
-          at: (k) => ({
-            x: 0,
-            y: yw,
-            r: rA,
-            sx: 1 - 0.22 * bump(k),
-            sy: 1 + 0.12 * bump(k),
-          }),
-        },
-        // 2 → 3 → 4: up and right, slower, over «НОВІ», and down onto the letter. Speed and turn
-        // ease out together to zero at the touch-down.
-        {
-          T: 1600,
+          T: 2000,
           at: (k) => {
             const u = easeOut(k);
+            const hit = k < 0.08 ? bump(k / 0.08) : 0; // the squash while leaving the edge
             return {
               x: cubic(0, xa * 0.7, to.x, to.x, u),
               y: cubic(yw, peak, peak, to.y, u),
               r: lerp(rA, rB, u),
+              sx: 1 - 0.2 * hit,
+              sy: 1 + 0.1 * hit,
             };
           },
         },
