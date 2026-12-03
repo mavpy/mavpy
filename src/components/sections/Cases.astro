@@ -47,7 +47,7 @@ const shot = (name: string) =>
         >
           <summary class="group/s relative grid cursor-pointer list-none items-center gap-[2px] py-[max(18px,calc(30*var(--u)))] max-desk:pr-[60px] desk:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] desk:gap-g desk:px-[max(16px,calc(24*var(--u)))] [&::-webkit-details-marker]:hidden">
             <span class="flex items-center gap-[14px] desk:gap-[max(16px,calc(40*var(--u)))]">
-              <span class="font-mono text-[max(13px,calc(16*var(--u)))] max-tab:text-[14px] font-medium text-[#9a9a96]">
+              <span class="font-mono text-[max(13px,calc(16*var(--u)))] max-tab:text-[14px] tab:max-desk:text-[15px] font-medium text-[#9a9a96]">
                 {String(i + 1).padStart(2, '0')}
               </span>
               <h3 class="font-head text-[max(24px,calc(40*var(--u)))] leading-none font-bold tracking-[-0.01em] text-snow">
@@ -81,7 +81,7 @@ const shot = (name: string) =>
                 src={shot(c.shot)}
                 alt={c.name}
                 widths={[600, 1000, 1600]}
-                sizes="(min-width: 1200px) 50vw, 100vw"
+                sizes="(min-width: 1024px) 50vw, 100vw"
                 class="block h-auto w-full rounded-[10px] desk:absolute desk:inset-0 desk:h-full desk:object-cover desk:object-top"
               />
             </div>
@@ -89,7 +89,7 @@ const shot = (name: string) =>
               <dl class="grid gap-[22px]">
                 {cases.facts.map((dt, k) => (
                   <div>
-                    <dt class="inline-block rounded-[4px] bg-white/12 px-[10px] py-[4px] text-[max(13px,calc(15*var(--u)))] max-tab:text-[14px] font-bold tracking-[0.02em] text-snow uppercase">
+                    <dt class="inline-block rounded-[4px] bg-white/12 px-[10px] py-[4px] text-[max(13px,calc(15*var(--u)))] max-tab:text-[14px] tab:max-desk:text-[15px] font-bold tracking-[0.02em] text-snow uppercase">
                       {dt}
                     </dt>
                     <dd
@@ -119,7 +119,7 @@ const shot = (name: string) =>
                     <Arrow />
                   </span>
                 </Button>
-                <span class="font-mono text-[max(13px,calc(15*var(--u)))] max-tab:text-[14px] text-[#9a9a96]">
+                <span class="font-mono text-[max(13px,calc(15*var(--u)))] max-tab:text-[14px] tab:max-desk:text-[15px] text-[#9a9a96]">
                   {c.host}
                 </span>
               </p>

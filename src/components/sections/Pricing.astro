@@ -31,6 +31,8 @@ const later = promo ? 'hidden promo-over:block' : '';
 // smaller. «3 × ₴10 000» is ~5.6em wide with «від» before it, «₴51 600» ~4.2em.
 const partsBig = 'text-[length:min(1em,14.5cqw)]';
 const onceBig = 'text-[length:min(1em,17cqw)]';
+// v3.19, tablets 601–1023: one card per row, two columns inside: title, text, price and button on
+// the left, the points on the right (no lone third card, prices not squeezed).
 // v3.18.9 round 2: «з 1 січня — …» starts at the card's left edge, under «від» (was under the
 // price); the points are the card text's size (were text-small).
 ---
@@ -71,10 +73,10 @@ const onceBig = 'text-[length:min(1em,17cqw)]';
       {p.plans.map((plan) => (
         <li
           data-ri
-          class="relative flex flex-col gap-[max(16px,calc(22*var(--u)))] rounded-[12px] border-2 border-transparent bg-snow p-[max(24px,calc(40*var(--u)))] shadow-[0_0_0_1px_var(--color-line)] hover:-translate-y-1 hover:border-amber-500 hover:shadow-none desk:row-span-6 desk:grid desk:grid-cols-[minmax(0,1fr)] desk:grid-rows-subgrid"
+          class="relative flex flex-col gap-[max(16px,calc(22*var(--u)))] rounded-[12px] border-2 border-transparent bg-snow p-[max(24px,calc(40*var(--u)))] shadow-[0_0_0_1px_var(--color-line)] hover:-translate-y-1 hover:border-amber-500 hover:shadow-none tab:max-desk:grid tab:max-desk:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] tab:max-desk:gap-x-[40px] tab:max-desk:[&>*]:col-start-1 desk:row-span-6 desk:grid desk:grid-cols-[minmax(0,1fr)] desk:grid-rows-subgrid"
         >
           <div class="flex items-center justify-between">
-            <span class="font-mono text-[max(13px,calc(15*var(--u)))] max-tab:text-[14px] font-medium text-amber-700">
+            <span class="font-mono text-[max(13px,calc(15*var(--u)))] max-tab:text-[14px] tab:max-desk:text-[15px] font-medium text-amber-700">
               {plan.kind}
             </span>
             {plan.popular && (
@@ -116,7 +118,7 @@ const onceBig = 'text-[length:min(1em,17cqw)]';
               </span>
             )}
           </p>
-          <ul>
+          <ul class="tab:max-desk:col-start-2! tab:max-desk:row-span-5 tab:max-desk:row-start-1 tab:max-desk:self-center">
             {plan.points.map((point) => (
               <li class="flex gap-[12px] border-t border-line py-[14px] text-body leading-[1.4] before:font-mono before:text-amber-700 before:content-['+']">
                 {point}

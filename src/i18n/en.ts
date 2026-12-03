@@ -63,7 +63,7 @@ export const en = {
     h1: { before: 'Websites built around ', em: 'business results', after: '' },
     more: 'MORE',
     clients: 'clients',
-    // Desktop breaks after every line; below 1200px only before the last one.
+    // Desktop breaks after every line; below 1024px only before the last one.
     statement: ['Not just', 'a new', 'website'],
     note: ['Scoped, priced upfront,', 'delivered end-to-end.'],
     cta: 'Get my estimate',

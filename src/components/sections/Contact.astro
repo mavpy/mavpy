@@ -1,6 +1,6 @@
 ---
 // Contact: one white card, contacts on the left (4fr) and the form in an amber frame on the right
-// (8fr); below 1200px they stack, and on phones the form comes first.
+// (8fr); below 1024px they stack, and on phones the form comes first.
 // v3.18.2 (the path «site → call», Serhii 2026-12-01): name, phone, the package (a dropdown; a
 // pricing card or «Not sure which one?» picks it) and one row of chips: when to call (only times we
 // can keep: src/data/flow-config.ts). No e-mail; Telegram and Viber are offered on «Done» instead of
@@ -252,7 +252,7 @@ const link =
                 target="_blank"
                 rel="noopener"
                 data-contact="telegram"
-                class="group/other inline-flex h-[44px] items-center justify-center gap-[8px] rounded-btn border border-tg-300 bg-tg-50 px-[16px] text-[16px] text-tg-700 transition-[border-color,background-color] duration-200 hover:bg-tg-100 tab:h-[40px] desk:col-span-2"
+                class="group/other inline-flex h-[44px] items-center justify-center gap-[8px] rounded-btn border border-tg-300 bg-tg-50 px-[16px] text-[16px] text-tg-700 transition-[border-color,background-color] duration-200 hover:bg-tg-100 tab:h-[40px] tab:col-span-2"
               >
                 {contact.otherTime}
                 <span
@@ -313,7 +313,7 @@ const link =
                 loading="lazy"
                 class:list={[face, 'size-[40px] max-tab:size-[28px]']}
               />
-              <span class="text-small whitespace-nowrap text-text-2 max-tab:text-[14px]">
+              <span class="text-small whitespace-nowrap text-text-2 max-tab:text-[14px] tab:max-desk:text-[15px]">
                 {contact.caller}
               </span>
             </div>

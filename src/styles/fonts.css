@@ -188,7 +188,7 @@
     U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212,
     U+2215, U+FEFF, U+FFFD;
 }
-/* Inter 400: UA prices from 1200px, regular weight (Serhii, 2026-11-27; was Thin 100).
+/* Inter 400: UA prices from 1024px (desk), regular weight (Serhii, 2026-11-27; was Thin 100).
    Digits + ₴ only need these two. */
 @font-face {
   font-family: 'Inter';

@@ -34,7 +34,8 @@ const icons = [
 <section class="bg-snow py-[max(80px,calc(140*var(--u)))]">
   <Container>
     <SectionHead label={pain.label} title={pain.title} lead={pain.sub} />
-    <ul class="grid gap-g desk:grid-cols-3">
+    <!-- v3.19: three in a row from 768px (were stacked below 1024; narrower, long UA words overflow). -->
+    <ul class="grid gap-g min-[48rem]:grid-cols-3">
       {pain.cards.map(({ title, text }, i) => (
         <li
           data-ri
