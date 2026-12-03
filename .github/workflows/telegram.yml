@@ -7,6 +7,8 @@
 # Review requests (CODEOWNERS asks Nikita when a PR leaves draft) @mention the reviewer, which
 # notifies even in a muted group. Telegram usernames come from the repo variable TG_MENTIONS, a JSON
 # map {"github-login": "@telegram_username"} (a variable, not in this file: the repo is public).
+# Open/ready/review-request messages carry the Cloudflare preview link: preview-link.yml's comment
+# is made with GITHUB_TOKEN, so it can't trigger this workflow itself.
 name: Telegram notify
 
 on:
@@ -42,10 +44,12 @@ jobs:
           # Plain text (no parse_mode), so nothing needs escaping.
           text=$(jq -r --arg ev "$GITHUB_EVENT_NAME" --argjson tg "$TG_MENTIONS" '
             .sender.login as $who |
+            # Cloudflare preview alias (same rule as preview-link.yml).
+            def preview: "\nPreview: https://\(.head.ref | ascii_downcase | gsub("[^a-z0-9]"; "-"))-mavpy.mavpy-studio.workers.dev";
             if $ev == "pull_request" and .action == "review_requested" then
               .pull_request as $p |
               (.requested_reviewer.login // .requested_team.name) as $rv |
-              "👀 Review requested: PR #\($p.number): \($p.title)\n\($tg[$rv] // $rv), please review (by \($p.user.login))\n\($p.html_url)"
+              "👀 Review requested: PR #\($p.number): \($p.title)\n\($tg[$rv] // $rv), please review (by \($p.user.login))\n\($p.html_url)" + ($p | preview)
             elif $ev == "pull_request" then
               .pull_request as $p |
               (if .action == "closed" then (if $p.merged then "🟣 Merged" else "⚪ Closed" end)
@@ -54,6 +58,7 @@ jobs:
                elif $p.draft then "📝 Draft"
                else "🟢 Opened" end)
               + " PR #\($p.number): \($p.title)\nby \($who)\n\($p.html_url)"
+              + (if .action == "closed" then "" else ($p | preview) end)
             elif $ev == "pull_request_review" then
               .review as $r |
               ({"approved": "✅ Approved", "changes_requested": "🔴 Changes requested"}[$r.state] // "💬 Reviewed")
