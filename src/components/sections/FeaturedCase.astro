@@ -14,8 +14,10 @@ const { featured: f } = t(getLang(Astro.url));
 
 <section class="bg-warm-50 py-[max(80px,calc(140*var(--u)))]">
   <Container>
+    <!-- data-ri-auto (v3.18.9): also shows 10s after load, even without a scroll. -->
     <div
       data-ri
+      data-ri-auto
       class="flex flex-col rounded-[16px] border border-line bg-snow p-[max(20px,calc(48*var(--u)))] desk:grid desk:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] desk:gap-[max(32px,calc(80*var(--u)))]"
     >
       <div class="contents desk:flex desk:h-full desk:flex-col desk:items-start">

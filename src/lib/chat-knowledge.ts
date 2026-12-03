@@ -48,7 +48,7 @@ export function knowledge(
   // Telegram bot (v3.18.8).
   const handoff = formUrl
     ? `booking a free 15-minute call right here in this Telegram chat (send /start), or the form on the site (${formUrl})`
-    : `the «${t(reply).chat.team}» button under this chat: our Telegram bot books the call at a time that suits them, and Serhii takes over if none does; or the request form on the site`;
+    : `the «${t(reply).chat.telegram}» button under this chat: our Telegram bot books the call at a time that suits them, and Serhii takes over if none does; or the request form on the site`;
   const d = t(lang);
   const promo = d.pricing.promo;
   const facts = {

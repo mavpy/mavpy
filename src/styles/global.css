@@ -47,6 +47,11 @@
   --color-amber-700: #9c6800; /* amber as text, pressed */
   --color-amber-600: #c68400; /* outlines, lines */
   --color-amber-500: #ffab01; /* btn_main */
+  /* Telegram, muted (v3.18.9): a calm secondary next to the amber main button. */
+  --color-tg-50: #ecf5fb;
+  --color-tg-100: #deedf7;
+  --color-tg-300: #a9d0e8;
+  --color-tg-700: #1f6f9c;
   --color-amber-400: #ffbd3a; /* btn hover */
   --color-amber-300: #ffcb64; /* tints */
   --color-black: #0f0f0f; /* headings, text (names match the design's variables) */

@@ -22,10 +22,11 @@ const lang = getLang(Astro.url);
 const { chat } = t(lang);
 // A square crop, the face in the middle.
 const face = 'object-cover object-center';
-// The bot (v3.18.8): amber, so it always stands out (in the starters and under the input).
+// The bot (v3.18.8): in the starters and, after the first question, under the input.
 const toBot = `${site.telegram.href}?start=site_chat-${lang}`;
+// v3.18.9: muted Telegram blue, so it doesn't compete with the amber main button.
 const tgButton =
-  'inline-flex min-h-11 items-center gap-2 rounded-full bg-amber-500 px-4 text-[16px] font-semibold text-black transition-[background-color,translate] hover:-translate-y-px hover:bg-amber-400';
+  'inline-flex min-h-11 items-center gap-2 rounded-full bg-tg-50 px-4 text-[16px] font-semibold text-tg-700 inset-ring inset-ring-tg-300 transition-[background-color,translate] hover:-translate-y-px hover:bg-tg-100';
 ---
 
 <!-- Greeting bubble (v3.18.2): once per visit, when the prices are on screen and the visitor has
@@ -176,7 +177,7 @@ const tgButton =
         class={tgButton}
       >
         <TelegramIcon aria-hidden="true" class="size-4" />
-        {chat.book}
+        {chat.telegram}
         <Arrow class="size-[0.95em]" />
       </a>
     </div>
@@ -216,7 +217,7 @@ const tgButton =
         class={tgButton}
       >
         <TelegramIcon aria-hidden="true" class="size-4" />
-        {chat.team}
+        {chat.telegram}
         <Arrow class="size-[0.95em]" />
       </a>
     </div>

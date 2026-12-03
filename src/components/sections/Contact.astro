@@ -245,13 +245,14 @@ const link =
               rows
               class="col-span-full"
             >
-              <!-- Any other time: a chip like the two times, with an arrow, to the bot (v3.18.5). -->
+              <!-- Any other time: a chip like the two times, with an arrow, to the bot (v3.18.5).
+                   v3.18.9: full width under the two times, tinted muted Telegram blue. -->
               <a
                 href={tg('site_time')}
                 target="_blank"
                 rel="noopener"
                 data-contact="telegram"
-                class="group/other inline-flex h-[44px] items-center justify-center gap-[8px] rounded-btn border border-line bg-snow px-[16px] text-[16px] whitespace-nowrap text-black transition-[border-color,background-color] duration-200 hover:border-amber-500 hover:bg-amber-500/12 tab:h-[40px]"
+                class="group/other inline-flex h-[44px] items-center justify-center gap-[8px] rounded-btn border border-tg-300 bg-tg-50 px-[16px] text-[16px] text-tg-700 transition-[border-color,background-color] duration-200 hover:bg-tg-100 tab:h-[40px] desk:col-span-2"
               >
                 {contact.otherTime}
                 <span

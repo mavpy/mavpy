@@ -34,7 +34,10 @@ const chip =
   </legend>
   <div
     class:list={[
-      rows ? 'grid grid-cols-1 gap-[8px]' : 'flex flex-wrap gap-[8px]',
+      // rows: one per line; computers: two per line (v3.18.9, the call times).
+      rows
+        ? 'grid grid-cols-1 gap-[8px] desk:grid-cols-2'
+        : 'flex flex-wrap gap-[8px]',
     ]}
   >
     {options.map((o) => (
