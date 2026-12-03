@@ -1,15 +1,17 @@
 ---
-// The banana in the hero (Serhii, v3.18.8, 2026-12-02): no game and no ledge. It comes up from
-// below the section along one smooth curve (no bounces off the walls), turns once on the way and
-// touches down softly on top of one letter of «клієнти» — «л» (EN «clients»: «e»; the letter is
-// `hero.banana.letter`). 0.2s later it starts to sway, forever: the sway eases in from still, so
-// there is no jolt.
+// The banana in the hero (Serhii, v3.18.9, 2026-12-03, after his drawn path):
+// 1. It shoots up from below the section towards the left, fast, spinning fast;
+// 2. hits the left edge of the screen and bounces off like rubber (a short squash);
+// 3. flies up and right, slower, over «НОВІ» near the header;
+// 4. settles on one letter of «клієнти» — «л» (EN «clients»: «e»; `hero.banana.letter`) with no jolt
+//    (speed and spin ease out to zero), and 0.2s later starts to sway, forever, easing in from still.
+// Hover (mouse) or tap: a rubbery hop and back onto the letter. The 3rd time it hops higher, falls
+// down behind the trust strip under the hero (the hero clips it) and is gone until a reload.
 // Phones: the same flight, onto the line above «Обсяг і ціна — до старту», away from the edge;
 // it only rests where its box touches no letter, the button or an edge (the hero's text,
 // [data-solid], is measured glyph by glyph: canvas metrics; line boxes are much taller).
-// Size: 72px on phones, ~140px at 1920. Only `translate`/`rotate`/`transform` change, in one rAF
-// loop that runs while the hero is on screen. With reduced motion it just lies there.
-// Decorative for screen readers.
+// Size: 72px on phones, ~140px at 1920. One `transform` (pivot near the bottom), in one rAF loop
+// that runs while the hero is on screen. With reduced motion it just lies there. Decorative.
 import banana from '../../assets/v3/banana.svg?url';
 import { getLang, t } from '../../i18n/utils';
 
@@ -26,7 +28,7 @@ const { hero } = t(getLang(Astro.url));
     height="606"
     draggable="false"
     decoding="async"
-    class="absolute top-0 left-0 h-auto w-[72px] origin-[50%_90%] opacity-0 transition-opacity duration-300 select-none data-on:opacity-100 tab:w-[max(96px,calc(140*var(--u)))]"
+    class="pointer-events-auto absolute top-0 left-0 h-auto w-[72px] origin-[0_0] opacity-0 transition-opacity duration-300 select-none data-gone:hidden data-on:opacity-100 tab:w-[max(96px,calc(140*var(--u)))]"
   />
 </div>
 
@@ -44,24 +46,22 @@ const { hero } = t(getLang(Astro.url));
     const wide = () => matchMedia('(width >= 37.5625rem)').matches;
     const ctx = document.createElement('canvas').getContext('2d')!;
 
+    // The pose: where it is (top-left of its box), its turn, and its squash (screen axes).
     let x = 0;
     let y = 0;
     let r = 0;
-    let state: 'idle' | 'fly' | 'rest' = 'idle';
-    let flight = {
-      t0: 0,
-      T: 0,
-      x0: 0,
-      y0: 0,
-      cx: 0,
-      cy: 0,
-      x1: 0,
-      y1: 0,
-      r0: 0,
-      r1: 0,
-    };
-    const FLIGHT_MS = 1400;
+    let sx = 1;
+    let sy = 1;
+    let state: 'idle' | 'move' | 'rest' | 'gone' = 'idle';
+    // The motion is a queue of segments; each maps progress k (0…1) to a pose.
+    type Pose = { x: number; y: number; r: number; sx?: number; sy?: number };
+    type Seg = { T: number; at: (k: number) => Pose };
+    let segs: Seg[] = [];
+    let segT0 = 0;
+    let afterMove: () => void = () => {};
     let landedAt = 0; // when it came to rest (the sway starts SWAY_DELAY later)
+    let swayNow = 0; // the sway's current angle, so a hop starts from it
+    let hits = 0; // hovers / taps
     let onScreen = true;
     const SWAY_DELAY = 200; // ms still on the letter before swaying
     const SWAY_EASE = 1700; // ms for the sway to grow to full size
@@ -179,101 +179,240 @@ const { hero } = t(getLang(Astro.url));
     };
     const home = () => (wide() ? onLetter() : phoneHome());
 
-    const draw = () => {
-      img.style.translate = `${x}px ${y}px`;
-      img.style.rotate = `${r}deg`;
+    // Pivot near the bottom middle: it rocks and squashes on what it stands on.
+    const draw = (extra = 0) => {
+      const { w, h } = size();
+      const px = w / 2;
+      const py = h * 0.9;
+      img.style.transform =
+        `translate(${(x + px).toFixed(2)}px, ${(y + py).toFixed(2)}px) ` +
+        `scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) rotate(${(r + extra).toFixed(3)}deg) ` +
+        `translate(${-px}px, ${-py}px)`;
     };
     const restAt = (s?: Spot, now = performance.now()) => {
-      if (!s) return;
+      if (!s || state === 'gone') return;
+      segs = [];
       x = s.x;
       y = s.y;
       r = 0;
+      sx = sy = 1;
       state = 'rest';
       landedAt = now;
+      swayNow = 0;
       draw();
       img.toggleAttribute('data-on', true);
     };
-
-    // The flight (v3.18.8): one smooth curve, no bounces off the walls. A quadratic Bézier from
-    // below the section, over the top, down onto the letter; time runs on ease-in-out (sine), so it
-    // comes up out of view, slows over the top and touches down softly. One whole turn on the way,
-    // on the same easing, so it lands upright and still.
-    const flyTo = (to: Spot, from: Spot) => {
-      const { H } = size();
-      // The peak sits ~40% of the hero above the landing spot, but stays inside the section.
-      const peakMin = 12;
-      let cy = to.y - H * 0.4;
-      cy = Math.max(cy, (peakMin - 0.25 * (from.y + to.y)) * 2);
-      flight = {
-        t0: performance.now(),
-        T: FLIGHT_MS,
-        x0: from.x,
-        y0: from.y,
-        cx: (from.x + to.x) / 2,
-        cy,
-        x1: to.x,
-        y1: to.y,
-        r0: r,
-        r1: r + 360,
-      };
-      state = 'fly';
+    const run = (list: Seg[], then: () => void) => {
+      // Its first pose before it shows, so it never flashes where it was.
+      const p = list[0].at(0);
+      [x, y, r, sx, sy] = [p.x, p.y, p.r, p.sx ?? 1, p.sy ?? 1];
+      draw();
+      segs = list;
+      segT0 = performance.now();
+      afterMove = then;
+      state = 'move';
       img.toggleAttribute('data-on', true);
     };
 
+    const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+    const quad = (a: number, c: number, b: number, k: number) =>
+      (1 - k) * (1 - k) * a + 2 * (1 - k) * k * c + k * k * b;
+    const cubic = (a: number, b: number, c: number, d: number, k: number) => {
+      const v = 1 - k;
+      return (
+        v * v * v * a + 3 * v * v * k * b + 3 * v * k * k * c + k * k * k * d
+      );
+    };
+    const easeOut = (k: number) => Math.sin((Math.PI * k) / 2);
+    const bump = (k: number) => Math.sin(Math.PI * k); // 0 → 1 → 0
+
+    // The flight from below (see the top of the file).
+    const flight = (to: Spot): Seg[] => {
+      const { w, h, H } = size();
+      const x0 = Math.max(w, to.x + w * 0.4);
+      const y0 = H + 10;
+      const yw = Math.min(H * 0.55, to.y + h * 2); // where it hits the left edge
+      const top = 6; // the peak: just under the hero's top edge
+      // Control points for that peak: the curve's middle is (yw + 6c + to.y) / 8.
+      const peak = (8 * top - yw - to.y) / 6;
+      const xa = to.x * 0.55; // the peak sits between the edge and the letter
+      const rA = -540; // 1.5 fast turns, towards the left
+      const rB = 0; // 1.5 slow turns back the other way: lands upright
+      return [
+        // 1 → 2: fast and straight-ish, a slight rise, constant speed.
+        {
+          T: 560,
+          at: (k) => ({
+            x: lerp(x0, 0, k),
+            y: quad(y0, lerp(y0, yw, 0.35), yw, k),
+            r: lerp(0, rA, k),
+          }),
+        },
+        // 2: the rubber hit on the left edge.
+        {
+          T: 150,
+          at: (k) => ({
+            x: 0,
+            y: yw,
+            r: rA,
+            sx: 1 - 0.22 * bump(k),
+            sy: 1 + 0.12 * bump(k),
+          }),
+        },
+        // 2 → 3 → 4: up and right, slower, over «НОВІ», and down onto the letter. Speed and turn
+        // ease out together to zero at the touch-down.
+        {
+          T: 1600,
+          at: (k) => {
+            const u = easeOut(k);
+            return {
+              x: cubic(0, xa * 0.7, to.x, to.x, u),
+              y: cubic(yw, peak, peak, to.y, u),
+              r: lerp(rA, rB, u),
+            };
+          },
+        },
+      ];
+    };
+
+    // A hop on the spot: squash, up, down, a soft landing squash. `high`: the 3rd one, which then
+    // drops down behind the trust strip.
+    const hop = (last: boolean): Seg[] => {
+      const { h, H } = size();
+      const from = { x, y };
+      const sway0 = swayNow;
+      const up = last ? Math.max(H * 0.3, h * 2.2) : Math.max(h * 1.1, 70);
+      const squash: Seg = {
+        T: 110,
+        at: (k) => ({
+          ...from,
+          r: sway0 * (1 - k),
+          sx: 1 + 0.12 * Math.sin((Math.PI * k) / 2),
+          sy: 1 - 0.16 * Math.sin((Math.PI * k) / 2),
+        }),
+      };
+      const rise: Seg = {
+        T: last ? 420 : 300,
+        at: (k) => {
+          const u = easeOut(k);
+          return {
+            x: from.x,
+            y: from.y - up * u,
+            r: 0,
+            sx: lerp(1.12, 1, k),
+            sy: lerp(0.84, 1, k) + 0.08 * bump(k),
+          };
+        },
+      };
+      if (last) {
+        const drop = H + 40 - (from.y - up);
+        return [
+          squash,
+          rise,
+          {
+            T: 760,
+            at: (k) => ({
+              x: from.x + size().w * 0.35 * k,
+              y: from.y - up + drop * k * k,
+              r: 160 * k * k,
+            }),
+          },
+        ];
+      }
+      return [
+        squash,
+        rise,
+        {
+          T: 300,
+          at: (k) => ({ x: from.x, y: from.y - up + up * k * k, r: 0 }),
+        },
+        {
+          T: 140,
+          at: (k) => ({
+            ...from,
+            r: 0,
+            sx: 1 + 0.1 * bump(k),
+            sy: 1 - 0.12 * bump(k),
+          }),
+        },
+      ];
+    };
+
     // The sway: still for SWAY_DELAY, then a rock that grows from nothing (smoothstep), so it
-    // starts with no jolt, and goes on forever. On `transform`, apart from the flight's `rotate`.
+    // starts with no jolt, and goes on forever.
     const sway = (now: number) => {
       const t = now - landedAt - SWAY_DELAY;
-      if (t <= 0) return (img.style.transform = '');
+      if (t <= 0) return (swayNow = 0);
       const k = Math.min(1, t / SWAY_EASE);
       const ease = k * k * (3 - 2 * k);
-      const a = SWAY_DEG * ease * Math.sin((2 * Math.PI * t) / SWAY_PERIOD);
-      img.style.transform = `rotate(${a.toFixed(3)}deg)`;
+      swayNow = SWAY_DEG * ease * Math.sin((2 * Math.PI * t) / SWAY_PERIOD);
     };
 
     const frame = (now: number) => {
       requestAnimationFrame(frame);
-      if (!onScreen || state === 'idle') return;
+      if (!onScreen || state === 'idle' || state === 'gone') return;
       if (state === 'rest') {
-        if (!reduce) sway(now);
-        return;
+        if (reduce) return;
+        sway(now);
+        return draw(swayNow);
       }
-      const f = flight;
-      const t = now - f.t0;
-      if (t >= f.T) return restAt(target, now);
-      const k = t / f.T;
-      const u = 0.5 - 0.5 * Math.cos(Math.PI * k); // ease-in-out (sine)
-      const v = 1 - u;
-      x = v * v * f.x0 + 2 * v * u * f.cx + u * u * f.x1;
-      y = v * v * f.y0 + 2 * v * u * f.cy + u * u * f.y1;
-      r = f.r0 + (f.r1 - f.r0) * u;
+      let seg = segs[0];
+      let k = (now - segT0) / seg.T;
+      while (k >= 1) {
+        segs.shift();
+        segT0 += seg.T;
+        if (!segs.length) {
+          const p = seg.at(1);
+          [x, y, r] = [p.x, p.y, p.r];
+          sx = sy = 1;
+          return afterMove();
+        }
+        seg = segs[0];
+        k = (now - segT0) / seg.T;
+      }
+      const p = seg.at(Math.max(0, k));
+      [x, y, r, sx, sy] = [p.x, p.y, p.r, p.sx ?? 1, p.sy ?? 1];
       draw();
     };
 
-    // The throw: from below the section, a little left of where it lands.
+    // Hover with a mouse, or a tap: hop; the 3rd time it leaves for good.
+    const poke = () => {
+      if (reduce || state !== 'rest') return;
+      hits++;
+      const last = hits >= 3;
+      run(hop(last), () => {
+        if (!last) return restAt(target, performance.now());
+        state = 'gone';
+        img.toggleAttribute('data-gone', true);
+      });
+    };
+    img.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse') poke();
+    });
+    img.addEventListener('pointerdown', (e) => {
+      if (e.pointerType !== 'mouse') poke();
+    });
+
     let target: Spot | undefined;
     const launch = () => {
       target = home();
       if (!target) return;
       if (reduce || !onScreen) return restAt(target);
-      const { w, H } = size();
-      const from = { x: Math.max(0, target.x - w * 1.2), y: H + 8 };
-      x = from.x;
-      y = from.y;
-      r = -360; // a whole turn back: it spins to 0 on the way
-      draw();
-      flyTo(target, from);
+      const to = target;
+      run(flight(to), () => restAt(to));
     };
 
     new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
-      // Off screen mid-flight: skip straight to where it was going.
-      if (!onScreen && state === 'fly') restAt(home());
+      // Off screen mid-flight or mid-hop: skip straight to where it was going.
+      if (!onScreen && state === 'move') afterMove();
     }).observe(layer);
     addEventListener(
       'resize',
       () => {
-        if (state === 'rest') restAt(home(), landedAt);
+        if (state !== 'rest') return;
+        target = home();
+        restAt(target, landedAt);
       },
       { passive: true },
     );

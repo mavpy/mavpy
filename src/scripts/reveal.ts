@@ -12,10 +12,23 @@ if (cards.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     },
     { threshold: 0.2, rootMargin: '0px 0px -18% 0px' },
   );
+  const show = (el: Element) => {
+    el.classList.add('ri-in');
+    io.unobserve(el);
+  };
   for (const el of cards) {
-    const sibs = [...el.parentElement!.children].filter((c) => c.hasAttribute('data-ri'));
+    const sibs = [...el.parentElement!.children].filter((c) =>
+      c.hasAttribute('data-ri'),
+    );
     el.style.setProperty('--ri', String(sibs.indexOf(el)));
     el.classList.add('ri');
     io.observe(el);
   }
+  // v3.18.9: on a tall screen the featured case peeks in under the hero but stays empty until a
+  // scroll (the observer waits for 20% inside the upper 82% of the view): it shows 10s after load
+  // in any case.
+  setTimeout(
+    () => cards.filter((el) => el.hasAttribute('data-ri-auto')).forEach(show),
+    10_000,
+  );
 }

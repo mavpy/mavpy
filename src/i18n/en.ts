@@ -16,11 +16,12 @@ export type Promo = {
 
 export const en = {
   meta: {
-    title: 'MAVPY: conversion-focused websites for growing businesses',
+    // Tab, Google and the link preview (v3.18.9): short and clear.
+    title: 'MAVPY — websites that get results',
     description:
-      'A design and development studio. Websites that turn visitors into clients: designed and built in-house, priced upfront.',
+      'Website design and development, turnkey. Fixed price before we start. 30+ projects since 2022.',
     ogImageAlt:
-      'MAVPY: the pixel monkey logo on orange, design and development',
+      'MAVPY — website design and development studio. Less noise. More sense.',
   },
   notFound: {
     title: 'Page not found',
@@ -534,9 +535,8 @@ export const en = {
       'Hi! I’m Oscar, MAVPY’s digital assistant. I can quickly help with prices and timelines, or help you book a call on Telegram. What would you like to know?',
     // Two common questions (v3.18.5).
     starters: ['How much does it cost?', 'How long does it take?'],
-    // Telegram, the bot (v3.18.8): with the starters, then always under the input.
-    book: 'Book on Telegram',
-    team: 'Our team on Telegram',
+    // Telegram, the bot (v3.18.8; text v3.18.9): with the starters, then always under the input.
+    telegram: 'Message us on Telegram',
     label: 'Your question',
     placeholder: 'Type your question…',
     send: 'Send',
