@@ -265,8 +265,9 @@ const { hero } = t(getLang(Astro.url));
       const sy0 = H + 10; // starts just below the hero
       const t1 = (vy2 + Math.sqrt(vy2 * vy2 + 2 * g * (sy0 - yw))) / g;
       const vy1 = vy2 - g * t1;
-      const vx1 = -vx2 / 0.8; // faster on the way in: rubber gives back 80%
-      const sx0 = Math.min(W - w, -vx1 * t1);
+      // v3.18.9 round 4 (Serhii 11:40): it starts nearer the middle of the screen, so it flies in
+      // faster than it leaves the edge (rubber gives some speed back, not all).
+      const sx0 = Math.max(-(-vx2 / 0.8) * t1, W * 0.42 - w / 2);
       const vx1r = -sx0 / t1;
       const spin1 = -400 * (t1 / 1000); // turns while flying left (counter-clockwise)
       let spin2 = ((-spin1 % 360) + 360) % 360; // back to upright, clockwise
