@@ -8,8 +8,8 @@ import {
   DEV_TG_BOT_TOKEN,
   DEV_TG_CHAT_ID,
   DEV_TG_WEBHOOK_SECRET,
-  TRELLO_KEY,
-  TRELLO_TOKEN,
+  DEV_TRELLO_KEY,
+  DEV_TRELLO_TOKEN,
 } from 'astro:env/server';
 
 export const prerender = false;
@@ -65,7 +65,7 @@ export const POST: APIRoute = async ({ request }) => {
     } else {
       const from = `From Telegram: ${message.from?.first_name ?? '?'}`;
       const res = await fetch(
-        `https://api.trello.com/1/cards?key=${TRELLO_KEY}&token=${TRELLO_TOKEN}`,
+        `https://api.trello.com/1/cards?key=${DEV_TRELLO_KEY}&token=${DEV_TRELLO_TOKEN}`,
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },

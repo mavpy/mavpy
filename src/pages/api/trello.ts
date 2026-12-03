@@ -7,7 +7,7 @@ import type { APIRoute } from 'astro';
 import {
   DEV_TG_BOT_TOKEN,
   DEV_TG_CHAT_ID,
-  TRELLO_SECRET,
+  DEV_TRELLO_SECRET,
 } from 'astro:env/server';
 
 export const prerender = false;
@@ -30,10 +30,10 @@ export const HEAD: APIRoute = () => new Response(null, { status: 200 });
 
 // X-Trello-Webhook = base64(HMAC-SHA1(app secret, raw body + callback URL)).
 async function signed(body: string, url: string, header: string | null) {
-  if (!TRELLO_SECRET || !header) return false;
+  if (!DEV_TRELLO_SECRET || !header) return false;
   const key = await crypto.subtle.importKey(
     'raw',
-    new TextEncoder().encode(TRELLO_SECRET),
+    new TextEncoder().encode(DEV_TRELLO_SECRET),
     { name: 'HMAC', hash: 'SHA-1' },
     false,
     ['sign'],

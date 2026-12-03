@@ -31,15 +31,15 @@ export default defineConfig({
       TELEGRAM_BOT_USERNAME: secret(),
       // Random string, also passed to setWebhook as secret_token; the webhook rejects requests without it.
       TELEGRAM_WEBHOOK_SECRET: secret(),
-      // Trello board webhook (/api/trello) → dev group via @mavpy_dev_bot. TRELLO_SECRET is the
+      // Trello board webhook (/api/trello) → dev group via @mavpy_dev_bot. DEV_TRELLO_SECRET is the
       // Power-Up app secret (trello.com/power-ups/admin), used to verify Trello's signature.
       DEV_TG_BOT_TOKEN: secret(),
       DEV_TG_CHAT_ID: secret(),
-      TRELLO_SECRET: secret(),
+      DEV_TRELLO_SECRET: secret(),
       // /task in the dev group (/api/dev-bot): Trello key + token to create cards, and the random
       // secret_token passed to setWebhook for @mavpy_dev_bot.
-      TRELLO_KEY: secret(),
-      TRELLO_TOKEN: secret(),
+      DEV_TRELLO_KEY: secret(),
+      DEV_TRELLO_TOKEN: secret(),
       DEV_TG_WEBHOOK_SECRET: secret(),
       AIRTABLE_TOKEN: secret(),
       AIRTABLE_BASE_ID: secret(),
