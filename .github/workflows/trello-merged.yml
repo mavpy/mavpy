@@ -1,4 +1,5 @@
-# Adds a card to the Trello board's "In review" list each time a PR is merged into main.
+# Adds a card to the Trello board's "Done" list each time a PR is merged into main (a record of
+# what shipped; Done, not "In review", so the working lists stay clear).
 # Needs repo secrets TRELLO_KEY and TRELLO_TOKEN (https://trello.com/power-ups/admin → API key → token).
 name: Trello card on merge
 
@@ -18,7 +19,7 @@ jobs:
           TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
           TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
           BOARD_ID: 6b040d850da6e246efd0abee # Mavpy website
-          LIST_ID: 6b040d9ba836529309f0b292 # "In review" on that board
+          LIST_ID: 6b040d9c54e15d68e356e71d # "Done" on that board
           # PR fields come in through env, never inlined: titles and bodies are untrusted.
           NUMBER: ${{ github.event.pull_request.number }}
           TITLE: ${{ github.event.pull_request.title }}
