@@ -4,11 +4,14 @@
 # Comments made by workflows (GITHUB_TOKEN) don't trigger this, so the preview-link comment stays quiet.
 # Also failed Cloudflare builds: Workers Builds reports as a check run from Cloudflare's app (a Bot
 # sender, hence the special case below). check_run only fires for the workflow file on main.
+# Review requests (CODEOWNERS asks Nikita when a PR leaves draft) @mention the reviewer, which
+# notifies even in a muted group. Telegram usernames come from the repo variable TG_MENTIONS, a JSON
+# map {"github-login": "@telegram_username"} (a variable, not in this file: the repo is public).
 name: Telegram notify
 
 on:
   pull_request:
-    types: [opened, reopened, ready_for_review, closed]
+    types: [opened, reopened, ready_for_review, review_requested, closed]
   pull_request_review:
     types: [submitted]
   issue_comment:
@@ -33,16 +36,22 @@ jobs:
       - env:
           TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          TG_MENTIONS: ${{ vars.TG_MENTIONS || '{}' }}
         run: |
           # Built from the event file with jq: titles and bodies are untrusted, never inlined.
           # Plain text (no parse_mode), so nothing needs escaping.
-          text=$(jq -r --arg ev "$GITHUB_EVENT_NAME" '
+          text=$(jq -r --arg ev "$GITHUB_EVENT_NAME" --argjson tg "$TG_MENTIONS" '
             .sender.login as $who |
-            if $ev == "pull_request" then
+            if $ev == "pull_request" and .action == "review_requested" then
+              .pull_request as $p |
+              (.requested_reviewer.login // .requested_team.name) as $rv |
+              "👀 Review requested: PR #\($p.number): \($p.title)\n\($tg[$rv] // $rv), please review (by \($p.user.login))\n\($p.html_url)"
+            elif $ev == "pull_request" then
               .pull_request as $p |
               (if .action == "closed" then (if $p.merged then "🟣 Merged" else "⚪ Closed" end)
                elif .action == "ready_for_review" then "🟢 Ready for review"
                elif .action == "reopened" then "🟢 Reopened"
+               elif $p.draft then "📝 Draft"
                else "🟢 Opened" end)
               + " PR #\($p.number): \($p.title)\nby \($who)\n\($p.html_url)"
             elif $ev == "pull_request_review" then
