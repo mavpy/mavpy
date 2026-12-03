@@ -14,6 +14,7 @@ export const prerender = false;
 
 type Action = {
   type: string;
+  appCreator?: { id: string } | null; // set when made with an API key, null from the Trello UI
   memberCreator?: { fullName?: string };
   data: {
     card?: { name: string; shortLink: string; due?: string | null };
@@ -53,7 +54,7 @@ const kyiv = (iso: string) =>
     timeStyle: 'short',
   });
 
-export function message({ type, memberCreator, data }: Action) {
+export function message({ type, appCreator, memberCreator, data }: Action) {
   const { card } = data;
   if (!card) return null;
   const who = memberCreator?.fullName ?? 'Someone';
@@ -61,8 +62,8 @@ export function message({ type, memberCreator, data }: Action) {
   const link = `\nhttps://trello.com/c/${card.shortLink}`;
   if (type === 'commentCard')
     return `💬 ${who} on ${name} (${data.list?.name ?? '?'})\n${(data.text ?? '').slice(0, 500)}${link}`;
-  // The merge workflow's cards: the group already gets «🟣 Merged» from GitHub.
-  if (type === 'createCard' && !card.name.startsWith('🍻 PR'))
+  // Cards made with our key are already known to the group: /task gets 👍, merge cards echo «🟣 Merged».
+  if (type === 'createCard' && !appCreator)
     return `🆕 ${who} added ${name} to ${data.list?.name ?? '?'}${link}`;
   if (type === 'updateCard' && data.listAfter)
     return `➡️ ${who} moved ${name}: ${data.listBefore?.name} → ${data.listAfter.name}${link}`;

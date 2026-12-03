@@ -1,6 +1,6 @@
 // @mavpy_dev_bot webhook: `/task <title>` in the dev group adds a card to the Trello Backlog (top).
-// Lines after the first become the description. Success = 👍 on the command; the card link arrives
-// through the Trello webhook (api/trello.ts) as «🆕 … added». Only the dev group is served.
+// Lines after the first become the description. Success = 👍 on the command (api/trello.ts skips
+// «🆕 added» for cards made with our key). Only the dev group is served.
 // Register once: curl https://api.telegram.org/bot$DEV_TG_BOT_TOKEN/setWebhook \
 //   -d url=https://<site>/api/dev-bot -d secret_token=$DEV_TG_WEBHOOK_SECRET -d allowed_updates='["message"]'
 import type { APIRoute } from 'astro';
