@@ -1,10 +1,11 @@
 ---
 // The banana in the hero (Serhii, v3.18.9, 2026-12-03, after his drawn path):
-// 1. It comes up from below the section towards the left, spinning, a little slow-motion;
-// 2. hits the left edge of the screen and rebounds at once like rubber (no stop, a brief squash);
-// 3. flies up and right, slowing down, over «НОВІ» near the header;
-// 4. settles on one letter of «клієнти» — «л» (EN «clients»: «e»; `hero.banana.letter`) with no jolt
-//    (speed and spin ease out to zero), and 0.2s later starts to sway, forever, easing in from still.
+// Cartoon-like physics (round 3): one low gravity, so it slows as it rises and speeds up as it falls.
+// 1. It comes up from below the section towards the left, spinning;
+// 2. hits the left edge of the screen and rebounds at once like rubber (a brief squash);
+// 3. tops out a little above the hero, over the header;
+// 4. drops onto one letter of «клієнти» — «л» (EN «clients»: «e»; `hero.banana.letter`), lands
+//    with a squash and a small rebound, upright, and 0.2s later starts to sway, easing in.
 // Hover (mouse) or tap: a rubbery hop and back onto the letter. The 3rd time it hops higher, falls
 // down behind the trust strip under the hero (the hero clips it) and is gone until a reload.
 // Phones: the same flight, onto the line above «Обсяг і ціна — до старту», away from the edge;
@@ -18,7 +19,10 @@ import { getLang, t } from '../../i18n/utils';
 const { hero } = t(getLang(Astro.url));
 ---
 
-<div aria-hidden="true" class="pointer-events-none absolute inset-0 z-[70]">
+<div
+  aria-hidden="true"
+  class="pointer-events-none absolute inset-0 z-[70] [clip-path:inset(-100vh_-100vw_0_-100vw)]"
+>
   <img
     data-banana
     data-letter={hero.banana.letter}
@@ -52,9 +56,20 @@ const { hero } = t(getLang(Astro.url));
     let r = 0;
     let sx = 1;
     let sy = 1;
+    let st = 0;
+    let va = 0;
     let state: 'idle' | 'move' | 'rest' | 'gone' = 'idle';
     // The motion is a queue of segments; each maps progress k (0…1) to a pose.
-    type Pose = { x: number; y: number; r: number; sx?: number; sy?: number };
+    // st/va: a stretch along the direction of travel (va, degrees), cartoon-style.
+    type Pose = {
+      x: number;
+      y: number;
+      r: number;
+      sx?: number;
+      sy?: number;
+      st?: number;
+      va?: number;
+    };
     type Seg = { T: number; at: (k: number) => Pose };
     let segs: Seg[] = [];
     let segT0 = 0;
@@ -186,6 +201,8 @@ const { hero } = t(getLang(Astro.url));
       const py = h * 0.9;
       img.style.transform =
         `translate(${(x + px).toFixed(2)}px, ${(y + py).toFixed(2)}px) ` +
+        `rotate(${va.toFixed(2)}deg) scale(${(1 + st).toFixed(3)}, ${(1 - st * 0.6).toFixed(3)}) ` +
+        `rotate(${(-va).toFixed(2)}deg) ` +
         `scale(${sx.toFixed(3)}, ${sy.toFixed(3)}) rotate(${(r + extra).toFixed(3)}deg) ` +
         `translate(${-px}px, ${-py}px)`;
     };
@@ -196,6 +213,7 @@ const { hero } = t(getLang(Astro.url));
       y = s.y;
       r = 0;
       sx = sy = 1;
+      st = va = 0;
       state = 'rest';
       landedAt = now;
       swayNow = 0;
@@ -205,7 +223,15 @@ const { hero } = t(getLang(Astro.url));
     const run = (list: Seg[], then: () => void) => {
       // Its first pose before it shows, so it never flashes where it was.
       const p = list[0].at(0);
-      [x, y, r, sx, sy] = [p.x, p.y, p.r, p.sx ?? 1, p.sy ?? 1];
+      [x, y, r, sx, sy, st, va] = [
+        p.x,
+        p.y,
+        p.r,
+        p.sx ?? 1,
+        p.sy ?? 1,
+        p.st ?? 0,
+        p.va ?? 0,
+      ];
       draw();
       segs = list;
       segT0 = performance.now();
@@ -215,53 +241,80 @@ const { hero } = t(getLang(Astro.url));
     };
 
     const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
-    const quad = (a: number, c: number, b: number, k: number) =>
-      (1 - k) * (1 - k) * a + 2 * (1 - k) * k * c + k * k * b;
-    const cubic = (a: number, b: number, c: number, d: number, k: number) => {
-      const v = 1 - k;
-      return (
-        v * v * v * a + 3 * v * v * k * b + 3 * v * k * k * c + k * k * k * d
-      );
-    };
     const easeOut = (k: number) => Math.sin((Math.PI * k) / 2);
     const bump = (k: number) => Math.sin(Math.PI * k); // 0 → 1 → 0
 
-    // The flight from below (see the top of the file).
+    // The flight (v3.18.9 round 3, Serhii: «like a cartoon»). Real ballistics under one low
+    // ("slow-motion") gravity, so it rises slowing down and falls speeding up, as a thrown thing
+    // does. From below it flies up-left to the left edge; the edge flips its horizontal speed
+    // (rubber: a squash as it leaves, a little slower away), the vertical speed carries on, it
+    // tops out a bit above the hero (over the header) and drops onto the letter. The landing is a
+    // squash and a small rebound (follow-through), not a slow-down in the air. The spin follows
+    // the speed and fades out by the landing, so it lands upright. In the air it stretches a
+    // little along the way it moves.
+    const T2 = 1700; // ms from the edge to the letter
     const flight = (to: Spot): Seg[] => {
-      const { w, h, H } = size();
-      const x0 = Math.max(w, to.x + w * 0.4);
-      const y0 = H + 10;
-      const yw = Math.min(H * 0.55, to.y + h * 2); // where it hits the left edge
-      const top = 6; // the peak: just under the hero's top edge
-      // Control points for that peak: the curve's middle is (yw + 6c + to.y) / 8.
-      const peak = (8 * top - yw - to.y) / 6;
-      const xa = to.x * 0.55; // the peak sits between the edge and the letter
-      const rA = -540; // 1.5 fast turns, towards the left
-      const rB = 0; // 1.5 slow turns back the other way: lands upright
+      const { w, h, W, H } = size();
+      const yA = -Math.min(44, H * 0.06); // the top: a little above the hero
+      const yw = Math.max(yA + h, Math.min(H * 0.55, to.y + h * 2)); // where it hits the edge
+      const d1 = Math.sqrt(2 * (yw - yA));
+      const d2 = Math.sqrt(2 * (to.y - yA));
+      const g = ((d1 + d2) / T2) ** 2; // px/ms²: rises yw → yA and falls yA → to.y in T2
+      const vy2 = -Math.sqrt(2 * g * (yw - yA)); // up, as it leaves the edge
+      const vx2 = to.x / T2; // to the right, steady
+      const sy0 = H + 10; // starts just below the hero
+      const t1 = (vy2 + Math.sqrt(vy2 * vy2 + 2 * g * (sy0 - yw))) / g;
+      const vy1 = vy2 - g * t1;
+      const vx1 = -vx2 / 0.8; // faster on the way in: rubber gives back 80%
+      const sx0 = Math.min(W - w, -vx1 * t1);
+      const vx1r = -sx0 / t1;
+      const spin1 = -400 * (t1 / 1000); // turns while flying left (counter-clockwise)
+      let spin2 = ((-spin1 % 360) + 360) % 360; // back to upright, clockwise
+      if (spin2 < 300) spin2 += 360;
+      const stretch = (vx: number, vy: number) => ({
+        st: Math.min(0.08, Math.hypot(vx, vy) * 0.05),
+        va: (Math.atan2(vy, vx) * 180) / Math.PI,
+      });
       return [
-        // 1 → 2: a little slow-motion (v3.18.9 round 2): steady speed, a slight rise, spinning.
+        // 1 → 2: up and left to the edge, slowing as it rises.
         {
-          T: 950,
-          at: (k) => ({
-            x: lerp(x0, 0, k),
-            y: quad(y0, lerp(y0, yw, 0.35), yw, k),
-            r: lerp(0, rA, k),
-          }),
-        },
-        // 2 → 3 → 4: it doesn't stop at the edge: it rebounds at once like rubber (squashed for a
-        // moment as it leaves), flies up and right over «НОВІ», slowing all the way, and settles
-        // on the letter. Speed and turn ease out together to zero at the touch-down.
-        {
-          T: 2000,
+          T: t1,
           at: (k) => {
-            const u = easeOut(k);
-            const hit = k < 0.08 ? bump(k / 0.08) : 0; // the squash while leaving the edge
+            const t = k * t1;
             return {
-              x: cubic(0, xa * 0.7, to.x, to.x, u),
-              y: cubic(yw, peak, peak, to.y, u),
-              r: lerp(rA, rB, u),
-              sx: 1 - 0.2 * hit,
-              sy: 1 + 0.1 * hit,
+              x: sx0 + vx1r * t,
+              y: sy0 + vy1 * t + 0.5 * g * t * t,
+              r: spin1 * k,
+              ...stretch(vx1r, vy1 + g * t),
+            };
+          },
+        },
+        // 2 → 3 → 4: off the edge at once, over the top, down onto the letter.
+        {
+          T: T2,
+          at: (k) => {
+            const t = k * T2;
+            const hit = t < 130 ? bump(t / 130) : 0; // the rubber squash as it leaves
+            return {
+              x: vx2 * t,
+              y: yw + vy2 * t + 0.5 * g * t * t,
+              r: spin1 + spin2 * (1 - (1 - k) * (1 - k)),
+              sx: 1 - 0.24 * hit,
+              sy: 1 + 0.12 * hit,
+              ...(hit ? {} : stretch(vx2, vy2 + g * t)),
+            };
+          },
+        },
+        // 4: touch-down: a squash onto the letter and a small rebound, then still.
+        {
+          T: 320,
+          at: (k) => {
+            const e = Math.exp(-5 * k) * Math.cos(2.6 * Math.PI * k); // damped wobble
+            return {
+              ...to,
+              r: 0,
+              sx: 1 + 0.16 * e * (1 - k),
+              sy: 1 - 0.2 * e * (1 - k),
             };
           },
         },
@@ -358,13 +411,22 @@ const { hero } = t(getLang(Astro.url));
           const p = seg.at(1);
           [x, y, r] = [p.x, p.y, p.r];
           sx = sy = 1;
+          st = va = 0;
           return afterMove();
         }
         seg = segs[0];
         k = (now - segT0) / seg.T;
       }
       const p = seg.at(Math.max(0, k));
-      [x, y, r, sx, sy] = [p.x, p.y, p.r, p.sx ?? 1, p.sy ?? 1];
+      [x, y, r, sx, sy, st, va] = [
+        p.x,
+        p.y,
+        p.r,
+        p.sx ?? 1,
+        p.sy ?? 1,
+        p.st ?? 0,
+        p.va ?? 0,
+      ];
       draw();
     };
 
