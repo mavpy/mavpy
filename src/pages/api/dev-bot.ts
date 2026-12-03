@@ -1,6 +1,7 @@
 // @mavpy_dev_bot webhook: `/task <title>` in the dev group adds a card to the Trello Backlog (top).
 // `#label` / `@member` (first name or Trello username) anywhere on the first line set labels and
-// members; an unknown one gets a reply and no card. Lines after the first become the description. Success = 👍 on the command (api/trello.ts skips
+// members; an unknown one gets a reply and no card. Lines after the first become the description.
+// An image (photo with /task as its caption, or /task replying to a photo) becomes the card cover. Success = 👍 on the command (api/trello.ts skips
 // «🆕 added» for cards made with our key). Only the dev group is served.
 // Register once: curl https://api.telegram.org/bot$DEV_TG_BOT_TOKEN/setWebhook \
 //   -d url=https://<site>/api/dev-bot -d secret_token=$DEV_TG_WEBHOOK_SECRET -d allowed_updates='["message"]'
@@ -23,7 +24,18 @@ type Message = {
   chat: { id: number };
   from?: { first_name?: string };
   text?: string;
+  caption?: string; // a photo's text: "/task …" as a caption
+  photo?: { file_id: string }[]; // sizes, smallest first
+  document?: { file_id: string; mime_type?: string }; // an image sent as a file
+  reply_to_message?: Message;
 };
+
+// Largest photo, or an image sent as a file.
+const imageOf = (m?: Message) =>
+  m?.photo?.at(-1)?.file_id ??
+  (m?.document?.mime_type?.startsWith('image/')
+    ? m.document.file_id
+    : undefined);
 
 // "/task Title #bug @serhii\nmore lines" (or /task@mavpy_dev_bot) → { name, desc, labels, members };
 // null if not a /task. Tags are lowercased and stripped from the name.
@@ -102,6 +114,27 @@ const tg = (method: string, body: object) =>
     body: JSON.stringify(body),
   });
 
+// Telegram file → Trello attachment, shown as the card cover.
+async function attach(cardId: string, fileId: string) {
+  const info = (await (await tg('getFile', { file_id: fileId })).json()) as {
+    result?: { file_path: string };
+  };
+  if (!info.result) throw new Error('Telegram getFile failed');
+  const path = info.result.file_path;
+  const file = await fetch(
+    `https://api.telegram.org/file/bot${DEV_TG_BOT_TOKEN}/${path}`,
+  );
+  if (!file.ok) throw new Error(`Telegram file ${file.status}`);
+  const form = new FormData();
+  form.append('file', await file.blob(), path.split('/').pop());
+  form.append('setCover', 'true');
+  const res = await fetch(
+    `https://api.trello.com/1/cards/${cardId}/attachments?key=${TRELLO_KEY}&token=${TRELLO_TOKEN}`,
+    { method: 'POST', body: form },
+  );
+  if (!res.ok) throw new Error(`Trello ${res.status}`);
+}
+
 export const POST: APIRoute = async ({ request }) => {
   // Fail closed: no secret configured = nobody gets in.
   if (
@@ -112,7 +145,8 @@ export const POST: APIRoute = async ({ request }) => {
     return new Response(null, { status: 401 });
 
   const { message } = (await request.json()) as { message?: Message };
-  const task = message?.text ? parseTask(message.text) : null;
+  const text = message?.text ?? message?.caption;
+  const task = text ? parseTask(text) : null;
   if (!message || !task || String(message.chat.id) !== DEV_TG_CHAT_ID)
     return new Response(null, { status: 200 });
 
@@ -153,6 +187,14 @@ export const POST: APIRoute = async ({ request }) => {
         },
       );
       if (!res.ok) throw new Error(`Trello ${res.status}`);
+      // A photo with /task as its caption, or /task sent as a reply to a photo.
+      const image = imageOf(message) ?? imageOf(message.reply_to_message);
+      if (image) {
+        const card = (await res.json()) as { id: string };
+        await attach(card.id, image).catch((e: Error) =>
+          reply(`Card added, but the image failed: ${e.message}`),
+        );
+      }
       await tg('setMessageReaction', {
         chat_id: message.chat.id,
         message_id: message.message_id,
