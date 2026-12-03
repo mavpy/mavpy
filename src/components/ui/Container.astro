@@ -1,5 +1,6 @@
 ---
-// The design's page column: 1280 units on desktop (scales with --u), 20px gutters below 1200px.
+// The design's page column: 1280 units on desktop (scales with --u); gutters 20px on phones,
+// 32–48px on tablets (v3.19).
 // The hero and every section share this one width.
 interface Props {
   as?: 'div' | 'header' | 'footer' | 'nav';
@@ -8,6 +9,11 @@ interface Props {
 const { as: Tag = 'div', class: className } = Astro.props;
 ---
 
-<Tag class:list={['mx-auto w-[calc(100%-40px)] desk:w-site', className]}>
+<Tag
+  class:list={[
+    'mx-auto w-[calc(100%-40px)] tab:w-[calc(100%-2*clamp(32px,4.5vw,48px))] desk:w-site',
+    className,
+  ]}
+>
   <slot />
 </Tag>

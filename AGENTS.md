@@ -68,7 +68,7 @@ Components stay presentational: copy comes in through props or `t()`. **No hard-
 
 ## Quality bar
 
-- Mobile-first. Check at 375, 768, 1280 and 1440 px against the frames
+- Mobile-first. Check at 375, 768, 1024, 1280 and 1440 px. Breakpoints: `tab:` 601+, `desk:` 1024+ (v3.19; was 1200); 601–1199 has its own --u and text floors in `global.css`
 - Semantic HTML, one `h1` per page, alt text on images, visible focus states, a keyboard-usable menu, and `prefers-reduced-motion` respected
 - Lighthouse 95+ on all four scores, for both languages
 - SEO: sitemap (`@astrojs/sitemap` with i18n), robots.txt, OG image, favicon set, canonical URLs

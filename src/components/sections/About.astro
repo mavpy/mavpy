@@ -44,7 +44,7 @@ const photo = (name: string) =>
                 src={src}
                 alt={m.name}
                 widths={[480, 720, 960]}
-                sizes="(min-width: 1200px) 28vw, (min-width: 601px) 440px, calc(100vw - 72px)"
+                sizes="(min-width: 1024px) 28vw, (min-width: 601px) 440px, calc(100vw - 72px)"
                 class="aspect-[4/5] w-full rounded-[12px] border border-amber-500 bg-warm-100 object-cover object-[50%_20%] tab:max-desk:max-w-[440px] desk:object-[50%_15%]"
               />
               <div class="flex w-full flex-col justify-between gap-[max(24px,calc(32*var(--u)))]">
@@ -65,7 +65,7 @@ const photo = (name: string) =>
                     <span class="text-text-2">{m.role}</span>
                   </p>
                   <div class="mt-[max(16px,calc(20*var(--u)))] grid grid-cols-2 gap-[8px] border-t border-line pt-[max(16px,calc(20*var(--u)))] desk:flex desk:flex-wrap">
-                    <p class="col-span-full w-full font-mono text-[13px] max-tab:text-[14px] text-text-3">
+                    <p class="col-span-full w-full font-mono text-[13px] max-tab:text-[14px] tab:max-desk:text-[15px] text-text-3">
                       {team.what}
                     </p>
                     <ul class="contents">
@@ -106,7 +106,7 @@ const photo = (name: string) =>
             />
             <span class="min-w-0">
               <strong class="block font-medium text-black">{m.name}</strong>
-              <em class="block font-mono text-[13px] max-tab:text-[14px] text-text-3 not-italic max-desk:hidden">
+              <em class="block font-mono text-[13px] max-tab:text-[14px] tab:max-desk:text-[15px] text-text-3 not-italic max-desk:hidden">
                 {m.role}
               </em>
             </span>

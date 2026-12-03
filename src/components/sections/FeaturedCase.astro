@@ -1,6 +1,6 @@
 ---
 // Featured case (design .v-fc): one white card, text left (5fr) and the site's screenshot
-// right (7fr). Below 1200px the text column dissolves (display: contents) so the screenshot can sit
+// right (7fr). Below 1024px the text column dissolves (display: contents) so the screenshot can sit
 // between the intro and the stats. Phones: the stats stack, figure left and label right.
 import Arrow from '../ui/Arrow.astro';
 import { Image } from 'astro:assets';
@@ -21,7 +21,7 @@ const { featured: f } = t(getLang(Astro.url));
       class="flex flex-col rounded-[16px] border border-line bg-snow p-[max(20px,calc(48*var(--u)))] desk:grid desk:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] desk:gap-[max(32px,calc(80*var(--u)))]"
     >
       <div class="contents desk:flex desk:h-full desk:flex-col desk:items-start">
-        <p class="order-1 mb-[max(16px,calc(24*var(--u)))] font-mono text-[max(13px,calc(16*var(--u)))] max-tab:text-[14px] text-text-3">
+        <p class="order-1 mb-[max(16px,calc(24*var(--u)))] font-mono text-[max(13px,calc(16*var(--u)))] max-tab:text-[14px] tab:max-desk:text-[15px] text-text-3">
           {f.label}
         </p>
         <h2 class="order-2 font-head text-h2 leading-none font-bold tracking-[-0.02em] text-black">
@@ -68,7 +68,7 @@ const { featured: f } = t(getLang(Astro.url));
           src={shot}
           alt={f.shotAlt}
           widths={[600, 1000, 1600]}
-          sizes="(min-width: 1200px) 55vw, 100vw"
+          sizes="(min-width: 1024px) 55vw, 100vw"
           class="block h-auto w-full bg-warm-100"
         />
       </a>

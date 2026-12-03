@@ -1,8 +1,8 @@
 ---
 // The design's .v-head: h2 + lead on the left (9fr), a small mono label on the right (3fr).
-// Below 1200px it stacks, label first (that's also the DOM order, so screen readers match mobile).
+// Below 1024px it stacks, label first (that's also the DOM order, so screen readers match mobile).
 // Slides in with the cards (data-ri, reveal.ts). dark: colours for the dark Cases section.
-// A \n in the title is a forced line break from 1200px, as the design's <br> (hidden below that).
+// A \n in the title is a forced line break from 1024px, as the design's <br> (hidden below that).
 interface Props {
   label: string;
   title: string;
@@ -18,7 +18,7 @@ const { label, title, lead, dark = false } = Astro.props;
 >
   <p
     class:list={[
-      'font-mono text-[max(13px,calc(16*var(--u)))] max-tab:text-[14px] desk:order-2 desk:text-right',
+      'font-mono text-[max(13px,calc(16*var(--u)))] max-tab:text-[14px] tab:max-desk:text-[15px] desk:order-2 desk:text-right',
       dark ? 'text-[#b9b9b4]' : 'text-text-3',
     ]}
   >

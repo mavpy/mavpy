@@ -92,9 +92,10 @@
 
   --ease-mv: cubic-bezier(0.2, 0.7, 0.2, 1);
 
-  /* The design's breakpoints, mobile-first: tablet from 601px, desktop from 1200px. */
+  /* The design's breakpoints, mobile-first: tablet from 601px, desktop layout from 1024px (v3.19;
+     was 1200 — iPad landscape now gets the desktop layout, see the tablet block in the base layer). */
   --breakpoint-tab: 37.5625rem;
-  --breakpoint-desk: 75rem;
+  --breakpoint-desk: 64rem;
 
   /* Sticky header height; sections scroll to just below it. */
   --spacing-head: max(72px, calc(108 * var(--u)));
@@ -217,6 +218,36 @@
 @layer base {
   :root {
     --u: min(1px, calc(100vw / 1920));
+  }
+
+  /* Tablets (601–1199px, v3.19). It used to be the phone layout stretched, with phone-size type
+     (--u ≈ 0.4 at 768, so every max() fell to its phone floor).
+     - 601–1023 (iPad portrait): the stacked layout, with a bigger --u (0.7 → 0.8) so headings and
+       spacing grow, and tablet floors for the text tokens.
+     - 1024–1199 (iPad landscape, small laptops): the desktop layout (desk: starts at 1024 now),
+       with the page column = the screen minus 48px each side (--u from it), and the same text
+       floors. From 1200 the desktop frame as before. */
+  @media (width >= 37.5625rem) and (width < 75rem) {
+    :root {
+      --text-lead: clamp(19px, 2.3vw, 22px);
+      --text-body: clamp(17px, 2.1vw, 19px);
+      --text-small: clamp(15px, 1.8vw, 17px);
+      --text-quote: clamp(20px, 2.5vw, 24px);
+      --spacing-g: clamp(16px, 2.2vw, 24px);
+    }
+    :root body {
+      font-size: clamp(17px, 2.1vw, 19px);
+    }
+  }
+  @media (width >= 37.5625rem) and (width < 64rem) {
+    :root {
+      --u: clamp(0.7px, calc(100vw / 1280), 0.8px);
+    }
+  }
+  @media (width >= 64rem) and (width < 75rem) {
+    :root {
+      --u: calc((100vw - 96px) / 1280);
+    }
   }
 
   /* Phones: small copy (card captions, stats labels) at 15px for reading on a phone (2026-11-28). */
@@ -372,7 +403,7 @@
 }
 
 /* Process rows (Process.astro): once a row has landed (.ri-in), its amber line draws (down on
-   desktop, across below 1200px) and the detail fades in, 350ms behind the row's own reveal. */
+   desktop, across below 1024px) and the detail fades in, 350ms behind the row's own reveal. */
 @layer components {
   .ri .flow-side::before {
     transform: scaleX(0);
@@ -384,7 +415,7 @@
     opacity: 0;
     transition: opacity 0.9s ease-in-out calc(var(--ri, 0) * 120ms + 350ms);
   }
-  @media (width >= 1200px) {
+  @media (width >= 64rem) {
     .ri .flow-side::before {
       transform: scaleY(0);
       transform-origin: 50% 0;

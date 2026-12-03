@@ -34,9 +34,9 @@ const chip =
   </legend>
   <div
     class:list={[
-      // rows: one per line; computers: two per line (v3.18.9, the call times).
+      // rows: one per line on phones; two per line from tablets (v3.18.9 computers, v3.19 tablets).
       rows
-        ? 'grid grid-cols-1 gap-[8px] desk:grid-cols-2'
+        ? 'grid grid-cols-1 gap-[8px] tab:grid-cols-2'
         : 'flex flex-wrap gap-[8px]',
     ]}
   >
