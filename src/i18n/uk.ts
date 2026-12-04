@@ -228,21 +228,21 @@ export const uk: Dict = {
           'Serhii is strong in communication, super fast in delivering the scope, overdelivers and is a real professional. Gladly recommend.',
         lang: 'en', // Upwork review, kept in the original
       },
-      // Nikita's Upwork reviews (2026-12-04). TODO(photo): wellb, lightbeam, zach, evoke and remzi
-      // are Unsplash stock placeholders, not the clients; replace before release. Aldo: initials;
-      // drop <avatar>.png into src/assets/v3/reviews/ to replace them.
+      // Nikita's Upwork reviews (2026-12-04). TODO(photo): all seven avatars are Unsplash
+      // stock placeholders, not the clients; replace before release (same file name in
+      // src/assets/v3/reviews/).
       {
         avatar: 'review-aldo',
         name: 'Aldo T.',
-        project: 'Оновлення сайту',
+        project: 'Credience · Оновлення сайту',
         quote:
           'Nikita is so good at his job and listening to you that it is a joy to pay him more as he finds new things to fix that you didn’t even think needed fixing. He never fixes one thing and breaks another thing, he just keeps fixing things.',
         lang: 'en',
       },
       {
-        avatar: 'review-aldo',
+        avatar: 'review-hans',
         name: 'Hans S.',
-        project: 'SEO-доопрацювання',
+        project: 'Credience · SEO-доопрацювання',
         quote:
           'Whenever I need anything uplifted on any of my sites, I look at no one other than Nikita. He is that good, and I myself am a developer.',
         lang: 'en',
@@ -282,7 +282,7 @@ export const uk: Dict = {
       {
         avatar: 'review-remzi',
         name: 'Remzi D.',
-        project: 'Правки сайту',
+        project: 'Dirty Money · Правки сайту',
         quote:
           'Great working with Nikita. Very professional and prompt in his response. Will definitely hire again.',
         lang: 'en',
