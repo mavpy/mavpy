@@ -1,6 +1,6 @@
 ---
 // Testimonials: the reviews run left in an endless line (the trust
-// strip's marquee, slower: 225s a loop, v3.20; was 150s), paused on hover, still with reduced motion.
+// strip's marquee, slower: 320s a loop, v3.20; was 150s), paused on hover, still with reduced motion.
 // Two copies of the cards (the -50% marquee loops over one copy; ten cards already overflow 1920px);
 // only the first copy is exposed to screen readers. Reviews without a photo get initials.
 // Phones: no running line; one card at a time with the design's ← 1 / N → pager, looping (no swipe,
@@ -48,7 +48,7 @@ const initials = (name: string) =>
     <ul
       aria-label={r.listLabel}
       data-row
-      class="flex w-max transition-transform duration-500 ease-mv motion-reduce:transition-none [animation-delay:-45s] [animation-duration:225s] hover:[animation-play-state:paused] tab:motion-safe:animate-marquee"
+      class="flex w-max transition-transform duration-500 ease-mv motion-reduce:transition-none [animation-delay:-64s] [animation-duration:320s] hover:[animation-play-state:paused] tab:motion-safe:animate-marquee"
     >
       {[0, 1].map((copy) =>
         r.items.map((item, i) => (

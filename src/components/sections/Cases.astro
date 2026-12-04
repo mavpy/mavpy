@@ -1,9 +1,9 @@
 ---
-// Cases: dark section, an accordion of case rows on <details name="cases">: the browser keeps one
-// case open at a time and handles keyboard and ARIA state. Open/close animate in CSS (.case in
-// global.css, needs `interpolate-size`; other browsers snap). The whole row toggles (not just the
-// round button). The first case is open from the start.
-// The script below (v3.20): a case that is off screen closes at once, without animation.
+// Cases: dark section, an accordion of case rows on <details> (keyboard and ARIA state from the
+// browser). One case open at a time; the open/close animation runs in the script below (Web
+// Animations, the same in every browser: Safari can't animate <details> in CSS). Without JS the
+// rows still open and close, just without animation. The whole row toggles (not just the round
+// button). The first case is open from the start.
 import Arrow from '../ui/Arrow.astro';
 import { Image } from 'astro:assets';
 import Button from '../ui/Button.astro';
@@ -37,7 +37,6 @@ const shot = (name: string) =>
       {cases.items.map((c, i) => (
         <details
           data-ri
-          name="cases"
           open={i === 0}
           class="case group border-b border-white/16"
         >
@@ -64,61 +63,63 @@ const shot = (name: string) =>
                 fill="none"
                 stroke="currentColor"
                 stroke-width="1.6"
-                class="transition-transform duration-300 ease-mv group-open:rotate-45"
+                class="transition-transform duration-300 ease-mv group-[[open]:not([data-closing])]:rotate-45"
               >
                 <path d="M9 2v14M2 9h14" />
               </svg>
             </span>
           </summary>
 
-          <div class="mb-[max(24px,calc(40*var(--u)))] grid items-stretch gap-g rounded-[16px] bg-[#363636] p-[14px] desk:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] desk:p-[max(16px,calc(24*var(--u)))]">
-            <div class="overflow-hidden rounded-[12px] [--d:0.15s] group-open:motion-safe:animate-rise-in desk:relative desk:min-h-[calc(560*var(--u))]">
-              <Image
-                src={shot(c.shot)}
-                alt={c.name}
-                widths={[600, 1000, 1600]}
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                class="block h-auto w-full rounded-[10px] desk:absolute desk:inset-0 desk:h-full desk:object-cover desk:object-top"
-              />
-            </div>
-            <div class="flex flex-col gap-[max(22px,calc(30*var(--u)))]">
-              <dl class="grid gap-[22px]">
-                {cases.facts.map((dt, k) => (
-                  <div>
-                    <dt class="inline-block rounded-[4px] bg-white/12 px-[10px] py-[4px] text-[max(13px,calc(15*var(--u)))] max-tab:text-[14px] tab:max-desk:text-[15px] font-bold tracking-[0.02em] text-snow uppercase">
-                      {dt}
-                    </dt>
-                    <dd
-                      class:list={[
-                        'mt-[10px] text-body leading-[1.5] [&_b]:font-bold [&_b]:text-snow',
-                        k === 2 ? 'font-medium text-snow' : 'text-[#ededeb]',
-                      ]}
-                      set:html={c.facts[k]}
-                    />
-                  </div>
-                ))}
-              </dl>
-              <p class="mt-auto flex flex-wrap items-center gap-x-[16px] gap-y-[12px] pt-[max(24px,calc(32*var(--u)))]">
-                <Button
-                  href={c.url}
-                  target="_blank"
-                  rel="noopener"
-                  tone="outline"
-                  class="max-tab:w-full"
-                >
-                  {cases.live}
-                  <span class="sr-only">: {c.name}</span>
-                  <span
-                    aria-hidden="true"
-                    class="inline-flex transition-transform duration-200 ease-mv group-hover/btn:translate-x-[5px]"
+          <div data-panel class="overflow-hidden">
+            <div class="mb-[max(24px,calc(40*var(--u)))] grid items-stretch gap-g rounded-[16px] bg-[#363636] p-[14px] desk:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] desk:p-[max(16px,calc(24*var(--u)))]">
+              <div class="overflow-hidden rounded-[12px] [--d:0.15s] group-open:motion-safe:animate-rise-in desk:relative desk:min-h-[calc(560*var(--u))]">
+                <Image
+                  src={shot(c.shot)}
+                  alt={c.name}
+                  widths={[600, 1000, 1600]}
+                  sizes="(min-width: 1024px) 50vw, 100vw"
+                  class="block h-auto w-full rounded-[10px] desk:absolute desk:inset-0 desk:h-full desk:object-cover desk:object-top"
+                />
+              </div>
+              <div class="flex flex-col gap-[max(22px,calc(30*var(--u)))]">
+                <dl class="grid gap-[22px]">
+                  {cases.facts.map((dt, k) => (
+                    <div>
+                      <dt class="inline-block rounded-[4px] bg-white/12 px-[10px] py-[4px] text-[max(13px,calc(15*var(--u)))] max-tab:text-[14px] tab:max-desk:text-[15px] font-bold tracking-[0.02em] text-snow uppercase">
+                        {dt}
+                      </dt>
+                      <dd
+                        class:list={[
+                          'mt-[10px] text-body leading-[1.5] [&_b]:font-bold [&_b]:text-snow',
+                          k === 2 ? 'font-medium text-snow' : 'text-[#ededeb]',
+                        ]}
+                        set:html={c.facts[k]}
+                      />
+                    </div>
+                  ))}
+                </dl>
+                <p class="mt-auto flex flex-wrap items-center gap-x-[16px] gap-y-[12px] pt-[max(24px,calc(32*var(--u)))]">
+                  <Button
+                    href={c.url}
+                    target="_blank"
+                    rel="noopener"
+                    tone="outline"
+                    class="max-tab:w-full"
                   >
-                    <Arrow />
+                    {cases.live}
+                    <span class="sr-only">: {c.name}</span>
+                    <span
+                      aria-hidden="true"
+                      class="inline-flex transition-transform duration-200 ease-mv group-hover/btn:translate-x-[5px]"
+                    >
+                      <Arrow />
+                    </span>
+                  </Button>
+                  <span class="font-mono text-[max(13px,calc(15*var(--u)))] max-tab:text-[14px] tab:max-desk:text-[15px] text-[#9a9a96]">
+                    {c.host}
                   </span>
-                </Button>
-                <span class="font-mono text-[max(13px,calc(15*var(--u)))] max-tab:text-[14px] tab:max-desk:text-[15px] text-[#9a9a96]">
-                  {c.host}
-                </span>
-              </p>
+                </p>
+              </div>
             </div>
           </div>
         </details>
@@ -128,15 +129,18 @@ const shot = (name: string) =>
 </section>
 
 <script>
-  // Off-screen cases (v3.20, Serhii). The list has scroll anchoring off ([overflow-anchor:none]),
-  // so it behaves the same in every browser (Safari has none); when a case above the screen closes,
-  // the scroll is moved by the height it lost, so what's on screen stays put.
-  // - A case that has been on screen and scrolled out of view closes at once, unanimated.
-  // - Opening a case while the open one is above the screen: if it's out of view, it closes at
-  //   once; if its bottom is still on screen, it closes with its animation while the scroll follows
-  //   it frame by frame, so the row you tapped stays where it was. Both on screen: plain accordion.
+  // Accordion (v3.20, Serhii): one case open at a time, opening and closing animate the panel's
+  // height and opacity (0.7s, soft in and out). Off-screen cases close at once, unanimated: when a
+  // case that has been on screen scrolls out of view, and when the open case is wholly above the
+  // screen as another opens. If the open case's bottom is still on screen, it animates shut and the
+  // scroll follows it frame by frame, so the row you tapped stays where it was. Whenever a case
+  // above the screen shrinks, the scroll moves by what it lost: what's on screen stays put (scroll
+  // anchoring is off on the list, [overflow-anchor:none], so every browser does the same).
   const cases = [...document.querySelectorAll<HTMLDetailsElement>('.case')];
-  const CLOSE = 700; // .case::details-content in global.css
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const EASE = 'cubic-bezier(0.37, 0, 0.63, 1)';
+  const panel = (d: HTMLDetailsElement) =>
+    d.querySelector<HTMLElement>('[data-panel]')!;
 
   // instant: the page has scroll-behavior: smooth. The browser rounds each step to whole pixels;
   // `carry` keeps the rest for the next one, or the row drifts.
@@ -147,27 +151,56 @@ const shot = (name: string) =>
     carry = carry - px - (scrollY - y);
   };
 
+  // Animates the panel from where it is now (or from shut, for a case that was closed) to open (1)
+  // or shut (0). No movement with reduced motion.
+  const animate = (d: HTMLDetailsElement, to: 0 | 1, fromShut = false) => {
+    const p = panel(d);
+    const from = fromShut
+      ? { height: '0px', opacity: 0 }
+      : { height: `${p.offsetHeight}px`, opacity: getComputedStyle(p).opacity };
+    p.getAnimations().forEach((a) => a.cancel());
+    return p.animate(
+      [from, { height: `${to ? p.scrollHeight : 0}px`, opacity: to }],
+      { duration: reduce.matches ? 0 : 700, easing: EASE, fill: 'forwards' },
+    );
+  };
+
+  const open = (d: HTMLDetailsElement) => {
+    const fromShut = !d.open;
+    delete d.dataset.closing;
+    d.open = true;
+    const run = animate(d, 1, fromShut);
+    run.onfinish = () => run.cancel(); // back to the natural height
+  };
+
+  const close = (d: HTMLDetailsElement, keepAbove = false) => {
+    const run = animate(d, 0);
+    d.dataset.closing = '';
+    let height = d.offsetHeight;
+    carry = 0;
+    const follow = () => {
+      if (keepAbove) scrollUp(height - d.offsetHeight);
+      height = d.offsetHeight;
+      if ('closing' in d.dataset) requestAnimationFrame(follow);
+    };
+    requestAnimationFrame(follow);
+    run.onfinish = () => {
+      delete d.dataset.closing;
+      d.open = false;
+      run.cancel();
+      if (keepAbove) scrollUp(height - d.offsetHeight);
+    };
+  };
+
   const snapShut = (d: HTMLDetailsElement) => {
     const above = d.getBoundingClientRect().top < 0;
     const height = d.offsetHeight;
-    d.classList.add('snap');
+    panel(d)
+      .getAnimations()
+      .forEach((a) => a.cancel());
+    delete d.dataset.closing;
     d.open = false;
-    const lost = height - d.offsetHeight; // reading the height applies the close now, unanimated
-    if (above) scrollUp(lost);
-    requestAnimationFrame(() => d.classList.remove('snap'));
-  };
-
-  const glideShut = (d: HTMLDetailsElement) => {
-    const start = performance.now();
-    let height = d.offsetHeight;
-    carry = 0;
-    d.open = false;
-    const frame = (now: number) => {
-      scrollUp(height - d.offsetHeight);
-      height = d.offsetHeight;
-      if (now - start < CLOSE + 100) requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
+    if (above) scrollUp(height - d.offsetHeight);
   };
 
   // Only a case that has been on screen and left it (the first one, open from the start, waits
@@ -177,20 +210,28 @@ const shot = (name: string) =>
     for (const { target, isIntersecting } of entries) {
       const d = target as HTMLDetailsElement;
       if (isIntersecting) seen.add(d);
-      else if (d.open && seen.has(d)) snapShut(d);
+      else if (d.open && seen.has(d) && !('closing' in d.dataset)) snapShut(d);
     }
   });
 
   for (const d of cases) {
     watch.observe(d);
     d.querySelector('summary')!.addEventListener('click', (e) => {
-      const open = cases.find((c) => c.open && c !== d);
-      const box = open?.getBoundingClientRect();
-      if (d.open || !open || !box || box.top >= 0) return; // the browser does it
       e.preventDefault();
-      if (box.bottom > 0) glideShut(open);
-      else snapShut(open);
-      d.open = true;
+      if (d.open && !('closing' in d.dataset)) return close(d);
+      // a closed case, or one still closing (reopens from where it is):
+      const other = cases.find(
+        (c) => c !== d && c.open && !('closing' in c.dataset),
+      );
+      const box = other?.getBoundingClientRect();
+      if (other && box) {
+        if (box.top >= 0)
+          close(other); // on screen: plain accordion
+        else if (box.bottom > 0)
+          close(other, true); // only its bottom shows: keep the tapped row still
+        else snapShut(other);
+      }
+      open(d);
     });
   }
 </script>
