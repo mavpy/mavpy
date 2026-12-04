@@ -1,13 +1,12 @@
 import type { APIRoute } from 'astro';
 
-// TODO(M8): set to true once the real domain is live (see TASKS.md). Until then the preview
-// stays out of search results: placeholder copy shouldn't get indexed under the workers.dev preview.
-const indexable = false;
+// Rendered per request: only the canonical host (`site`, mavpy.dev) is indexable. workers.dev and
+// branch previews serve the same pages, so they get Disallow and never compete in search results.
+export const prerender = false;
 
-// Built from `site`, so the sitemap URL follows the domain when it changes (M8).
-export const GET: APIRoute = ({ site }) =>
+export const GET: APIRoute = ({ site, url }) =>
   new Response(
-    indexable
+    url.host === site?.host
       ? `User-agent: *\nAllow: /\n\nSitemap: ${new URL('sitemap-index.xml', site)}\n`
       : 'User-agent: *\nDisallow: /\n',
   );
