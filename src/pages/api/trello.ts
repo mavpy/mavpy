@@ -78,7 +78,7 @@ export function message({ type, appCreator, memberCreator, data }: Action) {
   if (type === 'createCard' && !appCreator)
     return `🆕 ${who} added ${name} to ${list(data.list?.name)}`;
   if (type === 'updateCard' && data.listAfter)
-    return `${data.listAfter.name === 'Done' ? '🎉' : '➡️'} ${who} moved ${name}:\n${list(data.listBefore?.name)} → ${list(data.listAfter.name)}`;
+    return `${data.listAfter.name === 'Done' ? '🎉' : '➡️'} ${who} moved\n${name}:\n${list(data.listBefore?.name)} → ${list(data.listAfter.name)}`;
   if (type === 'updateCard' && data.old && 'due' in data.old)
     return `📅 ${who} due ${name}: <b>${card.due ? kyiv(card.due) : 'removed'}</b>`;
   return null; // reorders within a list, labels, members, etc.
