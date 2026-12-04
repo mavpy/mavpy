@@ -151,6 +151,9 @@ export const en = {
     live: 'Open live site',
     // facts: before, what we did, after. HTML: <b> marks the key figures.
     items: [
+      // Order (v3.20, Serhii 04.12): Doctor LOR 2nd, Unilake 3rd, Unit Surface above Art Opening Minds,
+      // Old Road above The Nook; Gvozdi last (undecided). Nikita's cases: own domains only.
+      // TODO(copy): Nikita to confirm the facts of his cases.
       {
         name: 'Aurelia Dental',
         kind: 'Premium dentistry · Antalya',
@@ -161,32 +164,6 @@ export const en = {
           'Patients from abroad choose a clinic remotely and fear pain and hidden costs.',
           'A calm, photo-led design and a fear-free promise. A <b>free online consultation</b> before the flight. Only <b>two actions</b>: book or consult.',
           'Patients book the consultation <b>before they travel</b>. The site answers the questions the team used to repeat on every call.',
-        ],
-      },
-      // Nikita's cases (2026-12-04), own domains only. TODO(copy): Nikita to confirm the facts.
-      // Old Road and Gvozdi (Nikita's own products) are at the end of the list.
-      {
-        name: 'Art Opening Minds',
-        kind: 'Film-based mental health classes for colleges',
-        shot: 'case-art-opening-minds',
-        url: 'https://artopeningminds.org/',
-        host: 'artopeningminds.org',
-        facts: [
-          'A nonprofit with short-film classes on student mental health needed a site colleges would trust and instructors could teach from.',
-          'A Next.js site with a browsable <b>curriculum library</b>: every class comes with a script, slides and notes. Separate logins for <b>instructors</b> and <b>participants</b>.',
-          'Educators try the whole curriculum <b>free during the beta</b> and run a class straight from the site.',
-        ],
-      },
-      {
-        name: 'SRT',
-        kind: 'Chronic pain therapy',
-        shot: 'case-srt-therapy',
-        url: 'https://srt-bf60b5.webflow.io/',
-        host: 'srt-bf60b5.webflow.io',
-        facts: [
-          'Clients come after years of pain and failed treatments. Booking took <b>half the administrator’s day</b>.',
-          'The method explained step by step, <b>10+ years</b> of practice on the first screen. Online booking synced with the calendar.',
-          'Booking runs on its own. The administrator got <b>half a day back</b>.',
         ],
       },
       {
@@ -214,15 +191,15 @@ export const en = {
         ],
       },
       {
-        name: 'The Nook',
-        kind: '12-room hotel by the sea',
-        shot: 'case-the-nook',
-        url: 'https://the-nook----premium-coastal-coliving-we.webflow.io/',
-        host: 'the-nook.webflow.io',
+        name: 'SRT',
+        kind: 'Chronic pain therapy',
+        shot: 'case-srt-therapy',
+        url: 'https://srt-bf60b5.webflow.io/',
+        host: 'srt-bf60b5.webflow.io',
         facts: [
-          'Guests saw just another beach hotel, and rooms stood empty <b>off-season</b>.',
-          'New positioning for remote workers: “Work by the sea. Rest with purpose.” Quiet workspace, open <b>all year</b>, long-stay packages.',
-          'The off-season has its own guests: remote workers who stay for <b>weeks, not days</b>.',
+          'Clients come after years of pain and failed treatments. Booking took <b>half the administrator’s day</b>.',
+          'The method explained step by step, <b>10+ years</b> of practice on the first screen. Online booking synced with the calendar.',
+          'Booking runs on its own. The administrator got <b>half a day back</b>.',
         ],
       },
       {
@@ -238,6 +215,18 @@ export const en = {
         ],
       },
       {
+        name: 'Art Opening Minds',
+        kind: 'Film-based mental health classes for colleges',
+        shot: 'case-art-opening-minds',
+        url: 'https://artopeningminds.org/',
+        host: 'artopeningminds.org',
+        facts: [
+          'A nonprofit with short-film classes on student mental health needed a site colleges would trust and instructors could teach from.',
+          'A Next.js site with a browsable <b>curriculum library</b>: every class comes with a script, slides and notes. Separate logins for <b>instructors</b> and <b>participants</b>.',
+          'Educators try the whole curriculum <b>free during the beta</b> and run a class straight from the site.',
+        ],
+      },
+      {
         name: 'Old Road',
         kind: 'Online tea shop · e-commerce',
         shot: 'case-old-road',
@@ -247,6 +236,18 @@ export const en = {
           'Rare teas come in small batches: the shop can’t sell the same cake twice or lose an order when a payment hangs.',
           'A full store on Next.js: <b>Stripe Checkout</b>, accounts, a Postgres catalogue and an <b>admin dashboard</b>. Stock is reserved at checkout, payment webhooks are safe to repeat.',
           'Every paid order is recorded <b>exactly once</b>, and a cake sold out in one tab can’t be bought in another.',
+        ],
+      },
+      {
+        name: 'The Nook',
+        kind: '12-room hotel by the sea',
+        shot: 'case-the-nook',
+        url: 'https://the-nook----premium-coastal-coliving-we.webflow.io/',
+        host: 'the-nook.webflow.io',
+        facts: [
+          'Guests saw just another beach hotel, and rooms stood empty <b>off-season</b>.',
+          'New positioning for remote workers: “Work by the sea. Rest with purpose.” Quiet workspace, open <b>all year</b>, long-stay packages.',
+          'The off-season has its own guests: remote workers who stay for <b>weeks, not days</b>.',
         ],
       },
       {

@@ -1,13 +1,16 @@
 ---
 // Testimonials: the reviews run left in an endless line (the trust
-// strip's marquee, slower), paused on hover, still with reduced motion.
+// strip's marquee, slower: 320s a loop, v3.20; was 150s), paused on hover, still with reduced motion.
 // Two copies of the cards (the -50% marquee loops over one copy; ten cards already overflow 1920px);
 // only the first copy is exposed to screen readers. Reviews without a photo get initials.
 // Phones: no running line; one card at a time with the design's ← 1 / N → pager, looping (no swipe,
 // Serhii 2026-11-28). The script slides the row to the current card.
-// The hero's banana lies on top of the 3rd card and rides along with the line (desktop and tablet,
-// v3.18.4): the 3rd, because the 1st leaves the screen before anyone gets here. The row gets room
-// above the cards for it (padding, cancelled by a negative margin, so nothing moves).
+// The hero's banana lies on top of every 3rd card (3rd, 6th, 9th…; v3.20, was only the 3rd since
+// v3.18.4) and rides along with the line (desktop and tablet). Counted inside each copy, so where
+// the line loops (last card → first) the gap is 3–5 cards for any number of reviews: never closer
+// than every 3rd. The row gets room above the cards for it (padding, cancelled by a negative
+// margin, so nothing moves).
+// Shift + mouse wheel (or a sideways trackpad swipe) over the line scrolls it that way (v3.20).
 import Arrow from '../ui/Arrow.astro';
 import banana from '../../assets/v3/banana.svg?url';
 import { Image } from 'astro:assets';
@@ -45,7 +48,7 @@ const initials = (name: string) =>
     <ul
       aria-label={r.listLabel}
       data-row
-      class="flex w-max transition-transform duration-500 ease-mv motion-reduce:transition-none [animation-delay:-30s] [animation-duration:150s] hover:[animation-play-state:paused] tab:motion-safe:animate-marquee"
+      class="flex w-max transition-transform duration-500 ease-mv motion-reduce:transition-none [animation-delay:-64s] [animation-duration:320s] hover:[animation-play-state:paused] tab:motion-safe:animate-marquee"
     >
       {[0, 1].map((copy) =>
         r.items.map((item, i) => (
@@ -56,7 +59,7 @@ const initials = (name: string) =>
               copy && 'max-tab:hidden',
             ]}
           >
-            {i === 2 && (
+            {i % 3 === 2 && (
               <img
                 src={banana}
                 alt=""
@@ -155,5 +158,27 @@ const initials = (name: string) =>
     next.onclick = () => show(i + 1);
     addEventListener('resize', () => show(i));
     show(0);
+
+    // Shift + wheel / sideways swipe: move the marquee by that many pixels, by moving its animation
+    // time (one copy's width = one full run of `duration`), so it keeps looping seamlessly and
+    // carries on from there. Only where the line runs (601px+, no reduced motion).
+    box.addEventListener(
+      'wheel',
+      (e) => {
+        const run = row.getAnimations()[0];
+        const sideways = Math.abs(e.deltaX) > Math.abs(e.deltaY);
+        if (!run || !(e.shiftKey || sideways)) return;
+        const lines =
+          e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerWidth : 1;
+        const px = (sideways ? e.deltaX : e.deltaY) * lines;
+        const duration = Number(run.effect?.getComputedTiming().duration);
+        const width = row.scrollWidth / 2;
+        if (!px || !duration || !width) return;
+        e.preventDefault();
+        const t = Number(run.currentTime) + (px * duration) / width;
+        run.currentTime = ((t % duration) + duration) % duration; // stays in one loop, never < 0
+      },
+      { passive: false },
+    );
   }
 </script>

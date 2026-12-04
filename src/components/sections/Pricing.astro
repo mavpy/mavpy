@@ -143,7 +143,8 @@ const onceBig = 'text-[length:min(1em,17cqw)]';
         </li>
       ))}
     </ul>
-    <p class="mt-[max(16px,calc(24*var(--u)))] text-center">
+    {/* Both lines on the left edge, in line with the cards (v3.20, Serhii; was centred). */}
+    <p class="mt-[max(16px,calc(24*var(--u)))]">
       <a
         href={contact}
         data-goal="unsure"

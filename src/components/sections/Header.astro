@@ -112,7 +112,6 @@ const bar =
   const phone = matchMedia('(width < 37.5625rem)');
   let lastY = scrollY;
   let navigating = false; // an in-page link is scrolling: the phone header stays out of the way
-  // data-steer: Cases.astro is scrolling to an opened case, same deal (v3.19.1).
   const hero = document.getElementById('top');
   const stuck = () => {
     const y = scrollY;
@@ -129,7 +128,7 @@ const bar =
       'data-hidden',
       phone.matches &&
         y > 160 &&
-        (dy > 0 || navigating || head.hasAttribute('data-steer')) &&
+        (dy > 0 || navigating) &&
         !menu.matches(':popover-open'),
     );
   };
