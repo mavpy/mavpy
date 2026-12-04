@@ -228,64 +228,57 @@ export const uk: Dict = {
           'Serhii is strong in communication, super fast in delivering the scope, overdelivers and is a real professional. Gladly recommend.',
         lang: 'en', // Upwork review, kept in the original
       },
-      // Nikita's Upwork reviews (2026-12-04). TODO(photo): all seven avatars are Unsplash
-      // stock placeholders, not the clients; replace before release (same file name in
-      // src/assets/v3/reviews/).
+      // Nikita's Upwork reviews (2026-12-04), translated from English.
+      // TODO(photo): all seven avatars are Unsplash stock placeholders, not the clients;
+      // replace before release (same file name in src/assets/v3/reviews/).
       {
         avatar: 'review-aldo',
         name: 'Aldo T.',
         project: 'Credience · Оновлення сайту',
         quote:
-          'Nikita is so good at his job and listening to you that it is a joy to pay him more as he finds new things to fix that you didn’t even think needed fixing. He never fixes one thing and breaks another thing, he just keeps fixing things.',
-        lang: 'en',
+          'Нікіта так добре знає свою справу й так уважно слухає, що доплачувати йому — у радість: він сам знаходить, що ще варто виправити, навіть там, де ти й не здогадувався. Він ніколи не лагодить одне, ламаючи інше. Він просто все виправляє.', // review: Serhii
       },
       {
         avatar: 'review-hans',
         name: 'Hans S.',
         project: 'Credience · SEO-доопрацювання',
         quote:
-          'Whenever I need anything uplifted on any of my sites, I look at no one other than Nikita. He is that good, and I myself am a developer.',
-        lang: 'en',
+          'Коли треба щось покращити на будь-якому з моїх сайтів, я звертаюся тільки до Нікіти. Він справді настільки хороший, а я й сам розробник.', // review: Serhii
       },
       {
         avatar: 'review-wellb',
         name: 'WellB Lifestyle',
         project: 'Виправлення оплати в iOS Safari',
         quote:
-          'Nikita did an excellent job! He quickly understood the issue, demonstrated strong technical expertise, and delivered an effective solution with minimal guidance. Communication was quick, smooth and professional throughout.',
-        lang: 'en',
+          'Нікіта чудово впорався! Швидко розібрався в проблемі, показав сильну технічну експертизу й знайшов дієве рішення майже без підказок. Спілкування весь час було швидким, легким і професійним.', // review: Serhii
       },
       {
         avatar: 'review-lightbeam',
         name: 'lightbeam',
         project: 'Застосунок на Next.js',
         quote:
-          'Nikita is fantastic! A true talent for front-end engineering. Highly recommend!!',
-        lang: 'en',
+          'Нікіта неймовірний! Справжній талант у фронтенд-розробці. Дуже рекомендую!!', // review: Serhii
       },
       {
         avatar: 'review-zach',
         name: 'Zach J.',
         project: 'Figma в Tailwind',
         quote:
-          'Really high quality and quick work. Nikita is really talented when it comes to web development.',
-        lang: 'en',
+          'Дуже якісна й швидка робота. Нікіта справді талановитий у веброзробці.', // review: Serhii
       },
       {
         avatar: 'review-evoke',
         name: 'Evoke Mediaworks',
         project: 'HTML-розсилка',
         quote:
-          'Nikita was extremely efficient and reliable in communication and speed in addition to delivering what was precisely needed. Highly recommend!',
-        lang: 'en',
+          'Нікіта був надзвичайно ефективним і надійним — і в спілкуванні, і в швидкості — і зробив саме те, що було потрібно. Дуже рекомендую!', // review: Serhii
       },
       {
         avatar: 'review-remzi',
         name: 'Remzi D.',
         project: 'Dirty Money · Правки сайту',
         quote:
-          'Great working with Nikita. Very professional and prompt in his response. Will definitely hire again.',
-        lang: 'en',
+          'Чудово попрацювали з Нікітою. Дуже професійний і швидко відповідає. Обов’язково звернуся ще.', // review: Serhii
       },
     ],
   },
