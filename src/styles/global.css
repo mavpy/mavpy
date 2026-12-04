@@ -435,15 +435,19 @@
   .case {
     interpolate-size: allow-keywords;
   }
+  /* 0.7s, soft in and out, and the content fades with it (v3.20, Serhii: smoother). */
   .case::details-content {
     block-size: 0;
     overflow: clip;
+    opacity: 0;
     transition:
-      block-size 0.5s cubic-bezier(0.45, 0, 0.25, 1),
-      content-visibility 0.5s allow-discrete;
+      block-size 0.7s cubic-bezier(0.37, 0, 0.63, 1),
+      opacity 0.5s ease,
+      content-visibility 0.7s allow-discrete;
   }
   .case[open]::details-content {
     block-size: auto;
+    opacity: 1;
   }
   /* Off-screen cases close without animation (Cases.astro). */
   .case.snap::details-content {

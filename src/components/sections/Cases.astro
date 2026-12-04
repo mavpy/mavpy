@@ -128,11 +128,24 @@ const shot = (name: string) =>
 </section>
 
 <script>
-  // A case off screen closes at once, without animation (v3.20, Serhii): when it scrolls out of
-  // view, and when another case opens while it's above the screen. If it was above the screen, the
-  // scroll moves by what it lost, so what's on screen stays put. The list has scroll anchoring off
-  // ([overflow-anchor:none]): the same in every browser (Safari has none).
+  // Off-screen cases (v3.20, Serhii). The list has scroll anchoring off ([overflow-anchor:none]),
+  // so it behaves the same in every browser (Safari has none); when a case above the screen closes,
+  // the scroll is moved by the height it lost, so what's on screen stays put.
+  // - A case that has been on screen and scrolled out of view closes at once, unanimated.
+  // - Opening a case while the open one is above the screen: if it's out of view, it closes at
+  //   once; if its bottom is still on screen, it closes with its animation while the scroll follows
+  //   it frame by frame, so the row you tapped stays where it was. Both on screen: plain accordion.
   const cases = [...document.querySelectorAll<HTMLDetailsElement>('.case')];
+  const CLOSE = 700; // .case::details-content in global.css
+
+  // instant: the page has scroll-behavior: smooth. The browser rounds each step to whole pixels;
+  // `carry` keeps the rest for the next one, or the row drifts.
+  let carry = 0;
+  const scrollUp = (px: number) => {
+    const y = scrollY;
+    scrollBy({ top: carry - px, behavior: 'instant' });
+    carry = carry - px - (scrollY - y);
+  };
 
   const snapShut = (d: HTMLDetailsElement) => {
     const above = d.getBoundingClientRect().top < 0;
@@ -140,9 +153,21 @@ const shot = (name: string) =>
     d.classList.add('snap');
     d.open = false;
     const lost = height - d.offsetHeight; // reading the height applies the close now, unanimated
-    // instant: the page has scroll-behavior: smooth.
-    if (above) scrollBy({ top: -lost, behavior: 'instant' });
+    if (above) scrollUp(lost);
     requestAnimationFrame(() => d.classList.remove('snap'));
+  };
+
+  const glideShut = (d: HTMLDetailsElement) => {
+    const start = performance.now();
+    let height = d.offsetHeight;
+    carry = 0;
+    d.open = false;
+    const frame = (now: number) => {
+      scrollUp(height - d.offsetHeight);
+      height = d.offsetHeight;
+      if (now - start < CLOSE + 100) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
   };
 
   // Only a case that has been on screen and left it (the first one, open from the start, waits
@@ -158,11 +183,14 @@ const shot = (name: string) =>
 
   for (const d of cases) {
     watch.observe(d);
-    // Opening a case closes the open one; if its row is above the screen, shut it here first.
-    d.querySelector('summary')!.addEventListener('click', () => {
+    d.querySelector('summary')!.addEventListener('click', (e) => {
       const open = cases.find((c) => c.open && c !== d);
-      if (!d.open && open && open.getBoundingClientRect().top < 0)
-        snapShut(open);
+      const box = open?.getBoundingClientRect();
+      if (d.open || !open || !box || box.top >= 0) return; // the browser does it
+      e.preventDefault();
+      if (box.bottom > 0) glideShut(open);
+      else snapShut(open);
+      d.open = true;
     });
   }
 </script>
