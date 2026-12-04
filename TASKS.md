@@ -95,7 +95,8 @@ His Trello cards: **Update Figma**, **Block Design**, **Animations & Micro-inter
 
 - [x] Pick the domain: mavpy.dev (820 UAH first year, then 1220) or mavpy.com.ua (720 UAH). Buy it on Cloudflare Registrar, attach it to the Cloudflare deployment, update `site` in astro.config.mjs, re-run the `setWebhook` curl from `.env.example`.
   - Done 2026-12-04: mavpy.dev bought on the studio Cloudflare account and serves the Worker; `site` = `https://mavpy.dev`. Webhooks moved to mavpy.dev: @MavpyLeadsBot (`/api/telegram`), @mavpy_dev_bot (`/api/dev-bot`), Trello (`/api/trello`, PUT on the existing webhook; its signature uses `request.url`, so no code change). workers.dev keeps working. Resend is no longer in the code, so no domain verification needed.
-- [ ] `www.mavpy.dev`: add it as a Custom Domain on the Worker and a Redirect Rule www → apex (301). Not resolving yet (2026-12-04).
+- [x] `www.mavpy.dev`: add it as a Custom Domain on the Worker and a Redirect Rule www → apex (301).
+  - Done 2026-12-04: Custom Domain + Single Redirect from the «WWW to root» template (`https://www.*` → `https://${1}`, 301, query kept). The dashboard warns that www isn't proxied: a false alarm, Worker Custom Domain records aren't A/CNAME. Checked: path and query survive the redirect.
 - [ ] Airtable to mavpy.studio@gmail.com: base moved (2026-11-26); new token from the studio account on the host + local `.env`, then revoke the personal one.
 - [ ] **Allow search indexing:** set `indexable = true` in `src/pages/robots.txt.ts`, deploy, check /robots.txt lists the sitemap, submit it in Google Search Console. Run both pages through search.google.com/test/rich-results (Organization + WebSite JSON-LD in Base.astro, added 2026-12-01; URLs follow `site`).
 - [ ] Final check on production, then retake the README screenshots (1440 px @1x, method in the M8 notes under Done).
