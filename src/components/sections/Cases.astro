@@ -4,10 +4,8 @@
 // animation (.case in global.css) needs `interpolate-size`, other browsers just snap open.
 // Differences from the design: the whole row toggles (not just the round button); the first case
 // is open from the start instead of opening when the block scrolls in, on every screen size (Aurelia
-// since 2026-12-01; the featured Doctor LOR above links to the whole section); and the design's script that
-// holds the clicked row still while a panel above collapses is left to native scroll anchoring
-// (ponytail: Safari has no scroll anchoring, so the row can jump there; port the design's rAF hold
-// if that matters).
+// since 2026-12-01; the featured Doctor LOR above links to the whole section). Opening a case: the
+// script below keeps the clicked row in view while the case above collapses (v3.19.1, see there).
 import Arrow from '../ui/Arrow.astro';
 import { Image } from 'astro:assets';
 import Button from '../ui/Button.astro';
@@ -37,7 +35,7 @@ const shot = (name: string) =>
       lead={cases.sub}
       dark
     />
-    <div class="border-t border-white/16">
+    <div data-cases class="border-t border-white/16 [overflow-anchor:none]">
       {cases.items.map((c, i) => (
         <details
           data-ri
@@ -130,3 +128,55 @@ const shot = (name: string) =>
     </div>
   </Container>
 </section>
+
+<script>
+  // Opening a case (v3.19.1, Serhii): the case above collapses over 0.7s, so the page shrinks above
+  // the clicked row and the screen ended up on the bottom of the new case. For that 0.7s this moves
+  // the scroll every frame so the row stays put: below 1024px it glides up to just under the header
+  // (the case reads from its start), on desktop it stays where it was clicked. Native scroll
+  // anchoring is off on the list ([overflow-anchor:none]) so the two don't fight; Safari has none.
+  const list = document.querySelector<HTMLElement>('[data-cases]');
+  const head = document.querySelector<HTMLElement>('[data-head]');
+  const desk = matchMedia('(width >= 64rem)');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const DURATION = 700; // .case::details-content transition in global.css
+  const GAP = 12;
+  let run = 0;
+
+  // Room for the header. On phones it slides away and back with the scroll direction (and can come
+  // back after the steering ends), so always leave its full height rather than where it is now.
+  const headBottom = () => head?.offsetHeight ?? 0;
+  const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+
+  list?.addEventListener('click', (e) => {
+    const summary = (e.target as Element).closest('summary');
+    const details = summary?.parentElement;
+    // Closing a case (or a click inside its panel): nothing to do.
+    if (!summary || !(details instanceof HTMLDetailsElement) || details.open)
+      return;
+    const from = summary.getBoundingClientRect().top;
+    const id = ++run;
+    const start = performance.now();
+    const stop = () => (run = id + 1);
+    // The reader takes over: stop steering.
+    addEventListener('wheel', stop, { once: true, passive: true });
+    addEventListener('touchstart', stop, { once: true, passive: true });
+
+    const frame = (now: number) => {
+      if (run !== id) return;
+      const t = reduce.matches ? 1 : Math.min(1, (now - start) / DURATION);
+      const top = headBottom() + GAP;
+      const to = desk.matches ? Math.max(from, top) : top;
+      const want = from + (to - from) * ease(t);
+      const dy = summary.getBoundingClientRect().top - want;
+      if (Math.abs(dy) >= 1) scrollBy(0, dy);
+      // A few frames past the end: the collapse can finish a frame late.
+      if (now - start < DURATION + 120) requestAnimationFrame(frame);
+      else {
+        removeEventListener('wheel', stop);
+        removeEventListener('touchstart', stop);
+      }
+    };
+    requestAnimationFrame(frame);
+  });
+</script>
