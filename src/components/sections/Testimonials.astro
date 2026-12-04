@@ -1,8 +1,9 @@
 ---
 // Testimonials: the reviews run left in an endless line (the trust
-// strip's marquee, slower), paused on hover, still with reduced motion. Four copies of the three
-// cards so the line never shows a gap at 1920px; only the first copy is exposed to screen readers.
-// Phones: no running line; one card at a time with the design's ← 1 / 3 → pager, looping (no swipe,
+// strip's marquee, slower), paused on hover, still with reduced motion.
+// Two copies of the cards (the -50% marquee loops over one copy; ten cards already overflow 1920px);
+// only the first copy is exposed to screen readers. Reviews without a photo get initials.
+// Phones: no running line; one card at a time with the design's ← 1 / N → pager, looping (no swipe,
 // Serhii 2026-11-28). The script slides the row to the current card.
 // The hero's banana lies on top of the 3rd card and rides along with the line (desktop and tablet,
 // v3.18.4): the 3rd, because the 1st leaves the screen before anyone gets here. The row gets room
@@ -22,7 +23,14 @@ const avatars = import.meta.glob<{ default: ImageMetadata }>(
   },
 );
 const avatar = (name: string) =>
-  avatars[`../../assets/v3/reviews/${name}.png`].default;
+  avatars[`../../assets/v3/reviews/${name}.png`]?.default;
+const initials = (name: string) =>
+  name
+    .split(' ')
+    .map((w) => w[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 ---
 
 <section class="border-t border-line bg-warm-50 py-[max(80px,calc(140*var(--u)))]">
@@ -37,14 +45,14 @@ const avatar = (name: string) =>
     <ul
       aria-label={r.listLabel}
       data-row
-      class="flex w-max transition-transform duration-500 ease-mv motion-reduce:transition-none [animation-delay:-30s] [animation-duration:90s] hover:[animation-play-state:paused] tab:motion-safe:animate-marquee"
+      class="flex w-max transition-transform duration-500 ease-mv motion-reduce:transition-none [animation-delay:-30s] [animation-duration:150s] hover:[animation-play-state:paused] tab:motion-safe:animate-marquee"
     >
-      {[0, 1, 2, 3].map((copy) =>
+      {[0, 1].map((copy) =>
         r.items.map((item, i) => (
           <li
             aria-hidden={copy ? 'true' : undefined}
             class:list={[
-              'relative mr-[16px] max-tab:mr-[24px] h-[max(400px,calc(480*var(--u)))] w-[calc(100vw-40px)] shrink-0 tab:w-[max(300px,calc(560*var(--u)))]',
+              'relative mr-[16px] max-tab:mr-[24px] h-[max(400px,calc(480*var(--u)))] [@media(width>=64rem)_and_(width<75rem)]:h-[440px] w-[calc(100vw-40px)] shrink-0 tab:w-[max(300px,calc(560*var(--u)))]',
               copy && 'max-tab:hidden',
             ]}
           >
@@ -68,18 +76,27 @@ const avatar = (name: string) =>
               </span>
               <blockquote
                 lang={item.lang}
-                class="line-clamp-7 text-quote leading-[1.45] text-ink"
+                class="line-clamp-9 text-quote leading-[1.45] text-ink"
               >
                 {item.quote}
               </blockquote>
               <figcaption class="mt-auto flex items-center gap-[14px] border-t border-line pt-[20px]">
-                <Image
-                  src={avatar(item.avatar)}
-                  alt=""
-                  width={104}
-                  height={104}
-                  class="size-[52px] shrink-0 rounded-full bg-warm-100 object-cover"
-                />
+                {avatar(item.avatar) ? (
+                  <Image
+                    src={avatar(item.avatar)!}
+                    alt=""
+                    width={104}
+                    height={104}
+                    class="size-[52px] shrink-0 rounded-full bg-warm-100 object-cover"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    class="grid size-[52px] shrink-0 place-items-center rounded-full bg-warm-100 font-medium text-text-2"
+                  >
+                    {initials(item.name)}
+                  </span>
+                )}
                 <span class="min-w-0">
                   <strong class="block font-medium text-black">
                     {item.name}

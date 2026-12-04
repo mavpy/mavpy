@@ -201,10 +201,10 @@ export const uk: Dict = {
     title: 'Відгуки наших клієнтів',
     sub: 'Відгуки тих, з ким ми вже запустили сайт.',
     listLabel: 'Відгуки клієнтів',
-    // Phone pager (← 1 / 3 →).
+    // Phone pager (← 1 / 10 →).
     prev: 'Попередній відгук',
     next: 'Наступний відгук',
-    // The three real reviews. UA starts with a Ukrainian one; Bram's (English) goes last (2026-11-28).
+    // Real reviews. UA starts with a Ukrainian one; Bram's (English) goes last (2026-11-28).
     items: [
       {
         avatar: 'review-natalia-srt',
@@ -227,6 +227,64 @@ export const uk: Dict = {
         quote:
           'Serhii is strong in communication, super fast in delivering the scope, overdelivers and is a real professional. Gladly recommend.',
         lang: 'en', // Upwork review, kept in the original
+      },
+      // Nikita's Upwork reviews (2026-12-04). No photo yet: the card shows initials;
+      // drop <avatar>.png into src/assets/v3/reviews/ to replace them.
+      {
+        avatar: 'review-aldo',
+        name: 'Aldo T.',
+        project: 'Оновлення сайту · відгук з Upwork',
+        quote:
+          'Nikita is so good at his job and listening to you that it is a joy to pay him more as he finds new things to fix that you didn’t even think needed fixing. He never fixes one thing and breaks another thing, he just keeps fixing things.',
+        lang: 'en',
+      },
+      {
+        avatar: 'review-aldo',
+        name: 'Hans S.',
+        project: 'SEO-доопрацювання · відгук з Upwork',
+        quote:
+          'Whenever I need anything uplifted on any of my sites, I look at no one other than Nikita. He is that good, and I myself am a developer.',
+        lang: 'en',
+      },
+      {
+        avatar: 'review-wellb',
+        name: 'WellB Lifestyle',
+        project: 'Виправлення оплати в iOS Safari · відгук з Upwork',
+        quote:
+          'Nikita did an excellent job! He quickly understood the issue, demonstrated strong technical expertise, and delivered an effective solution with minimal guidance. Communication was quick, smooth and professional throughout.',
+        lang: 'en',
+      },
+      {
+        avatar: 'review-lightbeam',
+        name: 'lightbeam',
+        project: 'Застосунок на Next.js · відгук з Upwork',
+        quote:
+          'Nikita is fantastic! A true talent for front-end engineering. Highly recommend!!',
+        lang: 'en',
+      },
+      {
+        avatar: 'review-zach',
+        name: 'Zach J.',
+        project: 'Figma в Tailwind · відгук з Upwork',
+        quote:
+          'Really high quality and quick work. Nikita is really talented when it comes to web development.',
+        lang: 'en',
+      },
+      {
+        avatar: 'review-evoke',
+        name: 'Evoke Mediaworks',
+        project: 'HTML-розсилка · відгук з Upwork',
+        quote:
+          'Nikita was extremely efficient and reliable in communication and speed in addition to delivering what was precisely needed. Highly recommend!',
+        lang: 'en',
+      },
+      {
+        avatar: 'review-remzi',
+        name: 'Remzi D.',
+        project: 'Правки сайту · відгук з Upwork',
+        quote:
+          'Great working with Nikita. Very professional and prompt in his response. Will definitely hire again.',
+        lang: 'en',
       },
     ],
   },
