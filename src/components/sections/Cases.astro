@@ -1,11 +1,12 @@
 ---
-// Cases: dark section, an accordion of case rows. Built on
-// <details name>, so the browser handles "one open at a time", keyboard and ARIA state; the open
-// animation (.case in global.css) needs `interpolate-size`, other browsers just snap open.
-// Differences from the design: the whole row toggles (not just the round button); the first case
-// is open from the start instead of opening when the block scrolls in, on every screen size (Aurelia
-// since 2026-12-01; the featured Doctor LOR above links to the whole section). Opening a case: the
-// script below opens cases one after the other and keeps the clicked row in place (v3.20, see there).
+// Cases: dark section, an accordion of case rows on <details> (the browser handles keyboard and
+// ARIA state); the open/close animation (.case in global.css) needs `interpolate-size`, other
+// browsers just snap. Several cases can be open at once (v3.20, Serhii): opening one no longer
+// closes the open one above it, so nothing collapses over the row you tapped and the page doesn't
+// jump; a case closes with its own × button. Differences from the design: the whole row toggles
+// (not just the round button); the first case is open from the start (Aurelia since 2026-12-01; the
+// featured Doctor LOR above links to the whole section). Phones and tablets: the script below
+// brings the opened row up to the top of the screen.
 import Arrow from '../ui/Arrow.astro';
 import { Image } from 'astro:assets';
 import Button from '../ui/Button.astro';
@@ -39,7 +40,6 @@ const shot = (name: string) =>
       {cases.items.map((c, i) => (
         <details
           data-ri
-          name="cases"
           open={i === 0}
           class="case group border-b border-white/16"
         >
@@ -130,102 +130,61 @@ const shot = (name: string) =>
 </section>
 
 <script>
-  // Switching cases (v3.20, Serhii): one after the other, not both at once. The open case closes
-  // first (0.35s), then the clicked one opens (0.55s); together they looked like the screen being
-  // cut in half. Durations live in global.css (.case::details-content), keep them in sync.
-  //
-  // Where the clicked row goes while the case above collapses (the page shrinks above it):
-  // - Below 1024px (v3.19.1): it glides to a fixed place, with the closed row of the case above
-  //   still visible over it (so it's clear where you are in the list) and the case reading from its
-  //   start. On phones the header stays hidden meanwhile (data-steer, read by Header.astro).
-  // - Desktop: it stays where it was clicked. This is "anchoring": every frame the scroll moves by
-  //   exactly as much as the layout moved the row, so the reader's own scrolling still works on top.
-  //   (v3.19.1 stopped holding on any wheel event, and a trackpad's momentum tail right after the
-  //   click is one, so the page flew up.)
-  // A touch or a wheel turns the glide into anchoring for the rest of the switch, never into "let
-  // go". Native scroll anchoring is off on the list ([overflow-anchor:none]) so the two don't fight.
-  // Browsers without interpolate-size (Safari, Firefox) snap open and shut: no wait between them.
-  // No JS: plain <details name> (one open at a time, no animation order).
+  // Below 1024px (v3.20, Serhii): after a tap that opens a case, glide its row up to the top of the
+  // screen while it opens, so the case reads from its start. Nothing collapses above it any more
+  // (cases stay open), so this is a plain scroll. Phones: the row goes to the very top with the
+  // header kept hidden meanwhile (data-steer, read by Header.astro); tablets: just under the header,
+  // which stays. Desktop: nothing moves, the case opens down from where it was clicked.
+  // A touch or a wheel stops the glide (the reader takes over). Reduced motion: straight there.
   const list = document.querySelector<HTMLElement>('[data-cases]');
   const head = document.querySelector<HTMLElement>('[data-head]');
   const desk = matchMedia('(width >= 64rem)');
   const phone = matchMedia('(width < 37.5625rem)'); // same as Header.astro
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const animated = CSS.supports('interpolate-size', 'allow-keywords');
-  const CLOSE = 350;
-  const OPEN = 550;
+  const GLIDE = 550; // the open transition in global.css (.case[open]::details-content)
   const GAP = 12;
   let run = 0;
 
   const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
-  // instant: the page has scroll-behavior: smooth, which would lag every step behind. The browser
-  // rounds each step to whole pixels; `carry` keeps the remainder for the next frame, or the row
-  // drifts ~0.5px a frame while anchoring.
-  let carry = 0;
-  const scrollTo = (dy: number) => {
-    const y = scrollY;
-    scrollBy({ top: dy + carry, behavior: 'instant' });
-    carry = dy + carry - (scrollY - y);
-    if (Math.abs(carry) > 4) carry = 0; // clamped at the page edge: nothing to carry
-  };
 
   list?.addEventListener('click', (e) => {
     const summary = (e.target as Element).closest('summary');
     const details = summary?.parentElement;
-    // Closing the open case (or a click inside its panel): the browser does it.
-    if (!summary || !(details instanceof HTMLDetailsElement) || details.open)
+    // Desktop, closing a case, or a click inside a panel: the browser does it all.
+    if (
+      desk.matches ||
+      !summary ||
+      !(details instanceof HTMLDetailsElement) ||
+      details.open
+    )
       return;
-    e.preventDefault();
-    const old = list.querySelector<HTMLDetailsElement>('details[open]');
-    const motion = animated && !reduce.matches;
-    const wait = old && motion ? CLOSE : 0;
-    const total = wait + (motion ? OPEN : 0);
-
     const from = summary.getBoundingClientRect().top;
-    // Below 1024px the row ends under the header (tablets) or at the top of the screen (phones,
-    // header hidden), plus the closed row of the case above: its summary and the 1px line under it.
-    const prev = details.previousElementSibling?.querySelector('summary');
-    const above = prev ? prev.offsetHeight + 1 : 0;
-    const to = (phone.matches ? 0 : (head?.offsetHeight ?? 0)) + GAP + above;
-    let glide = !desk.matches;
-    let lastTop = from + scrollY; // the row's place in the page, for anchoring
-
+    const to = (phone.matches ? 0 : (head?.offsetHeight ?? 0)) + GAP;
     const id = ++run;
-    carry = 0;
     const start = performance.now();
-    const takeOver = () => (glide = false);
-    addEventListener('wheel', takeOver, { passive: true });
-    addEventListener('touchstart', takeOver, { passive: true });
+    const stop = () => (run = id + 1);
+    addEventListener('wheel', stop, { once: true, passive: true });
+    addEventListener('touchstart', stop, { once: true, passive: true });
     if (phone.matches && head) {
       head.setAttribute('data-steer', '');
       head.setAttribute('data-hidden', '');
     }
     const end = () => {
-      removeEventListener('wheel', takeOver);
-      removeEventListener('touchstart', takeOver);
+      removeEventListener('wheel', stop);
+      removeEventListener('touchstart', stop);
       // Late: the last scroll event lands a frame after the last move, and the header must still
       // see the flag then, or it reads the move as a scroll up and slides back in.
-      setTimeout(() => run === id && head?.removeAttribute('data-steer'), 200);
+      setTimeout(() => head?.removeAttribute('data-steer'), 200);
     };
-
-    if (old) old.open = false;
-    const openIt = () => run === id && (details.open = true);
-    if (wait) setTimeout(openIt, wait);
-    else openIt();
 
     const frame = (now: number) => {
       if (run !== id) return end();
-      const top = summary.getBoundingClientRect().top;
-      if (glide) {
-        const t = total ? Math.min(1, (now - start) / total) : 1;
-        scrollTo(top - (from + (to - from) * ease(t)));
-      } else {
-        // Anchoring: undo only what the layout did to the row since the last frame.
-        scrollTo(top + scrollY - lastTop);
-      }
-      lastTop = summary.getBoundingClientRect().top + scrollY;
-      // A few frames past the end: the collapse can finish a frame late.
-      if (now - start < total + 120) requestAnimationFrame(frame);
+      const t = reduce.matches ? 1 : Math.min(1, (now - start) / GLIDE);
+      const dy =
+        summary.getBoundingClientRect().top - (from + (to - from) * ease(t));
+      // instant: the page has scroll-behavior: smooth, which would lag every step behind.
+      if (Math.abs(dy) >= 1) scrollBy({ top: dy, behavior: 'instant' });
+      if (t < 1) requestAnimationFrame(frame);
       else end();
     };
     requestAnimationFrame(frame);

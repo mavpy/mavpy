@@ -435,9 +435,9 @@
   .case {
     interpolate-size: allow-keywords;
   }
-  /* Switching cases (v3.20): the open one closes in 0.35s, then the clicked one opens in 0.55s
-     (the order is the script in Cases.astro; keep its CLOSE/OPEN in sync). A transition comes from
-     the state being entered, so the closed rule times the close and the open rule the open. */
+  /* Cases (v3.20): open in 0.55s (keep GLIDE in Cases.astro in sync), close with × in 0.35s. A
+     transition comes from the state being entered, so the closed rule times the close and the open
+     rule the open. Several cases can be open at once. */
   .case::details-content {
     block-size: 0;
     overflow: clip;
