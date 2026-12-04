@@ -4,16 +4,17 @@
 # Comments made by workflows (GITHUB_TOKEN) don't trigger this, so the preview-link comment stays quiet.
 # Also failed Cloudflare builds: Workers Builds reports as a check run from Cloudflare's app (a Bot
 # sender, hence the special case below). check_run only fires for the workflow file on main.
-# Review requests (CODEOWNERS asks Nikita when a PR leaves draft) @mention the reviewer, which
-# notifies even in a muted group. Telegram usernames come from the repo variable TG_MENTIONS, a JSON
-# map {"github-login": "@telegram_username"} (a variable, not in this file: the repo is public).
-# Open/ready/review-request messages carry the Cloudflare preview link: preview-link.yml's comment
-# is made with GITHUB_TOKEN, so it can't trigger this workflow itself.
+# Opened (non-draft) and ready-for-review messages @mention everyone in TG_MENTIONS except the
+# author, which notifies even in a muted group. No separate review_requested message: CODEOWNERS
+# fires it on the same click, so it only duplicated the ready one. TG_MENTIONS is a repo variable,
+# a JSON map {"github-login": "@telegram_username"} (a variable, not in this file: the repo is public).
+# Open/ready messages carry the Cloudflare preview link: preview-link.yml's comment is made with
+# GITHUB_TOKEN, so it can't trigger this workflow itself.
 name: Telegram notify
 
 on:
   pull_request:
-    types: [opened, reopened, ready_for_review, review_requested, closed]
+    types: [opened, reopened, ready_for_review, closed]
   pull_request_review:
     types: [submitted]
   issue_comment:
@@ -46,11 +47,7 @@ jobs:
             .sender.login as $who |
             # Cloudflare preview alias (same rule as preview-link.yml).
             def preview: "\nPreview: https://\(.head.ref | ascii_downcase | gsub("[^a-z0-9]"; "-"))-mavpy.mavpy-studio.workers.dev";
-            if $ev == "pull_request" and .action == "review_requested" then
-              .pull_request as $p |
-              (.requested_reviewer.login // .requested_team.name) as $rv |
-              "👀 Review requested: PR #\($p.number): \($p.title)\n\($tg[$rv] // $rv), please review (by \($p.user.login))\n\($p.html_url)" + ($p | preview)
-            elif $ev == "pull_request" then
+            if $ev == "pull_request" then
               .pull_request as $p |
               (if .action == "closed" then (if $p.merged then "🟣 Merged" else "⚪ Closed" end)
                elif .action == "ready_for_review" then "🚀 Ready for review"
@@ -59,6 +56,10 @@ jobs:
                else "🟢 Opened" end)
               + " PR #\($p.number): \($p.title)\nby \($who)\n\($p.html_url)"
               + (if .action == "closed" then "" else ($p | preview) end)
+              + (if .action == "ready_for_review" or (.action == "opened" and ($p.draft | not))
+                 then ($tg | del(.[$p.user.login]) | [.[]] | join(" ")) as $m
+                   | if $m != "" then "\n\($m), please review" else "" end
+                 else "" end)
             elif $ev == "pull_request_review" then
               .review as $r |
               ({"approved": "✅ Approved", "changes_requested": "🔴 Changes requested"}[$r.state] // "💬 Reviewed")
