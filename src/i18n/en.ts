@@ -163,6 +163,19 @@ export const en = {
           'Patients book the consultation <b>before they travel</b>. The site answers the questions the team used to repeat on every call.',
         ],
       },
+      // Nikita's cases (2026-12-04), own domains only. TODO(copy): Nikita to confirm the facts.
+      {
+        name: 'Art Opening Minds',
+        kind: 'Film-based mental health classes for colleges',
+        shot: 'case-art-opening-minds',
+        url: 'https://artopeningminds.org/',
+        host: 'artopeningminds.org',
+        facts: [
+          'A nonprofit with short-film classes on student mental health needed a site colleges would trust and instructors could teach from.',
+          'A Next.js site with a browsable <b>curriculum library</b>: every class comes with a script, slides and notes. Separate logins for <b>instructors</b> and <b>participants</b>.',
+          'Educators try the whole curriculum <b>free during the beta</b> and run a class straight from the site.',
+        ],
+      },
       {
         name: 'SRT',
         kind: 'Chronic pain therapy',
@@ -185,6 +198,18 @@ export const en = {
           'Patients take months to choose a surgeon and fear the operation. Booking was by phone only, on a site from the early 2000s.',
           'A first screen about the outcome: breathe freely, look natural. Price and sedation shown up front. Booking in <b>one click</b>.',
           '<b>271</b> organic clicks and <b>#1–2</b> in Google within <b>2 months</b>, with <b>$0</b> on ads. Calls come in from search.',
+        ],
+      },
+      {
+        name: 'Unilake',
+        kind: 'Open-source data platform · B2B',
+        shot: 'case-unilake',
+        url: 'https://www.unilake.com/',
+        host: 'unilake.com',
+        facts: [
+          'An open-source data and AI platform had to explain a complex product to engineering teams and get them to try it.',
+          'The product site and the <b>documentation</b> (docs.unilake.com): products, architecture and deployment guides for <b>AWS, Azure, GCP</b>, Docker and Kubernetes.',
+          'Engineers go from the pitch to <b>deployment guides</b> without leaving the site, and book a demo from the first screen.',
         ],
       },
       {
