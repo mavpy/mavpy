@@ -132,20 +132,21 @@ const shot = (name: string) =>
 <script>
   // Opening a case (v3.19.1, Serhii): the case above collapses over 0.7s, so the page shrinks above
   // the clicked row and the screen ended up on the bottom of the new case. For that 0.7s this moves
-  // the scroll every frame so the row stays put: below 1024px it glides up to just under the header
-  // (the case reads from its start), on desktop it stays where it was clicked. Native scroll
-  // anchoring is off on the list ([overflow-anchor:none]) so the two don't fight; Safari has none.
+  // the scroll every frame so the row lands in a fixed place. Below 1024px: the row of the case
+  // above stays visible at the top (so it's clear where you are in the list) and the opened case
+  // starts right under it; on phones the header stays hidden meanwhile (data-steer, read by
+  // Header.astro), so it doesn't slide back over the cases. Desktop: the row stays where it was
+  // clicked. Native scroll anchoring is off on the list ([overflow-anchor:none]) so the two don't
+  // fight; Safari has none.
   const list = document.querySelector<HTMLElement>('[data-cases]');
   const head = document.querySelector<HTMLElement>('[data-head]');
   const desk = matchMedia('(width >= 64rem)');
+  const phone = matchMedia('(width < 37.5625rem)'); // same as Header.astro
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const DURATION = 700; // .case::details-content transition in global.css
   const GAP = 12;
   let run = 0;
 
-  // Room for the header. On phones it slides away and back with the scroll direction (and can come
-  // back after the steering ends), so always leave its full height rather than where it is now.
-  const headBottom = () => head?.offsetHeight ?? 0;
   const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
   list?.addEventListener('click', (e) => {
@@ -155,27 +156,48 @@ const shot = (name: string) =>
     if (!summary || !(details instanceof HTMLDetailsElement) || details.open)
       return;
     const from = summary.getBoundingClientRect().top;
+    // Where the row ends up (below 1024px): under the header (tablets) or the top of the screen
+    // (phones, header hidden), plus the closed row of the case above, which is all that's left of
+    // it once it has collapsed (its summary and the 1px line under it).
+    const prev = details.previousElementSibling?.querySelector('summary');
+    const above = prev ? prev.offsetHeight + 1 : 0;
+    const to = phone.matches
+      ? GAP + above
+      : (head?.offsetHeight ?? 0) + GAP + above;
     const id = ++run;
     const start = performance.now();
-    const stop = () => (run = id + 1);
+    const end = () => {
+      // Late: the last scroll event lands a frame after the last move, and the header must still
+      // see the flag then, or it reads the move as a scroll up and slides back in.
+      setTimeout(
+        () => run === id + 1 && head?.removeAttribute('data-steer'),
+        200,
+      );
+      run = id + 1;
+      removeEventListener('wheel', stop);
+      removeEventListener('touchstart', stop);
+    };
     // The reader takes over: stop steering.
+    const stop = end;
     addEventListener('wheel', stop, { once: true, passive: true });
     addEventListener('touchstart', stop, { once: true, passive: true });
+    if (phone.matches && head) {
+      head.setAttribute('data-steer', '');
+      head.setAttribute('data-hidden', '');
+    }
 
     const frame = (now: number) => {
       if (run !== id) return;
       const t = reduce.matches ? 1 : Math.min(1, (now - start) / DURATION);
-      const top = headBottom() + GAP;
-      const to = desk.matches ? Math.max(from, top) : top;
-      const want = from + (to - from) * ease(t);
+      const target = desk.matches ? from : to;
+      const want = from + (target - from) * ease(t);
       const dy = summary.getBoundingClientRect().top - want;
-      if (Math.abs(dy) >= 1) scrollBy(0, dy);
+      if (Math.abs(dy) >= 1)
+        // instant: the page has scroll-behavior: smooth, which would lag every step behind.
+        scrollBy({ top: dy, behavior: 'instant' });
       // A few frames past the end: the collapse can finish a frame late.
       if (now - start < DURATION + 120) requestAnimationFrame(frame);
-      else {
-        removeEventListener('wheel', stop);
-        removeEventListener('touchstart', stop);
-      }
+      else end();
     };
     requestAnimationFrame(frame);
   });
