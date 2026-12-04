@@ -9,6 +9,7 @@ import {
   DEV_TG_CHAT_ID,
   TRELLO_SECRET,
 } from 'astro:env/server';
+import { esc } from '../../lib/leads';
 
 export const prerender = false;
 
@@ -54,21 +55,32 @@ const kyiv = (iso: string) =>
     timeStyle: 'short',
   });
 
+// Board lists → emoji; an unknown (renamed/new) list is still bold, just without one.
+const LISTS: Record<string, string> = {
+  Backlog: '🗂',
+  'To do': '📋',
+  'In progress': '🛠',
+  'In review': '👀',
+  Done: '✅',
+};
+const list = (n = '?') => `${LISTS[n] ? LISTS[n] + ' ' : ''}<b>${esc(n)}</b>`;
+
+// Telegram HTML: every value from Trello goes through esc().
 export function message({ type, appCreator, memberCreator, data }: Action) {
   const { card } = data;
   if (!card) return null;
-  const who = memberCreator?.fullName ?? 'Someone';
-  const name = `«${card.name}»`;
-  const link = `\nhttps://trello.com/c/${card.shortLink}`;
+  const who = `<i>${esc(memberCreator?.fullName ?? 'Someone')}</i>`;
+  const name = `<a href="${esc(`https://trello.com/c/${card.shortLink}`)}">${esc(card.name)}</a>`;
   if (type === 'commentCard')
-    return `💬 ${who} on ${name} (${data.list?.name ?? '?'})\n${(data.text ?? '').slice(0, 500)}${link}`;
+    // Slice before escaping so an entity is never cut in half.
+    return `💬 ${who} on ${name} (${list(data.list?.name)})\n<blockquote>${esc((data.text ?? '').slice(0, 500))}</blockquote>`;
   // Cards made with our key are already known to the group: /task gets 👍, merge cards echo «🟣 Merged».
   if (type === 'createCard' && !appCreator)
-    return `🆕 ${who} added ${name} to ${data.list?.name ?? '?'}${link}`;
+    return `🆕 ${who} added ${name} to ${list(data.list?.name)}`;
   if (type === 'updateCard' && data.listAfter)
-    return `➡️ ${who} moved ${name}: ${data.listBefore?.name} → ${data.listAfter.name}${link}`;
+    return `${data.listAfter.name === 'Done' ? '🎉' : '➡️'} ${who} moved ${name}: ${list(data.listBefore?.name)} → ${list(data.listAfter.name)}`;
   if (type === 'updateCard' && data.old && 'due' in data.old)
-    return `📅 ${who} due ${name}: ${card.due ? kyiv(card.due) : 'removed'}${link}`;
+    return `📅 ${who} due ${name}: <b>${card.due ? kyiv(card.due) : 'removed'}</b>`;
   return null; // reorders within a list, labels, members, etc.
 }
 
@@ -89,6 +101,7 @@ export const POST: APIRoute = async ({ request }) => {
       body: JSON.stringify({
         chat_id: DEV_TG_CHAT_ID,
         text,
+        parse_mode: 'HTML',
         link_preview_options: { is_disabled: true },
       }),
     }).catch(() => {});
