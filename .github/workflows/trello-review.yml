@@ -1,0 +1,62 @@
+# Turns a PR review with text into a card at the top of Trello's Backlog (reviews with no text,
+# the usual "just merge", are skipped). In the review text:
+#   @github-login  assigns that person (several allowed); with none, the card goes to the PR author.
+#   #label         adds a board label by name, any case (#bug #design). Unknown names are skipped,
+#                  not created, so a typo doesn't make a new label. #56 and "## heading" don't count.
+# GitHub logins map to Trello usernames through the repo variable TRELLO_MEMBERS, a JSON map
+# {"github-login": "trello-username"} (like TG_MENTIONS in telegram.yml).
+# Needs repo secrets TRELLO_KEY and TRELLO_TOKEN (same as trello-merged.yml).
+name: Trello card from review
+
+on:
+  pull_request_review:
+    types: [submitted]
+
+permissions: {}
+
+jobs:
+  card:
+    if: github.event.review.body != '' && github.event.sender.type != 'Bot'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TRELLO_KEY: ${{ secrets.TRELLO_KEY }}
+          TRELLO_TOKEN: ${{ secrets.TRELLO_TOKEN }}
+          TRELLO_MEMBERS: ${{ vars.TRELLO_MEMBERS || '{}' }}
+          BOARD_ID: 6b040d850da6e246efd0abee # Mavpy website
+          LIST_ID: 6b040d99e39dffae2b0e004f # "Backlog" on that board
+        run: |
+          # Everything from the review is read from the event file with jq, never inlined.
+          auth="key=$TRELLO_KEY&token=$TRELLO_TOKEN"
+          members=$(curl -fsS "https://api.trello.com/1/boards/$BOARD_ID/members?fields=username&$auth")
+          labels=$(curl -fsS "https://api.trello.com/1/boards/$BOARD_ID/labels?fields=name&limit=1000&$auth")
+          q() { jq -r --argjson map "$TRELLO_MEMBERS" --argjson members "$members" --argjson labels "$labels" "$1" "$GITHUB_EVENT_PATH"; }
+          name=$(q '
+            ({"approved": "✅", "changes_requested": "🔴"}[.review.state] // "💬")
+            + " PR #\(.pull_request.number): "
+            + (.review.body | split("\n")[0]
+               | gsub("(?<![\\w@])@[A-Za-z0-9-]+|(?<![\\w#])#[A-Za-z][\\w-]*"; "")
+               | gsub("\\s+"; " ") | ltrimstr(" ") | rtrimstr(" ") | .[0:100]
+               | if . == "" then "review" else . end)')
+          desc=$(q '
+            "**Review:** \(.review.html_url)\n**PR:** \(.pull_request.title) (\(.pull_request.html_url))\n**By:** \(.review.user.login)\n\n---\n\n\(.review.body[0:4000])"')
+          id_members=$(q '
+            [.review.body | scan("(?<![\\w@])@([A-Za-z0-9-]+)") | $map[.[0]] // empty] as $named
+            | (if $named == [] then [$map[.pull_request.user.login] // empty] else $named end) as $users
+            | [$members[] | select(.username as $u | $users | index($u)) | .id] | unique | join(",")')
+          id_labels=$(q '
+            [.review.body | scan("(?<![\\w#])#([A-Za-z][\\w-]*)") | .[0] | ascii_downcase] as $want
+            | [$labels[] | select((.name | ascii_downcase) as $n | $want | index($n)) | .id] | unique | join(",")')
+          extra=()
+          [ -n "$id_members" ] && extra+=(--data-urlencode "idMembers=$id_members")
+          [ -n "$id_labels" ] && extra+=(--data-urlencode "idLabels=$id_labels")
+          curl -fsS -X POST https://api.trello.com/1/cards \
+            --data-urlencode "key=$TRELLO_KEY" \
+            --data-urlencode "token=$TRELLO_TOKEN" \
+            --data-urlencode "idList=$LIST_ID" \
+            --data-urlencode "pos=top" \
+            --data-urlencode "name=$name" \
+            --data-urlencode "desc=$desc" \
+            --data-urlencode "urlSource=$(q .review.html_url)" \
+            "${extra[@]}" \
+            -o /dev/null
