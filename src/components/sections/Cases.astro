@@ -1,12 +1,9 @@
 ---
-// Cases: dark section, an accordion of case rows on <details> (the browser handles keyboard and
-// ARIA state); the open/close animation (.case in global.css) needs `interpolate-size`, other
-// browsers just snap. Several cases can be open at once (v3.20, Serhii): opening one no longer
-// closes the open one above it, so nothing collapses over the row you tapped and the page doesn't
-// jump; a case closes with its own × button. Differences from the design: the whole row toggles
-// (not just the round button); the first case is open from the start (Aurelia since 2026-12-01; the
-// featured Doctor LOR above links to the whole section). Phones and tablets: the script below
-// brings the opened row up to the top of the screen.
+// Cases: dark section, an accordion of case rows on <details name="cases">: the browser keeps one
+// case open at a time and handles keyboard and ARIA state. Open/close animate in CSS (.case in
+// global.css, needs `interpolate-size`; other browsers snap). The whole row toggles (not just the
+// round button). The first case is open from the start.
+// The script below (v3.20): a case that is off screen closes at once, without animation.
 import Arrow from '../ui/Arrow.astro';
 import { Image } from 'astro:assets';
 import Button from '../ui/Button.astro';
@@ -40,6 +37,7 @@ const shot = (name: string) =>
       {cases.items.map((c, i) => (
         <details
           data-ri
+          name="cases"
           open={i === 0}
           class="case group border-b border-white/16"
         >
@@ -130,63 +128,41 @@ const shot = (name: string) =>
 </section>
 
 <script>
-  // Below 1024px (v3.20, Serhii): after a tap that opens a case, glide its row up to the top of the
-  // screen while it opens, so the case reads from its start. Nothing collapses above it any more
-  // (cases stay open), so this is a plain scroll. Phones: the row goes to the very top with the
-  // header kept hidden meanwhile (data-steer, read by Header.astro); tablets: just under the header,
-  // which stays. Desktop: nothing moves, the case opens down from where it was clicked.
-  // A touch or a wheel stops the glide (the reader takes over). Reduced motion: straight there.
-  const list = document.querySelector<HTMLElement>('[data-cases]');
-  const head = document.querySelector<HTMLElement>('[data-head]');
-  const desk = matchMedia('(width >= 64rem)');
-  const phone = matchMedia('(width < 37.5625rem)'); // same as Header.astro
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const GLIDE = 550; // the open transition in global.css (.case[open]::details-content)
-  const GAP = 12;
-  let run = 0;
+  // A case off screen closes at once, without animation (v3.20, Serhii): when it scrolls out of
+  // view, and when another case opens while it's above the screen. If it was above the screen, the
+  // scroll moves by what it lost, so what's on screen stays put. The list has scroll anchoring off
+  // ([overflow-anchor:none]): the same in every browser (Safari has none).
+  const cases = [...document.querySelectorAll<HTMLDetailsElement>('.case')];
 
-  const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+  const snapShut = (d: HTMLDetailsElement) => {
+    const above = d.getBoundingClientRect().top < 0;
+    const height = d.offsetHeight;
+    d.classList.add('snap');
+    d.open = false;
+    const lost = height - d.offsetHeight; // reading the height applies the close now, unanimated
+    // instant: the page has scroll-behavior: smooth.
+    if (above) scrollBy({ top: -lost, behavior: 'instant' });
+    requestAnimationFrame(() => d.classList.remove('snap'));
+  };
 
-  list?.addEventListener('click', (e) => {
-    const summary = (e.target as Element).closest('summary');
-    const details = summary?.parentElement;
-    // Desktop, closing a case, or a click inside a panel: the browser does it all.
-    if (
-      desk.matches ||
-      !summary ||
-      !(details instanceof HTMLDetailsElement) ||
-      details.open
-    )
-      return;
-    const from = summary.getBoundingClientRect().top;
-    const to = (phone.matches ? 0 : (head?.offsetHeight ?? 0)) + GAP;
-    const id = ++run;
-    const start = performance.now();
-    const stop = () => (run = id + 1);
-    addEventListener('wheel', stop, { once: true, passive: true });
-    addEventListener('touchstart', stop, { once: true, passive: true });
-    if (phone.matches && head) {
-      head.setAttribute('data-steer', '');
-      head.setAttribute('data-hidden', '');
+  // Only a case that has been on screen and left it (the first one, open from the start, waits
+  // below the screen until you get there).
+  const seen = new WeakSet<Element>();
+  const watch = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      const d = target as HTMLDetailsElement;
+      if (isIntersecting) seen.add(d);
+      else if (d.open && seen.has(d)) snapShut(d);
     }
-    const end = () => {
-      removeEventListener('wheel', stop);
-      removeEventListener('touchstart', stop);
-      // Late: the last scroll event lands a frame after the last move, and the header must still
-      // see the flag then, or it reads the move as a scroll up and slides back in.
-      setTimeout(() => head?.removeAttribute('data-steer'), 200);
-    };
-
-    const frame = (now: number) => {
-      if (run !== id) return end();
-      const t = reduce.matches ? 1 : Math.min(1, (now - start) / GLIDE);
-      const dy =
-        summary.getBoundingClientRect().top - (from + (to - from) * ease(t));
-      // instant: the page has scroll-behavior: smooth, which would lag every step behind.
-      if (Math.abs(dy) >= 1) scrollBy({ top: dy, behavior: 'instant' });
-      if (t < 1) requestAnimationFrame(frame);
-      else end();
-    };
-    requestAnimationFrame(frame);
   });
+
+  for (const d of cases) {
+    watch.observe(d);
+    // Opening a case closes the open one; if its row is above the screen, shut it here first.
+    d.querySelector('summary')!.addEventListener('click', () => {
+      const open = cases.find((c) => c.open && c !== d);
+      if (!d.open && open && open.getBoundingClientRect().top < 0)
+        snapShut(open);
+    });
+  }
 </script>
