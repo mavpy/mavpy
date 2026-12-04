@@ -164,6 +164,7 @@ export const en = {
         ],
       },
       // Nikita's cases (2026-12-04), own domains only. TODO(copy): Nikita to confirm the facts.
+      // Old Road and Gvozdi (Nikita's own products) are at the end of the list.
       {
         name: 'Art Opening Minds',
         kind: 'Film-based mental health classes for colleges',
@@ -234,6 +235,30 @@ export const en = {
           'Owners of industrial roofs don’t see solar as income, and B2B decisions take <b>months</b>.',
           'Headline: “Your roof is an untapped financial asset”. An ROI calculator on the first screen: payback in <b>5–7 years</b>.',
           'Visitors see <b>their own payback</b> before the first call, so sales talks start further along.',
+        ],
+      },
+      {
+        name: 'Old Road',
+        kind: 'Online tea shop · e-commerce',
+        shot: 'case-old-road',
+        url: 'https://tea-shop-coral.vercel.app/',
+        host: 'tea-shop-coral.vercel.app',
+        facts: [
+          'Rare teas come in small batches: the shop can’t sell the same cake twice or lose an order when a payment hangs.',
+          'A full store on Next.js: <b>Stripe Checkout</b>, accounts, a Postgres catalogue and an <b>admin dashboard</b>. Stock is reserved at checkout, payment webhooks are safe to repeat.',
+          'Every paid order is recorded <b>exactly once</b>, and a cake sold out in one tab can’t be bought in another.',
+        ],
+      },
+      {
+        name: 'Gvozdi',
+        kind: 'Nail-board practice app · iOS, Android, web',
+        shot: 'case-gvozdi',
+        url: 'https://gvozdi.expo.app/',
+        host: 'gvozdi.expo.app',
+        facts: [
+          'People who practise on a nail board wanted a simple companion, not another bloated wellness app.',
+          '<b>One codebase</b> on Expo and React 19 for iOS, Android and an installable <b>offline web app</b>, in English, Ukrainian and Russian. A timer, a streak, notes, and sync across devices.',
+          'Practice works <b>offline</b>, and the streak follows you from phone to laptop.',
         ],
       },
     ],
