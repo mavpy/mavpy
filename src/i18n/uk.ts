@@ -146,6 +146,20 @@ export const uk: Dict = {
           'Пацієнти записуються на консультацію <b>ще до поїздки</b>. На типові питання тепер відповідає сайт, а не адміністратор на кожному дзвінку.',
         ],
       },
+      // Nikita's cases (2026-12-04), own domains only. TODO(copy): Nikita to confirm the facts.
+      // Old Road and Gvozdi (Nikita's own products) are at the end of the list.
+      {
+        name: 'Art Opening Minds',
+        kind: 'Кінозаняття з ментального здоров’я для коледжів',
+        shot: 'case-art-opening-minds',
+        url: 'https://artopeningminds.org/',
+        host: 'artopeningminds.org',
+        facts: [
+          'Неприбутковій організації з короткометражними заняттями про ментальне здоров’я студентів потрібен був сайт, якому довірятимуть коледжі і з якого зручно викладати.',
+          'Сайт на Next.js із <b>бібліотекою занять</b>: до кожного є сценарій, слайди й нотатки. Окремий вхід для <b>викладачів</b> і <b>учасників</b>.',
+          'Викладачі пробують усю програму <b>безкоштовно під час бети</b> і проводять заняття просто із сайту.',
+        ],
+      },
       {
         name: 'SRT',
         kind: 'Терапія хронічного болю',
@@ -168,6 +182,18 @@ export const uk: Dict = {
           'Пацієнти місяцями обирають хірурга й бояться операції. Записатися можна було лише телефоном, а сайт застряг на початку 2000-х.',
           'Перший екран — про результат: вільне дихання й природний вигляд. Ціну й седацію видно одразу. Запис <b>в один клік</b>.',
           '<b>271</b> перехід із Google і <b>№ 1–2</b> у пошуку за назвою й районом. За <b>2 місяці</b> й без жодного долара на рекламу.',
+        ],
+      },
+      {
+        name: 'Unilake',
+        kind: 'Open-source платформа даних · B2B',
+        shot: 'case-unilake',
+        url: 'https://www.unilake.com/',
+        host: 'unilake.com',
+        facts: [
+          'Open-source платформа для даних і ШІ мала пояснити складний продукт інженерним командам і переконати їх спробувати.',
+          'Сайт продукту і <b>документація</b> (docs.unilake.com): продукти, архітектура, інструкції з розгортання на <b>AWS, Azure, GCP</b>, Docker і Kubernetes.',
+          'Інженери переходять від опису продукту до <b>інструкцій з розгортання</b>, не залишаючи сайт, і записуються на демо з першого екрана.',
         ],
       },
       {
@@ -194,6 +220,30 @@ export const uk: Dict = {
           'Ще до дзвінка відвідувач бачить <b>власні цифри окупності</b>, тож переговори починаються не з нуля.',
         ],
       },
+      {
+        name: 'Old Road',
+        kind: 'Онлайн-магазин чаю · e-commerce',
+        shot: 'case-old-road',
+        url: 'https://tea-shop-coral.vercel.app/',
+        host: 'tea-shop-coral.vercel.app',
+        facts: [
+          'Рідкісний чай приходить малими партіями: магазин не може продати той самий млинець двічі чи загубити замовлення, коли оплата зависла.',
+          'Повноцінний магазин на Next.js: <b>оплата через Stripe</b>, акаунти, каталог на Postgres і <b>адмінпанель</b>. Товар резервується під час оформлення, повторні сповіщення про оплату нічого не ламають.',
+          'Кожне оплачене замовлення записується <b>рівно один раз</b>, а розпроданий в одній вкладці млинець не купиш в іншій.',
+        ],
+      },
+      {
+        name: 'Gvozdi',
+        kind: 'Застосунок для практики на цвяхах · iOS, Android, веб',
+        shot: 'case-gvozdi',
+        url: 'https://gvozdi.expo.app/',
+        host: 'gvozdi.expo.app',
+        facts: [
+          'Тим, хто практикує стояння на цвяхах, потрібен був простий помічник, а не ще один перевантажений wellness-застосунок.',
+          '<b>Один код</b> на Expo і React 19 для iOS, Android та <b>офлайн-вебзастосунку</b>, який можна встановити; англійською, українською й російською. Таймер, серія днів, нотатки й синхронізація між пристроями.',
+          'Практика працює <b>офлайн</b>, а серія днів переходить із телефона на ноутбук.',
+        ],
+      },
     ],
   },
   testimonials: {
@@ -201,10 +251,10 @@ export const uk: Dict = {
     title: 'Відгуки наших клієнтів',
     sub: 'Відгуки тих, з ким ми вже запустили сайт.',
     listLabel: 'Відгуки клієнтів',
-    // Phone pager (← 1 / 3 →).
+    // Phone pager (← 1 / 10 →).
     prev: 'Попередній відгук',
     next: 'Наступний відгук',
-    // The three real reviews. UA starts with a Ukrainian one; Bram's (English) goes last (2026-11-28).
+    // Real reviews. UA starts with a Ukrainian one; Bram's (English) goes last (2026-11-28).
     items: [
       {
         avatar: 'review-natalia-srt',
@@ -227,6 +277,58 @@ export const uk: Dict = {
         quote:
           'Serhii is strong in communication, super fast in delivering the scope, overdelivers and is a real professional. Gladly recommend.',
         lang: 'en', // Upwork review, kept in the original
+      },
+      // Nikita's Upwork reviews (2026-12-04), translated from English.
+      // TODO(photo): all seven avatars are Unsplash stock placeholders, not the clients;
+      // replace before release (same file name in src/assets/v3/reviews/).
+      {
+        avatar: 'review-aldo',
+        name: 'Aldo T.',
+        project: 'Credience · Оновлення сайту',
+        quote:
+          'Нікіта так добре знає свою справу й так уважно слухає, що доплачувати йому — у радість: він сам знаходить, що ще варто виправити, навіть там, де ти й не здогадувався. Він ніколи не лагодить одне, ламаючи інше. Він просто все виправляє.',
+      },
+      {
+        avatar: 'review-hans',
+        name: 'Hans S.',
+        project: 'Credience · SEO-доопрацювання',
+        quote:
+          'Коли треба щось покращити на будь-якому з моїх сайтів, я звертаюся тільки до Нікіти. Він справді настільки хороший, а я й сам розробник.',
+      },
+      {
+        avatar: 'review-wellb',
+        name: 'WellB Lifestyle',
+        project: 'Виправлення оплати в iOS Safari',
+        quote:
+          'Нікіта чудово впорався! Швидко розібрався в проблемі, показав сильну технічну експертизу й знайшов дієве рішення майже без підказок. Спілкування весь час було швидким, легким і професійним.',
+      },
+      {
+        avatar: 'review-lightbeam',
+        name: 'lightbeam',
+        project: 'Застосунок на Next.js',
+        quote:
+          'Нікіта неймовірний! Справжній талант у фронтенд-розробці. Дуже рекомендую!!',
+      },
+      {
+        avatar: 'review-zach',
+        name: 'Zach J.',
+        project: 'Figma в Tailwind',
+        quote:
+          'Дуже якісна й швидка робота. Нікіта справді талановитий у веброзробці.',
+      },
+      {
+        avatar: 'review-evoke',
+        name: 'Evoke Mediaworks',
+        project: 'HTML-розсилка',
+        quote:
+          'Нікіта був надзвичайно ефективним і надійним — і в спілкуванні, і в швидкості — і зробив саме те, що було потрібно. Дуже рекомендую!',
+      },
+      {
+        avatar: 'review-remzi',
+        name: 'Remzi D.',
+        project: 'Dirty Money · Правки сайту',
+        quote:
+          'Чудово попрацювали з Нікітою. Дуже професійний і швидко відповідає. Обов’язково звернуся ще.',
       },
     ],
   },

@@ -163,6 +163,20 @@ export const en = {
           'Patients book the consultation <b>before they travel</b>. The site answers the questions the team used to repeat on every call.',
         ],
       },
+      // Nikita's cases (2026-12-04), own domains only. TODO(copy): Nikita to confirm the facts.
+      // Old Road and Gvozdi (Nikita's own products) are at the end of the list.
+      {
+        name: 'Art Opening Minds',
+        kind: 'Film-based mental health classes for colleges',
+        shot: 'case-art-opening-minds',
+        url: 'https://artopeningminds.org/',
+        host: 'artopeningminds.org',
+        facts: [
+          'A nonprofit with short-film classes on student mental health needed a site colleges would trust and instructors could teach from.',
+          'A Next.js site with a browsable <b>curriculum library</b>: every class comes with a script, slides and notes. Separate logins for <b>instructors</b> and <b>participants</b>.',
+          'Educators try the whole curriculum <b>free during the beta</b> and run a class straight from the site.',
+        ],
+      },
       {
         name: 'SRT',
         kind: 'Chronic pain therapy',
@@ -185,6 +199,18 @@ export const en = {
           'Patients take months to choose a surgeon and fear the operation. Booking was by phone only, on a site from the early 2000s.',
           'A first screen about the outcome: breathe freely, look natural. Price and sedation shown up front. Booking in <b>one click</b>.',
           '<b>271</b> organic clicks and <b>#1–2</b> in Google within <b>2 months</b>, with <b>$0</b> on ads. Calls come in from search.',
+        ],
+      },
+      {
+        name: 'Unilake',
+        kind: 'Open-source data platform · B2B',
+        shot: 'case-unilake',
+        url: 'https://www.unilake.com/',
+        host: 'unilake.com',
+        facts: [
+          'An open-source data and AI platform had to explain a complex product to engineering teams and get them to try it.',
+          'The product site and the <b>documentation</b> (docs.unilake.com): products, architecture and deployment guides for <b>AWS, Azure, GCP</b>, Docker and Kubernetes.',
+          'Engineers go from the pitch to <b>deployment guides</b> without leaving the site, and book a demo from the first screen.',
         ],
       },
       {
@@ -211,6 +237,30 @@ export const en = {
           'Visitors see <b>their own payback</b> before the first call, so sales talks start further along.',
         ],
       },
+      {
+        name: 'Old Road',
+        kind: 'Online tea shop · e-commerce',
+        shot: 'case-old-road',
+        url: 'https://tea-shop-coral.vercel.app/',
+        host: 'tea-shop-coral.vercel.app',
+        facts: [
+          'Rare teas come in small batches: the shop can’t sell the same cake twice or lose an order when a payment hangs.',
+          'A full store on Next.js: <b>Stripe Checkout</b>, accounts, a Postgres catalogue and an <b>admin dashboard</b>. Stock is reserved at checkout, payment webhooks are safe to repeat.',
+          'Every paid order is recorded <b>exactly once</b>, and a cake sold out in one tab can’t be bought in another.',
+        ],
+      },
+      {
+        name: 'Gvozdi',
+        kind: 'Nail-board practice app · iOS, Android, web',
+        shot: 'case-gvozdi',
+        url: 'https://gvozdi.expo.app/',
+        host: 'gvozdi.expo.app',
+        facts: [
+          'People who practise on a nail board wanted a simple companion, not another bloated wellness app.',
+          '<b>One codebase</b> on Expo and React 19 for iOS, Android and an installable <b>offline web app</b>, in English, Ukrainian and Russian. A timer, a streak, notes, and sync across devices.',
+          'Practice works <b>offline</b>, and the streak follows you from phone to laptop.',
+        ],
+      },
     ],
   },
   testimonials: {
@@ -218,10 +268,10 @@ export const en = {
     title: 'Client reviews',
     sub: 'Reviews from people we’ve already launched with.',
     listLabel: 'Client reviews',
-    // Phone pager (← 1 / 3 →).
+    // Phone pager (← 1 / 10 →).
     prev: 'Previous review',
     next: 'Next review',
-    // The three real reviews. Display order follows the design (it starts the line at the third).
+    // Real reviews. Display order follows the design (it starts the line at the third).
     items: [
       {
         avatar: 'review-bram-spacem',
@@ -244,6 +294,58 @@ export const en = {
         project: 'Doctor LOR · new site and booking',
         quote:
           'We had visitors but almost no enquiries. Serhii didn’t just redesign, he asked why people were leaving first. That’s the difference. The form finally started filling.',
+      },
+      // Nikita's Upwork reviews (2026-12-04). TODO(photo): all seven avatars are Unsplash
+      // stock placeholders, not the clients; replace before release (same file name in
+      // src/assets/v3/reviews/).
+      {
+        avatar: 'review-aldo',
+        name: 'Aldo T.',
+        project: 'Credience · Website uplift',
+        quote:
+          'Nikita is so good at his job and listening to you that it is a joy to pay him more as he finds new things to fix that you didn’t even think needed fixing. He never fixes one thing and breaks another thing, he just keeps fixing things.',
+      },
+      {
+        avatar: 'review-hans',
+        name: 'Hans S.',
+        project: 'Credience · SEO programming',
+        quote:
+          'Whenever I need anything uplifted on any of my sites, I look at no one other than Nikita. He is that good, and I myself am a developer.',
+      },
+      {
+        avatar: 'review-wellb',
+        name: 'WellB Lifestyle',
+        project: 'iOS Safari checkout fix',
+        quote:
+          'Nikita did an excellent job! He quickly understood the issue, demonstrated strong technical expertise, and delivered an effective solution with minimal guidance. Communication was quick, smooth and professional throughout.',
+      },
+      {
+        avatar: 'review-lightbeam',
+        name: 'lightbeam',
+        project: 'Next.js app',
+        quote:
+          'Nikita is fantastic! A true talent for front-end engineering. Highly recommend!!',
+      },
+      {
+        avatar: 'review-zach',
+        name: 'Zach J.',
+        project: 'Figma to Tailwind',
+        quote:
+          'Really high quality and quick work. Nikita is really talented when it comes to web development.',
+      },
+      {
+        avatar: 'review-evoke',
+        name: 'Evoke Mediaworks',
+        project: 'HTML newsletter',
+        quote:
+          'Nikita was extremely efficient and reliable in communication and speed in addition to delivering what was precisely needed. Highly recommend!',
+      },
+      {
+        avatar: 'review-remzi',
+        name: 'Remzi D.',
+        project: 'Dirty Money · Website edit',
+        quote:
+          'Great working with Nikita. Very professional and prompt in his response. Will definitely hire again.',
       },
     ],
   },
