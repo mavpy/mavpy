@@ -245,7 +245,8 @@ export const en = {
         quote:
           'We had visitors but almost no enquiries. Serhii didn’t just redesign, he asked why people were leaving first. That’s the difference. The form finally started filling.',
       },
-      // Nikita's Upwork reviews (2026-12-04). No photo yet: the card shows initials;
+      // Nikita's Upwork reviews (2026-12-04). TODO(photo): wellb, lightbeam, zach, evoke and remzi
+      // are Unsplash stock placeholders, not the clients; replace before release. Aldo: initials;
       // drop <avatar>.png into src/assets/v3/reviews/ to replace them.
       {
         avatar: 'review-aldo',

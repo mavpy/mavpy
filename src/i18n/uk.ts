@@ -228,7 +228,8 @@ export const uk: Dict = {
           'Serhii is strong in communication, super fast in delivering the scope, overdelivers and is a real professional. Gladly recommend.',
         lang: 'en', // Upwork review, kept in the original
       },
-      // Nikita's Upwork reviews (2026-12-04). No photo yet: the card shows initials;
+      // Nikita's Upwork reviews (2026-12-04). TODO(photo): wellb, lightbeam, zach, evoke and remzi
+      // are Unsplash stock placeholders, not the clients; replace before release. Aldo: initials;
       // drop <avatar>.png into src/assets/v3/reviews/ to replace them.
       {
         avatar: 'review-aldo',
