@@ -250,49 +250,49 @@ export const en = {
       {
         avatar: 'review-aldo',
         name: 'Aldo T.',
-        project: 'Website uplift · Upwork',
+        project: 'Website uplift',
         quote:
           'Nikita is so good at his job and listening to you that it is a joy to pay him more as he finds new things to fix that you didn’t even think needed fixing. He never fixes one thing and breaks another thing, he just keeps fixing things.',
       },
       {
         avatar: 'review-aldo',
         name: 'Hans S.',
-        project: 'SEO programming · Upwork',
+        project: 'SEO programming',
         quote:
           'Whenever I need anything uplifted on any of my sites, I look at no one other than Nikita. He is that good, and I myself am a developer.',
       },
       {
         avatar: 'review-wellb',
         name: 'WellB Lifestyle',
-        project: 'iOS Safari checkout fix · Upwork',
+        project: 'iOS Safari checkout fix',
         quote:
           'Nikita did an excellent job! He quickly understood the issue, demonstrated strong technical expertise, and delivered an effective solution with minimal guidance. Communication was quick, smooth and professional throughout.',
       },
       {
         avatar: 'review-lightbeam',
         name: 'lightbeam',
-        project: 'Next.js app · Upwork',
+        project: 'Next.js app',
         quote:
           'Nikita is fantastic! A true talent for front-end engineering. Highly recommend!!',
       },
       {
         avatar: 'review-zach',
         name: 'Zach J.',
-        project: 'Figma to Tailwind · Upwork',
+        project: 'Figma to Tailwind',
         quote:
           'Really high quality and quick work. Nikita is really talented when it comes to web development.',
       },
       {
         avatar: 'review-evoke',
         name: 'Evoke Mediaworks',
-        project: 'HTML newsletter · Upwork',
+        project: 'HTML newsletter',
         quote:
           'Nikita was extremely efficient and reliable in communication and speed in addition to delivering what was precisely needed. Highly recommend!',
       },
       {
         avatar: 'review-remzi',
         name: 'Remzi D.',
-        project: 'Website edit · Upwork',
+        project: 'Website edit',
         quote:
           'Great working with Nikita. Very professional and prompt in his response. Will definitely hire again.',
       },

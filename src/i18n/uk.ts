@@ -233,7 +233,7 @@ export const uk: Dict = {
       {
         avatar: 'review-aldo',
         name: 'Aldo T.',
-        project: 'Оновлення сайту · відгук з Upwork',
+        project: 'Оновлення сайту',
         quote:
           'Nikita is so good at his job and listening to you that it is a joy to pay him more as he finds new things to fix that you didn’t even think needed fixing. He never fixes one thing and breaks another thing, he just keeps fixing things.',
         lang: 'en',
@@ -241,7 +241,7 @@ export const uk: Dict = {
       {
         avatar: 'review-aldo',
         name: 'Hans S.',
-        project: 'SEO-доопрацювання · відгук з Upwork',
+        project: 'SEO-доопрацювання',
         quote:
           'Whenever I need anything uplifted on any of my sites, I look at no one other than Nikita. He is that good, and I myself am a developer.',
         lang: 'en',
@@ -249,7 +249,7 @@ export const uk: Dict = {
       {
         avatar: 'review-wellb',
         name: 'WellB Lifestyle',
-        project: 'Виправлення оплати в iOS Safari · відгук з Upwork',
+        project: 'Виправлення оплати в iOS Safari',
         quote:
           'Nikita did an excellent job! He quickly understood the issue, demonstrated strong technical expertise, and delivered an effective solution with minimal guidance. Communication was quick, smooth and professional throughout.',
         lang: 'en',
@@ -257,7 +257,7 @@ export const uk: Dict = {
       {
         avatar: 'review-lightbeam',
         name: 'lightbeam',
-        project: 'Застосунок на Next.js · відгук з Upwork',
+        project: 'Застосунок на Next.js',
         quote:
           'Nikita is fantastic! A true talent for front-end engineering. Highly recommend!!',
         lang: 'en',
@@ -265,7 +265,7 @@ export const uk: Dict = {
       {
         avatar: 'review-zach',
         name: 'Zach J.',
-        project: 'Figma в Tailwind · відгук з Upwork',
+        project: 'Figma в Tailwind',
         quote:
           'Really high quality and quick work. Nikita is really talented when it comes to web development.',
         lang: 'en',
@@ -273,7 +273,7 @@ export const uk: Dict = {
       {
         avatar: 'review-evoke',
         name: 'Evoke Mediaworks',
-        project: 'HTML-розсилка · відгук з Upwork',
+        project: 'HTML-розсилка',
         quote:
           'Nikita was extremely efficient and reliable in communication and speed in addition to delivering what was precisely needed. Highly recommend!',
         lang: 'en',
@@ -281,7 +281,7 @@ export const uk: Dict = {
       {
         avatar: 'review-remzi',
         name: 'Remzi D.',
-        project: 'Правки сайту · відгук з Upwork',
+        project: 'Правки сайту',
         quote:
           'Great working with Nikita. Very professional and prompt in his response. Will definitely hire again.',
         lang: 'en',
