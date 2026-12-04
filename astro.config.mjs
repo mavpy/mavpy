@@ -5,8 +5,8 @@ import cloudflare from '@astrojs/cloudflare';
 import sitemap from '@astrojs/sitemap';
 
 export default defineConfig({
-  // TODO: replace with Serhii's domain (M8). Sitemap and canonical URLs need it.
-  site: 'https://mavpy.mavpy-studio.workers.dev',
+  // Canonical domain (bought 2026-12-04 on the studio Cloudflare account). Sitemap, canonical and hreflang use it.
+  site: 'https://mavpy.dev',
   // Pages stay static (prerendered); only routes that opt out (form action, Telegram webhook, chat) run
   // in the Worker. `compile` optimizes images with sharp at build time (no Cloudflare Images binding).
   adapter: cloudflare({ imageService: 'compile' }),

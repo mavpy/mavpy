@@ -89,4 +89,4 @@ docs/screenshots/          README screenshots
 
 ## Before launch
 
-`robots.txt` blocks all crawlers while the site is a preview. At launch, set `indexable = true` in `src/pages/robots.txt.ts` and change `site` in `astro.config.mjs` to the real domain (canonical URLs and the sitemap use it).
+`robots.txt` (`src/pages/robots.txt.ts`, rendered per request) allows crawlers only on the host from `site` in `astro.config.mjs` (mavpy.dev); workers.dev and previews get `Disallow`.
