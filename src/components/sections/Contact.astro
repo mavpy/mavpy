@@ -141,8 +141,16 @@ const link =
       </div>
 
       <div class="rounded-[12px] border-2 border-amber-500 bg-snow p-[20px] max-tab:order-first max-tab:p-[16px] desk:p-[max(24px,calc(56*var(--u)))]">
-        <form method="post" novalidate data-messages={JSON.stringify(messages)}>
-          <div class="grid gap-x-g gap-y-[28px] max-tab:gap-y-[12px] desk:grid-cols-2">
+        <!-- @container: the form's own width decides the layout below, not the screen's (v3.20). -->
+        <form
+          method="post"
+          novalidate
+          data-messages={JSON.stringify(messages)}
+          class="@container"
+        >
+          <!-- Name and phone side by side only when the form is at least 640px wide inside (desktop
+               from ~1700px); narrower, one under the other, or the number gets cut off (v3.20). -->
+          <div class="grid gap-x-g gap-y-[28px] max-tab:gap-y-[12px] desk:@min-[40rem]:grid-cols-2">
             <Input
               label={contact.name}
               name="name"
@@ -303,8 +311,9 @@ const link =
           </p>
 
           <!-- Photo + «Вам зателефонує Сергій», one short line on every screen (v3.18.5; was «… в обраний
-               час · без спаму»). Phones: the button first, then this line. -->
-          <div class="mt-[32px] flex flex-col gap-[16px] max-tab:mt-[16px] max-tab:gap-[10px] desk:flex-row desk:items-center desk:justify-between desk:gap-[24px]">
+               час · без спаму»). Phones: the button first, then this line. Desktop: side by side, and the
+               button wraps under the line when the form is too narrow for both (v3.20). -->
+          <div class="mt-[32px] flex flex-col gap-[16px] max-tab:mt-[16px] max-tab:gap-[10px] desk:flex-row desk:flex-wrap desk:items-center desk:justify-between desk:gap-x-[24px]">
             <div class="flex items-center gap-[12px] max-tab:order-2 max-tab:gap-[10px]">
               <Image
                 src={serhii}

@@ -435,15 +435,21 @@
   .case {
     interpolate-size: allow-keywords;
   }
+  /* Switching cases (v3.20): the open one closes in 0.35s, then the clicked one opens in 0.55s
+     (the order is the script in Cases.astro; keep its CLOSE/OPEN in sync). A transition comes from
+     the state being entered, so the closed rule times the close and the open rule the open. */
   .case::details-content {
     block-size: 0;
     overflow: clip;
     transition:
-      block-size 0.7s cubic-bezier(0.45, 0, 0.25, 1),
-      content-visibility 0.7s allow-discrete;
+      block-size 0.35s cubic-bezier(0.4, 0, 0.6, 1),
+      content-visibility 0.35s allow-discrete;
   }
   .case[open]::details-content {
     block-size: auto;
+    transition:
+      block-size 0.55s cubic-bezier(0.25, 0.8, 0.3, 1),
+      content-visibility 0.55s allow-discrete;
   }
   @media (prefers-reduced-motion: reduce) {
     .case::details-content {
