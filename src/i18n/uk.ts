@@ -275,7 +275,7 @@ export const uk: Dict = {
       {
         avatar: 'review-bram-spacem',
         name: 'Bram V.',
-        project: 'Space’M Online · вебдизайн · відгук з Upwork',
+        project: 'Space’M Online · вебдизайн',
         quote:
           'MAVPY чудово комунікують, дуже швидко виконують завдання, роблять більше, ніж обіцяли, — справжні професіонали. Охоче рекомендую.',
       },
