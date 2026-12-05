@@ -108,7 +108,7 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
         data-intro-step="4"
         data-solid
         data-note
-        class="text-[clamp(16px,4.2vw,20px)] leading-[1.35] font-bold text-black [--d:.15s] motion-safe:animate-blur-in desk:text-[max(14px,calc(20*var(--u)))] desk:leading-[1.3]"
+        class="text-[clamp(16px,4.2vw,20px)] leading-[1.35] font-bold text-black [--d:.12s] motion-safe:animate-blur-in desk:text-[max(14px,calc(20*var(--u)))] desk:leading-[1.3]"
       >
         {hero.note[0]}
         <br />
@@ -119,7 +119,7 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
         data-solid
         data-cta="hero"
         data-intro-step="4"
-        class="w-full [--d:.3s] motion-safe:animate-rise-in tab:w-auto"
+        class="w-full [--d:.24s] motion-safe:animate-rise-in tab:w-auto"
       >
         {hero.cta}
         <span
@@ -136,7 +136,7 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
 <!-- Fades in after the hero's button (v3.21, Serhii: it was running from the first moment). -->
 <div
   data-intro-step="4"
-  class="overflow-hidden border-y border-line bg-snow py-[calc(20*var(--u))] [--d:.6s] motion-safe:animate-fade-in"
+  class="overflow-hidden border-y border-line bg-snow py-[calc(20*var(--u))] [--d:.4s] motion-safe:animate-fade-in"
 >
   <ul
     aria-label={trust.label}
@@ -159,10 +159,11 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
 <script>
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // The intro, one step after another (v3.21, Serhii). It waits for the fonts (or the words would
-  // animate in a fallback font and then jump), then: 1 «НОВІ», 2 «клієнти», 3 «Не просто новий
-  // сайт» types itself out, 4 the rest together (header, heading, note, button, bars, grid, trust
-  // strip; small offsets in --d). Each step is a token in <html data-intro>; elements marked
+  // The intro, one flow without gaps (v3.21, Serhii): each step starts while the one before is
+  // still finishing. It waits for the fonts (or the words would animate in a fallback font and then
+  // jump), then: 1 «НОВІ», 2 «клієнти», 3 «Не просто новий сайт» types itself out, 4 the rest
+  // (header, heading, note, button, bars, grid, trust strip; a short cascade in --d). The only pause
+  // is before the banana, once everything is there (Banana.astro). Each step is a token in <html data-intro>; elements marked
   // data-intro-step="N" hold their entrance animation paused until then (global.css). When step 4
   // starts, <html data-intro-done> is set and `mavpy:intro` fires: the banana and the cards that
   // slide in (reveal.ts) wait for it. Without JS the animations run on their own; with reduced
@@ -185,9 +186,9 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
     for (const [i, text] of texts.entries()) {
       for (let c = 1; c <= text.length && !skip; c++) {
         lines[i].textContent = text.slice(0, c);
-        await wait(45);
+        await wait(32);
       }
-      await wait(180);
+      if (i < texts.length - 1) await wait(70);
     }
   };
 
@@ -208,14 +209,14 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
   const intro = async () => {
     if (!reduce && scrollY < 40) {
       await Promise.race([document.fonts.ready, wait(1500)]);
+      // One flow, no gaps: each step starts while the one before is still finishing.
       const steps = [
         () => step(1),
-        () => pause(900),
+        () => pause(450),
         () => step(2),
-        () => pause(1000),
+        () => pause(650),
         () => step(3),
         () => Promise.race([typeOut(), skipped]),
-        () => pause(150),
       ];
       for (const next of steps) {
         if (skip) break;
