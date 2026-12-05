@@ -42,11 +42,14 @@ jobs:
           TG_MENTIONS: ${{ vars.TG_MENTIONS || '{}' }}
         run: |
           # Built from the event file with jq: titles and bodies are untrusted, never inlined.
-          # Plain text (no parse_mode), so nothing needs escaping.
+          # Telegram HTML: every GitHub value goes through @html (escapes & < > " '), so it can't
+          # break out of the text or an href. Titles and "Preview" are links: less text per message.
           text=$(jq -r --arg ev "$GITHUB_EVENT_NAME" --argjson tg "$TG_MENTIONS" '
-            .sender.login as $who |
+            def esc: tostring | @html;
+            def link($url; $label): "<a href=\"\($url | esc)\">\($label | esc)</a>";
+            (.sender.login | esc) as $who |
             # Cloudflare preview alias (same rule as preview-link.yml).
-            def preview: "\nPreview: https://\(.head.ref | ascii_downcase | gsub("[^a-z0-9]"; "-"))-mavpy.mavpy-studio.workers.dev";
+            def preview: "\n" + link("https://\(.head.ref | ascii_downcase | gsub("[^a-z0-9]"; "-"))-mavpy.mavpy-studio.workers.dev"; "Preview");
             if $ev == "pull_request" then
               .pull_request as $p |
               (if .action == "closed" then (if $p.merged then "🟣 Merged" else "⚪ Closed" end)
@@ -54,33 +57,33 @@ jobs:
                elif .action == "reopened" then "🟢 Reopened"
                elif $p.draft then "📝 Draft"
                else "🟢 Opened" end)
-              + " PR #\($p.number): \($p.title)\nby \($who)\n\($p.html_url)"
+              + " PR #\($p.number): " + link($p.html_url; $p.title) + "\nby \($who)"
               + (if .action == "closed" then "" else ($p | preview) end)
               + (if .action == "ready_for_review" or (.action == "opened" and ($p.draft | not))
-                 then ($tg | del(.[$p.user.login]) | [.[]] | join(" ")) as $m
+                 then ($tg | del(.[$p.user.login]) | [.[]] | join(" ") | esc) as $m
                    | if $m != "" then "\n\($m), please review" else "" end
                  else "" end)
             elif $ev == "pull_request_review" then
               .review as $r |
               ({"approved": "✅ Approved", "changes_requested": "🔴 Changes requested"}[$r.state] // "💬 Reviewed")
-              + " PR #\(.pull_request.number): \(.pull_request.title)\nby \($who)"
-              + (if ($r.body // "") != "" then "\n\n\($r.body[0:500])" else "" end)
-              + "\n\($r.html_url)"
+              + " PR #\(.pull_request.number): " + link($r.html_url; .pull_request.title) + "\nby \($who)"
+              + (if ($r.body // "") != "" then "\n\n\($r.body[0:500] | esc)" else "" end)
             elif $ev == "issue_comment" then
               "💬 \($who) on " + (if .issue.pull_request then "PR" else "issue" end)
-              + " #\(.issue.number): \(.issue.title)\n\n\(.comment.body[0:500])\n\(.comment.html_url)"
+              + " #\(.issue.number): " + link(.comment.html_url; .issue.title) + "\n\n\(.comment.body[0:500] | esc)"
             elif $ev == "issues" then
               (if .action == "opened" then "🟡 New" else "⚪ Closed" end)
-              + " issue #\(.issue.number): \(.issue.title)\nby \($who)\n\(.issue.html_url)"
+              + " issue #\(.issue.number): " + link(.issue.html_url; .issue.title) + "\nby \($who)"
             elif $ev == "check_run" then
               .check_run as $c |
-              "🔴 Cloudflare build failed: \($c.check_suite.head_branch // "?") @ \($c.head_sha[0:7])"
+              "🔴 " + link($c.details_url // $c.html_url; "Cloudflare build failed")
+              + ": \($c.check_suite.head_branch // "?" | esc) @ \($c.head_sha[0:7])"
               + (if ($c.pull_requests | length) > 0 then " (PR #\($c.pull_requests[0].number))" else "" end)
-              + "\n\($c.details_url // $c.html_url)"
             else empty end' "$GITHUB_EVENT_PATH")
           [ -n "$text" ] || exit 0
           curl -fsS "https://api.telegram.org/bot$TG_BOT_TOKEN/sendMessage" \
             --data-urlencode "chat_id=$TG_CHAT_ID" \
             --data-urlencode "text=$text" \
+            --data-urlencode "parse_mode=HTML" \
             --data-urlencode 'link_preview_options={"is_disabled":true}' \
             -o /dev/null
