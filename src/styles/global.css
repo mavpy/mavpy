@@ -45,9 +45,9 @@
    In plain @theme it was resolved once on :root, where --d isn't set: every delay was 0 and the
    whole hero came in at once (found in v3.21). */
 @theme inline {
-  --animate-mask-up: mask-up 0.75s var(--ease-mv) var(--d, 0s) both;
-  --animate-blur-in: blur-in 0.6s var(--ease-mv) var(--d, 0s) both;
-  --animate-rise-in: rise-in 0.5s var(--ease-mv) var(--d, 0s) both;
+  --animate-mask-up: mask-up 1s var(--ease-mv) var(--d, 0s) both;
+  --animate-blur-in: blur-in 0.8s var(--ease-mv) var(--d, 0s) both;
+  --animate-rise-in: rise-in 0.7s var(--ease-mv) var(--d, 0s) both;
   --animate-fade-in: fade-in 0.9s var(--ease-mv) var(--d, 0s) both;
 }
 
@@ -115,12 +115,10 @@
   /* Hero entrance (design's a-mask / a-blur / a-rise / a-bg), staggered by --d. Used behind
      motion-safe:, so with reduced motion everything is simply there. */
   /* The four that read --d live in @theme inline below. */
-  /* Hero order (v3.21, Serhii): «НОВІ» (0s), «клієнти» (0.6s), «Не просто новий сайт» types
-     (1.3–2.1s, Hero.astro script), then everything else together at 2.3s: the header drops in,
-     the heading, note, button, bars, grid; then the trust strip (3s) and the banana (3.2s). */
-  --animate-wipe: wipe 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.2s both;
-  --animate-bars-left: bars-left 0.6s cubic-bezier(0.45, 0, 0.25, 1) 2.3s both;
-  --animate-head-in: head-in 0.6s var(--ease-mv) 2.3s both;
+  /* Hero intro (v3.21): run step by step by the script in Hero.astro (data-intro-step). */
+  --animate-wipe: wipe 1s cubic-bezier(0.65, 0, 0.35, 1) 0.15s both;
+  --animate-bars-left: bars-left 0.7s cubic-bezier(0.45, 0, 0.25, 1) 0.1s both;
+  --animate-head-in: head-in 0.7s var(--ease-mv) both;
   /* Trust strip: the items are rendered twice, so -50% loops seamlessly. */
   --animate-marquee: marquee 70s linear infinite;
   @keyframes mask-up {
@@ -609,5 +607,19 @@
   html[data-js] [data-ri]:not(.ri-in) {
     opacity: 0;
     transform: translateY(28px);
+  }
+}
+
+/* Hero intro (Hero.astro): an element marked data-intro-step="N" keeps its entrance animation
+   paused (showing its first frame) until <html data-intro> lists N. Unlayered, so it wins over the
+   animate-* utilities, whose shorthand would set it running. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-js] [data-intro-step] {
+    animation-play-state: paused;
+  }
+  html[data-intro~='1'] [data-intro-step='1'],
+  html[data-intro~='2'] [data-intro-step='2'],
+  html[data-intro~='4'] [data-intro-step='4'] {
+    animation-play-state: running;
   }
 }

@@ -3,12 +3,25 @@
 // screen (was: once 20% of it was inside the upper 82%), and the one-after-another delay (--ri)
 // counts only the cards that come in together, top to bottom (was: the card's index in its list,
 // so the 9th case waited ~1s). Cards already on screen when the page opens at the top wait for the
-// hero's intro to reach its last step (2.3s, global.css).
+// hero's intro to reach its last step (`mavpy:intro`, Hero.astro).
 const cards = [...document.querySelectorAll<HTMLElement>('[data-ri]')];
 if (cards.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  const INTRO = 2300;
-  const start = performance.now();
-  const atTop = scrollY < 40;
+  const root = document.documentElement;
+  let held =
+    !!document.getElementById('top') &&
+    scrollY < 40 &&
+    !root.hasAttribute('data-intro-done');
+  const later: HTMLElement[] = [];
+  // Released when the intro gets there, or as soon as the reader scrolls on without waiting.
+  const release = () => {
+    if (!held) return;
+    held = false;
+    later.forEach((el) => el.classList.add('ri-in'));
+  };
+  addEventListener('mavpy:intro', release, { once: true });
+  addEventListener('scroll', () => scrollY >= 40 && release(), {
+    passive: true,
+  });
   const io = new IntersectionObserver(
     (entries) => {
       const batch = entries
@@ -18,12 +31,12 @@ if (cards.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
             a.boundingClientRect.top - b.boundingClientRect.top ||
             a.boundingClientRect.left - b.boundingClientRect.left,
         );
-      const wait = atTop ? Math.max(0, INTRO - (performance.now() - start)) : 0;
       batch.forEach(({ target }, i) => {
         const el = target as HTMLElement;
         io.unobserve(el);
         el.style.setProperty('--ri', String(i));
-        setTimeout(() => el.classList.add('ri-in'), wait);
+        if (held) later.push(el);
+        else el.classList.add('ri-in');
       });
     },
     { rootMargin: '0px 0px -4% 0px' },
