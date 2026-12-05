@@ -1,8 +1,9 @@
-// Studio facts that are the same in every language. Email confirmed by Serhii 2026-11-21;
+// Studio facts that are the same in every language. Email: hello@mavpy.dev since 2026-12-05
+// (forwards to the studio Gmail, see TASKS.md);
 // phone and Telegram agreed by Serhii and Nikita 2026-11-28.
 export const site = {
   brand: 'MAVPY',
-  email: 'mavpy.studio@gmail.com',
+  email: 'hello@mavpy.dev',
   phone: { display: '+380 99 220 83 43', href: 'tel:+380992208343' },
   telegram: {
     handle: '@MavpyLeadsBot',
