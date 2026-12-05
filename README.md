@@ -11,8 +11,14 @@ One-page site for the MAVPY (Мавпи) web studio, in Ukrainian (`/`) and Engl
 | ![How we work section](docs/screenshots/desktop-how-we-work.png) | ![Pricing section](docs/screenshots/desktop-pricing.png) |
 | **Cases**                                                        | **Contact form**                                         |
 | ![Cases section](docs/screenshots/desktop-cases.png)             | ![Contact section](docs/screenshots/desktop-contact.png) |
+| **Team**                                                         |                                                          |
+| ![Team section](docs/screenshots/desktop-team.png)               |                                                          |
 
-<!-- Desktop 1440 px @1x. -->
+| Mobile                                         | Menu                                             | AI chat (Oscar)                                  | Contact form                                           |
+| ---------------------------------------------- | ------------------------------------------------ | ------------------------------------------------ | ------------------------------------------------------ |
+| ![Mobile hero](docs/screenshots/mobile-en.png) | ![Mobile menu](docs/screenshots/mobile-menu.png) | ![Chat widget](docs/screenshots/mobile-chat.png) | ![Mobile contact](docs/screenshots/mobile-contact.png) |
+
+<!-- Production (mavpy.dev), v3.21, 2026-12-05. Desktop 1440 px @1x, mobile 390 px @2x. -->
 
 ## Stack
 
