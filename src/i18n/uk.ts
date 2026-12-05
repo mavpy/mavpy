@@ -256,7 +256,7 @@ export const uk: Dict = {
     prev: 'Попередній відгук',
     next: 'Наступний відгук',
     // Real reviews. The person's name is replaced with MAVPY (2026-12-05, Nikita); MAVPY takes plural verbs.
-    // UA starts with a Ukrainian one; Bram's (English) goes last (2026-11-28).
+    // UA starts with a Ukrainian one; Bram's goes last (2026-11-28), translated (2026-12-05).
     items: [
       {
         avatar: 'review-natalia-srt',
@@ -277,8 +277,7 @@ export const uk: Dict = {
         name: 'Bram V.',
         project: 'Space’M Online · вебдизайн · відгук з Upwork',
         quote:
-          'The MAVPY team is strong in communication, super fast in delivering the scope, overdelivers and is a real professional. Gladly recommend.',
-        lang: 'en', // Upwork review, kept in the original
+          'MAVPY чудово комунікують, дуже швидко виконують завдання, роблять більше, ніж обіцяли, — справжні професіонали. Охоче рекомендую.',
       },
       // Nikita's Upwork reviews (2026-12-04), translated from English.
       // TODO(photo): all seven avatars are Unsplash stock placeholders, not the clients;
