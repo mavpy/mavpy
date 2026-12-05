@@ -114,7 +114,7 @@ const link =
       data-ri
       class="grid grid-cols-[minmax(0,1fr)] gap-[max(24px,calc(48*var(--u)))] rounded-[16px] border border-line bg-snow p-[16px] max-tab:border-0 max-tab:bg-transparent max-tab:p-0 desk:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] desk:p-[max(20px,calc(40*var(--u)))]"
     >
-      <!-- Phones: hidden, the footer has the same contacts (v3.18.3). -->
+      <!-- Phones: hidden, the footer has the same contacts (v3.18.3). Tablets: under the form (v3.21). -->
       <div class="flex flex-col max-tab:hidden">
         <p class="mb-[max(12px,calc(16*var(--u)))] text-[max(18px,calc(24*var(--u)))] font-medium text-black">
           {contact.side.title}
@@ -140,7 +140,7 @@ const link =
         ))}
       </div>
 
-      <div class="rounded-[12px] border-2 border-amber-500 bg-snow p-[20px] max-tab:order-first max-tab:p-[16px] desk:p-[max(24px,calc(56*var(--u)))]">
+      <div class="rounded-[12px] border-2 border-amber-500 bg-snow p-[20px] max-desk:order-first max-tab:p-[16px] desk:p-[max(24px,calc(56*var(--u)))]">
         <!-- @container: the form's own width decides the layout below, not the screen's (v3.20). -->
         <form
           method="post"

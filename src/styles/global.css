@@ -41,6 +41,16 @@
 
 /* Design tokens (mavpy-design styles.css, :root + .mv).
    Sizes scale with --u: 1px at a 1920 frame, smaller below it; max() floors keep text readable. */
+/* inline: the utility gets the value itself, so var(--d) is read on the element that sets it.
+   In plain @theme it was resolved once on :root, where --d isn't set: every delay was 0 and the
+   whole hero came in at once (found in v3.21). */
+@theme inline {
+  --animate-mask-up: mask-up 0.75s var(--ease-mv) var(--d, 0s) both;
+  --animate-blur-in: blur-in 0.6s var(--ease-mv) var(--d, 0s) both;
+  --animate-rise-in: rise-in 0.5s var(--ease-mv) var(--d, 0s) both;
+  --animate-fade-in: fade-in 0.9s var(--ease-mv) var(--d, 0s) both;
+}
+
 @theme {
   /* Only our palette: no stray Tailwind colors. */
   --color-*: initial;
@@ -104,13 +114,13 @@
 
   /* Hero entrance (design's a-mask / a-blur / a-rise / a-bg), staggered by --d. Used behind
      motion-safe:, so with reduced motion everything is simply there. */
-  --animate-mask-up: mask-up 0.75s var(--ease-mv) var(--d, 0s) both;
-  --animate-blur-in: blur-in 0.6s var(--ease-mv) var(--d, 0s) both;
-  --animate-rise-in: rise-in 0.5s var(--ease-mv) var(--d, 0s) both;
-  --animate-fade-in: fade-in 0.9s var(--ease-mv) var(--d, 0s) both;
-  /* «MORE»: the word wipes in from the left, then the bars step left to meet it. */
-  --animate-wipe: wipe 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.7s both;
-  --animate-bars-left: bars-left 0.6s cubic-bezier(0.45, 0, 0.25, 1) 1.6s both;
+  /* The four that read --d live in @theme inline below. */
+  /* Hero order (v3.21, Serhii): «НОВІ» (0s), «клієнти» (0.6s), «Не просто новий сайт» types
+     (1.3–2.1s, Hero.astro script), then everything else together at 2.3s (--intro-rest): the
+     header drops in, the heading, note, button, bars, grid and the banana (Banana.astro). */
+  --animate-wipe: wipe 0.8s cubic-bezier(0.65, 0, 0.35, 1) 0.2s both;
+  --animate-bars-left: bars-left 0.6s cubic-bezier(0.45, 0, 0.25, 1) 2.3s both;
+  --animate-head-in: head-in 0.6s var(--ease-mv) 2.3s both;
   /* Trust strip: the items are rendered twice, so -50% loops seamlessly. */
   --animate-marquee: marquee 70s linear infinite;
   @keyframes mask-up {
@@ -133,6 +143,12 @@
   @keyframes fade-in {
     from {
       opacity: 0;
+    }
+  }
+  @keyframes head-in {
+    from {
+      opacity: 0;
+      transform: translateY(-100%);
     }
   }
   /* Negative insets: once the word is in, nothing is clipped (the «О» dips below the line box). */
@@ -316,7 +332,7 @@
 }
 
 /* Cards slide up as they scroll into view, one after another (the design's .ri). reveal.ts adds
-   .ri (and --ri, the card's index among its siblings) only when JS runs and motion is allowed, so
+   .ri (and --ri, its place among the cards coming in together) only when JS runs and motion is allowed, so
    without either the cards are simply there. */
 @layer components {
   .ri {
@@ -575,5 +591,23 @@
   86%,
   100% {
     opacity: 0.12;
+  }
+}
+
+/* Hero: «Не просто новий сайт» stays hidden until its script empties it and starts typing, or the
+   whole line flashes for a moment first (v3.21). Only when scripts run and motion is allowed (the
+   script doesn't type with reduced motion). */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-js] [data-type]:not([data-typing]) {
+    visibility: hidden;
+  }
+}
+
+/* Cards to reveal (reveal.ts) are hidden from the first paint, not from when the script runs, or
+   a card already on screen flashes and then disappears until its turn (v3.21). */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-js] [data-ri]:not(.ri-in) {
+    opacity: 0;
+    transform: translateY(28px);
   }
 }

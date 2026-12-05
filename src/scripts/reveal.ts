@@ -1,34 +1,35 @@
-// Cards marked data-ri slide up as they enter the view, staggered by their index among the
-// data-ri siblings (the design's .ri). CSS lives in global.css.
+// Cards marked data-ri slide up as they enter the view (the design's .ri). CSS lives in global.css.
+// v3.21 (Serhii: no empty space on screen while scrolling): a card starts as soon as its top is on
+// screen (was: once 20% of it was inside the upper 82%), and the one-after-another delay (--ri)
+// counts only the cards that come in together, top to bottom (was: the card's index in its list,
+// so the 9th case waited ~1s). Cards already on screen when the page opens at the top wait for the
+// hero's intro to reach its last step (2.3s, global.css).
 const cards = [...document.querySelectorAll<HTMLElement>('[data-ri]')];
 if (cards.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  const INTRO = 2300;
+  const start = performance.now();
+  const atTop = scrollY < 40;
   const io = new IntersectionObserver(
     (entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        e.target.classList.add('ri-in');
-        io.unobserve(e.target);
-      }
+      const batch = entries
+        .filter((e) => e.isIntersecting)
+        .sort(
+          (a, b) =>
+            a.boundingClientRect.top - b.boundingClientRect.top ||
+            a.boundingClientRect.left - b.boundingClientRect.left,
+        );
+      const wait = atTop ? Math.max(0, INTRO - (performance.now() - start)) : 0;
+      batch.forEach(({ target }, i) => {
+        const el = target as HTMLElement;
+        io.unobserve(el);
+        el.style.setProperty('--ri', String(i));
+        setTimeout(() => el.classList.add('ri-in'), wait);
+      });
     },
-    { threshold: 0.2, rootMargin: '0px 0px -18% 0px' },
+    { rootMargin: '0px 0px -4% 0px' },
   );
-  const show = (el: Element) => {
-    el.classList.add('ri-in');
-    io.unobserve(el);
-  };
   for (const el of cards) {
-    const sibs = [...el.parentElement!.children].filter((c) =>
-      c.hasAttribute('data-ri'),
-    );
-    el.style.setProperty('--ri', String(sibs.indexOf(el)));
     el.classList.add('ri');
     io.observe(el);
   }
-  // v3.18.9: on a tall screen the featured case peeks in under the hero but stays empty until a
-  // scroll (the observer waits for 20% inside the upper 82% of the view): it shows 10s after load
-  // in any case.
-  setTimeout(
-    () => cards.filter((el) => el.hasAttribute('data-ri-auto')).forEach(show),
-    10_000,
-  );
 }

@@ -56,8 +56,9 @@ const link =
 
 <footer class="overflow-hidden bg-ink pt-[max(88px,calc(160*var(--u)))] text-[max(15px,calc(17*var(--u)))] text-[#ededeb]">
   <Container>
-    <div class="grid gap-g pb-[max(64px,calc(120*var(--u)))] desk:grid-cols-[6fr_3fr_3fr]">
-      <div class="flex flex-col items-start">
+    <!-- Tablets (v3.21): logo and tagline on top, «Контакти» and «Навігація» side by side under it. -->
+    <div class="grid gap-g pb-[max(64px,calc(120*var(--u)))] tab:grid-cols-2 desk:grid-cols-[6fr_3fr_3fr]">
+      <div class="flex flex-col items-start tab:max-desk:col-span-2">
         <Logo
           aria-hidden="true"
           class="mb-[max(24px,calc(40*var(--u)))] h-[max(36px,calc(48*var(--u)))] w-auto"

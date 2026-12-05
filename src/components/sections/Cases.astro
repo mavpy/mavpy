@@ -129,30 +129,38 @@ const shot = (name: string) =>
 </section>
 
 <script>
-  // Accordion (v3.20, Serhii): one case open at a time, opening and closing animate the panel's
-  // height and opacity (0.7s, soft in and out). Off-screen cases close at once, unanimated: when a
-  // case that has been on screen scrolls out of view, and when the open case is wholly above the
-  // screen as another opens. If the open case's bottom is still on screen, it animates shut and the
-  // scroll follows it frame by frame, so the row you tapped stays where it was. Whenever a case
-  // above the screen shrinks, the scroll moves by what it lost: what's on screen stays put (scroll
-  // anchoring is off on the list, [overflow-anchor:none], so every browser does the same).
+  // Accordion (v3.20–v3.21, Serhii): one case open at a time; opening and closing animate the
+  // panel's height and opacity (0.7s, soft in and out; Web Animations, so Safari too).
+  // - Opening a case: the open one closes (at once if it's wholly above the screen), and the
+  //   tapped row glides up to just under the header in the same 0.7s, so the case reads from its
+  //   start. The glide sets the row's place every frame, so the case closing above can't push it.
+  //   If the reader scrolls meanwhile (touch, wheel), the glide stops and the scroll only takes up
+  //   what the case above loses, so nothing jumps.
+  // - A case that has been on screen and is now off it closes, unanimated, once the scrolling has
+  //   stopped and no finger is down (closing mid-flick made phones stutter). If it was above the
+  //   screen, the scroll takes up what it lost, so what's on screen stays put.
+  // Scroll anchoring is off on the list ([overflow-anchor:none]): every browser does the same.
   const cases = [...document.querySelectorAll<HTMLDetailsElement>('.case')];
+  const head = document.querySelector<HTMLElement>('[data-head]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const DURATION = 700;
   const EASE = 'cubic-bezier(0.37, 0, 0.63, 1)';
+  const GAP = 12;
+  const ease = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2; // the same curve, for the glide
   const panel = (d: HTMLDetailsElement) =>
     d.querySelector<HTMLElement>('[data-panel]')!;
+  const closing = (d: HTMLDetailsElement) => 'closing' in d.dataset;
 
   // instant: the page has scroll-behavior: smooth. The browser rounds each step to whole pixels;
   // `carry` keeps the rest for the next one, or the row drifts.
   let carry = 0;
-  const scrollUp = (px: number) => {
+  const scrollDown = (px: number) => {
     const y = scrollY;
-    scrollBy({ top: carry - px, behavior: 'instant' });
-    carry = carry - px - (scrollY - y);
+    scrollBy({ top: px + carry, behavior: 'instant' });
+    carry = px + carry - (scrollY - y);
   };
 
-  // Animates the panel from where it is now (or from shut, for a case that was closed) to open (1)
-  // or shut (0). No movement with reduced motion.
+  // The panel animates from where it is now (or from shut) to open (1) or shut (0).
   const animate = (d: HTMLDetailsElement, to: 0 | 1, fromShut = false) => {
     const p = panel(d);
     const from = fromShut
@@ -161,7 +169,11 @@ const shot = (name: string) =>
     p.getAnimations().forEach((a) => a.cancel());
     return p.animate(
       [from, { height: `${to ? p.scrollHeight : 0}px`, opacity: to }],
-      { duration: reduce.matches ? 0 : 700, easing: EASE, fill: 'forwards' },
+      {
+        duration: reduce.matches ? 0 : DURATION,
+        easing: EASE,
+        fill: 'forwards',
+      },
     );
   };
 
@@ -173,26 +185,17 @@ const shot = (name: string) =>
     run.onfinish = () => run.cancel(); // back to the natural height
   };
 
-  const close = (d: HTMLDetailsElement, keepAbove = false) => {
-    const run = animate(d, 0);
+  const close = (d: HTMLDetailsElement) => {
     d.dataset.closing = '';
-    let height = d.offsetHeight;
-    carry = 0;
-    const follow = () => {
-      if (keepAbove) scrollUp(height - d.offsetHeight);
-      height = d.offsetHeight;
-      if ('closing' in d.dataset) requestAnimationFrame(follow);
-    };
-    requestAnimationFrame(follow);
+    const run = animate(d, 0);
     run.onfinish = () => {
       delete d.dataset.closing;
       d.open = false;
       run.cancel();
-      if (keepAbove) scrollUp(height - d.offsetHeight);
     };
   };
 
-  const snapShut = (d: HTMLDetailsElement) => {
+  const shutNow = (d: HTMLDetailsElement) => {
     const above = d.getBoundingClientRect().top < 0;
     const height = d.offsetHeight;
     panel(d)
@@ -200,38 +203,80 @@ const shot = (name: string) =>
       .forEach((a) => a.cancel());
     delete d.dataset.closing;
     d.open = false;
-    if (above) scrollUp(height - d.offsetHeight);
+    if (above) scrollDown(d.offsetHeight - height);
   };
 
-  // Only a case that has been on screen and left it (the first one, open from the start, waits
-  // below the screen until you get there).
-  const seen = new WeakSet<Element>();
-  const watch = new IntersectionObserver((entries) => {
-    for (const { target, isIntersecting } of entries) {
-      const d = target as HTMLDetailsElement;
-      if (isIntersecting) seen.add(d);
-      else if (d.open && seen.has(d) && !('closing' in d.dataset)) snapShut(d);
-    }
-  });
+  // Opening: glide the row to the top while the cases change.
+  let gliding = 0;
+  const glide = (d: HTMLDetailsElement, other?: HTMLDetailsElement) => {
+    const row = d.querySelector('summary')!;
+    const from = row.getBoundingClientRect().top;
+    const start = performance.now();
+    const id = ++gliding;
+    let steer = true;
+    let otherHeight = other?.offsetHeight ?? 0;
+    const takeOver = () => (steer = false);
+    addEventListener('wheel', takeOver, { once: true, passive: true });
+    addEventListener('touchstart', takeOver, { once: true, passive: true });
+    carry = 0;
+    const frame = (now: number) => {
+      if (id !== gliding) return;
+      const t = reduce.matches ? 1 : Math.min(1, (now - start) / DURATION);
+      // under the header where it is now (on phones it slides away when scrolling down)
+      const to = Math.max(0, head?.getBoundingClientRect().bottom ?? 0) + GAP;
+      const top = row.getBoundingClientRect().top;
+      if (steer) scrollDown(top - (from + (to - from) * ease(t)));
+      else if (other && other.compareDocumentPosition(d) & 4)
+        scrollDown(other.offsetHeight - otherHeight); // the case above shrank
+      otherHeight = other?.offsetHeight ?? 0;
+      if (now - start < DURATION + 100) requestAnimationFrame(frame);
+      else {
+        gliding = 0;
+        removeEventListener('wheel', takeOver);
+        removeEventListener('touchstart', takeOver);
+      }
+    };
+    requestAnimationFrame(frame);
+  };
 
   for (const d of cases) {
-    watch.observe(d);
     d.querySelector('summary')!.addEventListener('click', (e) => {
       e.preventDefault();
-      if (d.open && !('closing' in d.dataset)) return close(d);
-      // a closed case, or one still closing (reopens from where it is):
-      const other = cases.find(
-        (c) => c !== d && c.open && !('closing' in c.dataset),
-      );
-      const box = other?.getBoundingClientRect();
-      if (other && box) {
-        if (box.top >= 0)
-          close(other); // on screen: plain accordion
-        else if (box.bottom > 0)
-          close(other, true); // only its bottom shows: keep the tapped row still
-        else snapShut(other);
-      }
+      if (d.open && !closing(d)) return close(d);
+      // a closed case, or one still closing (it reopens from where it is)
+      let other = cases.find((c) => c !== d && c.open && !closing(c));
+      if (other && other.getBoundingClientRect().bottom <= 0) {
+        shutNow(other); // wholly above the screen
+        other = undefined;
+      } else if (other) close(other);
       open(d);
+      glide(d, other);
     });
   }
+
+  // Off-screen cases close once the scrolling stops (and no finger is down).
+  const seen = new WeakSet<Element>();
+  const watch = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) seen.add(e.target);
+  });
+  cases.forEach((d) => watch.observe(d));
+  let touching = false;
+  let idle = 0;
+  const tidy = () => {
+    if (touching || gliding) return;
+    for (const d of cases) {
+      const { top, bottom } = d.getBoundingClientRect();
+      const off = bottom <= 0 || top >= innerHeight;
+      if (d.open && !closing(d) && seen.has(d) && off) shutNow(d);
+    }
+  };
+  const later = () => {
+    clearTimeout(idle);
+    idle = window.setTimeout(tidy, 200);
+  };
+  addEventListener('scroll', later, { passive: true });
+  addEventListener('touchstart', () => (touching = true), { passive: true });
+  addEventListener('touchend', () => ((touching = false), later()), {
+    passive: true,
+  });
 </script>
