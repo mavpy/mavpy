@@ -22,7 +22,8 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
 <section id="top" class="relative overflow-x-clip bg-warm-50">
   <div
     aria-hidden="true"
-    class="absolute inset-0 [--d:1.05s] motion-safe:animate-fade-in"
+    data-intro-step="4"
+    class="absolute inset-0 motion-safe:animate-fade-in"
   >
     <div class="absolute inset-0 bg-grid"></div>
     <div
@@ -36,8 +37,9 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
     <!-- @container: «clients» is sized in cqw so it fills the container width exactly. -->
     <div class="@container relative flex flex-col desk:block">
       <h1
+        data-intro-step="4"
         data-solid
-        class="text-[clamp(16px,4.2vw,22px)] leading-[1.2] font-medium text-black [--d:.45s] motion-safe:animate-blur-in desk:text-[max(14px,calc(23*var(--u)))]"
+        class="text-[clamp(16px,4.2vw,22px)] leading-[1.2] font-medium text-black motion-safe:animate-blur-in desk:text-[max(14px,calc(23*var(--u)))]"
       >
         {hero.h1.before}
         <strong class="font-bold">{hero.h1.em}</strong>
@@ -45,8 +47,12 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
       </h1>
 
       <p aria-hidden="true" class={mask}>
-        <span class="mt-[14px] flex items-baseline gap-[4px] pb-[0.06em] font-hegarty text-[calc(20vw-8px)] leading-[0.74] tracking-[0.05em] whitespace-nowrap text-black motion-safe:animate-mask-up uk:font-montserrat uk:font-black uk:tracking-[0.02em] desk:mt-[calc(18*var(--u))] desk:ml-[calc(6*var(--u))] desk:gap-[calc(2*var(--u))] desk:text-[calc(135*var(--u))]">
+        <span
+          data-intro-step="1"
+          class="mt-[14px] flex items-baseline gap-[4px] pb-[0.06em] font-hegarty text-[calc(20vw-8px)] leading-[0.74] tracking-[0.05em] whitespace-nowrap text-black motion-safe:animate-mask-up uk:font-montserrat uk:font-black uk:tracking-[0.02em] desk:mt-[calc(18*var(--u))] desk:ml-[calc(6*var(--u))] desk:gap-[calc(2*var(--u))] desk:text-[calc(135*var(--u))]"
+        >
           <span
+            data-intro-step="4"
             data-solid
             data-bars
             class="flex h-cap gap-[min(1.4vw,8px)] *:h-full *:bg-black motion-safe:animate-bars-left desk:gap-[calc(8*var(--u))]"
@@ -56,6 +62,7 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
             <i class="w-[min(4.6vw,26px)] desk:w-[calc(26*var(--u))]"></i>
           </span>
           <span
+            data-intro-step="1"
             data-solid
             data-novi
             class="inline-block motion-safe:animate-wipe"
@@ -70,9 +77,10 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
              before) and the word grows to the right, but never past 24px from the screen's right
              edge (--clients-wide: its width in em now); smaller screens fit the column (new em). -->
         <span
+          data-intro-step="2"
           data-clients
           data-solid
-          class="mt-[20px] -ml-[0.035em] block w-max font-helvetica text-[length:calc(100cqw/var(--clients-em))] leading-[0.82] font-thin tracking-[0.06em] text-black [--clients-em:2.913] [--d:.15s] motion-safe:animate-mask-up uk:tracking-[0.035em] uk:[--clients-em:3.259] uk:max-desk:mb-[0.078em] uk:max-desk:tracking-[0.03em] uk:max-desk:[--clients-em:3.364] max-desk:[--clients-em:3.053] desk:mt-[calc(56*var(--u))] desk:text-[length:min(calc(100cqw/var(--clients-em)),calc((50vw+50cqw-24px)/var(--clients-wide)))] desk:[--clients-wide:3.053] uk:desk:[--clients-wide:3.399]"
+          class="mt-[20px] -ml-[0.035em] block w-max font-helvetica text-[length:calc(100cqw/var(--clients-em))] leading-[0.82] font-thin tracking-[0.06em] text-black [--clients-em:2.913] motion-safe:animate-mask-up uk:tracking-[0.035em] uk:[--clients-em:3.259] uk:max-desk:mb-[0.078em] uk:max-desk:tracking-[0.03em] uk:max-desk:[--clients-em:3.364] max-desk:[--clients-em:3.053] desk:mt-[calc(56*var(--u))] desk:text-[length:min(calc(100cqw/var(--clients-em)),calc((50vw+50cqw-24px)/var(--clients-wide)))] desk:[--clients-wide:3.053] uk:desk:[--clients-wide:3.399]"
         >
           {hero.clients}
         </span>
@@ -97,9 +105,10 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
 
     <div class="mt-[40px] flex flex-col items-start gap-[16px] desk:mt-[calc(104*var(--u))] uk:desk:mt-[calc(134*var(--u))] desk:flex-row desk:items-center desk:justify-end desk:gap-[calc(48*var(--u))]">
       <p
+        data-intro-step="4"
         data-solid
         data-note
-        class="text-[clamp(16px,4.2vw,20px)] leading-[1.35] font-bold text-black [--d:.6s] motion-safe:animate-blur-in desk:text-[max(14px,calc(20*var(--u)))] desk:leading-[1.3]"
+        class="text-[clamp(16px,4.2vw,20px)] leading-[1.35] font-bold text-black [--d:.12s] motion-safe:animate-blur-in desk:text-[max(14px,calc(20*var(--u)))] desk:leading-[1.3]"
       >
         {hero.note[0]}
         <br />
@@ -109,7 +118,8 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
         href="#pricing"
         data-solid
         data-cta="hero"
-        class="w-full [--d:.8s] motion-safe:animate-rise-in tab:w-auto"
+        data-intro-step="4"
+        class="w-full [--d:.24s] motion-safe:animate-rise-in tab:w-auto"
       >
         {hero.cta}
         <span
@@ -123,7 +133,11 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
   </Container>
 </section>
 
-<div class="overflow-hidden border-y border-line bg-snow py-[calc(20*var(--u))]">
+<!-- Fades in after the hero's button (v3.21, Serhii: it was running from the first moment). -->
+<div
+  data-intro-step="4"
+  class="overflow-hidden border-y border-line bg-snow py-[calc(20*var(--u))] [--d:.4s] motion-safe:animate-fade-in"
+>
   <ul
     aria-label={trust.label}
     class="flex w-max items-center marquee-always animate-marquee hover:[animation-play-state:paused]"
@@ -145,26 +159,81 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
 <script>
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // «Not just a new website» types itself out line by line once the entrance has played.
+  // The intro, one flow without gaps (v3.21, Serhii): each step starts while the one before is
+  // still finishing. It waits for the fonts (or the words would animate in a fallback font and then
+  // jump), then: 1 «НОВІ», 2 «клієнти», 3 «Не просто новий сайт» types itself out, 4 the rest
+  // (header, heading, note, button, bars, grid, trust strip; a short cascade in --d). The only pause
+  // is before the banana, once everything is there (Banana.astro). Each step is a token in <html data-intro>; elements marked
+  // data-intro-step="N" hold their entrance animation paused until then (global.css). When step 4
+  // starts, <html data-intro-done> is set and `mavpy:intro` fires: the banana and the cards that
+  // slide in (reveal.ts) wait for it. Without JS the animations run on their own; with reduced
+  // motion everything is simply there.
+  const root = document.documentElement;
+  const step = (n: number) =>
+    (root.dataset.intro = `${root.dataset.intro ?? ''} ${n}`.trim());
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   const typed = document.querySelector<HTMLElement>('[data-type]');
-  if (typed && !reduce) {
+
+  const texts = typed
+    ? [...typed.querySelectorAll('span')].map((l) => l.textContent ?? '')
+    : [];
+  const typeOut = async () => {
+    if (!typed) return;
     const lines = [...typed.querySelectorAll('span')];
-    const texts = lines.map((l) => l.textContent ?? '');
     typed.parentElement!.style.minHeight = `${typed.parentElement!.offsetHeight}px`;
     lines.forEach((l) => (l.textContent = ''));
-    let li = 0;
-    let ci = 0;
-    const tick = () => {
-      if (li >= lines.length) return;
-      lines[li].textContent = texts[li].slice(0, ++ci);
-      if (ci >= texts[li].length) {
-        li++;
-        ci = 0;
-        setTimeout(tick, 140);
-      } else setTimeout(tick, 28);
+    typed.dataset.typing = ''; // shown again, now empty (global.css)
+    for (const [i, text] of texts.entries()) {
+      for (let c = 1; c <= text.length && !skip; c++) {
+        lines[i].textContent = text.slice(0, c);
+        await wait(32);
+      }
+      if (i < texts.length - 1) await wait(70);
+    }
+  };
+
+  // Scrolling away before the end skips to it: the header, the button and the rest are there at
+  // once, and the typed line is shown whole.
+  let skip = false;
+  const skipped = new Promise<void>((done) => {
+    const away = () => {
+      if (scrollY < 40) return;
+      skip = true;
+      removeEventListener('scroll', away);
+      done();
     };
-    setTimeout(tick, 1100);
-  }
+    addEventListener('scroll', away, { passive: true });
+  });
+  const pause = (ms: number) => Promise.race([wait(ms), skipped]);
+
+  const intro = async () => {
+    if (!reduce && scrollY < 40) {
+      await Promise.race([document.fonts.ready, wait(1500)]);
+      // One flow, no gaps: each step starts while the one before is still finishing.
+      const steps = [
+        () => step(1),
+        () => pause(450),
+        () => step(2),
+        () => pause(650),
+        () => step(3),
+        () => Promise.race([typeOut(), skipped]),
+      ];
+      for (const next of steps) {
+        if (skip) break;
+        await next();
+      }
+      if (skip && typed && 'typing' in typed.dataset)
+        typed
+          .querySelectorAll('span')
+          .forEach((l, i) => (l.textContent = texts[i]));
+    }
+    [1, 2, 3, 4].forEach(
+      (n) => !root.dataset.intro?.includes(`${n}`) && step(n),
+    );
+    root.dataset.introDone = '';
+    dispatchEvent(new Event('mavpy:intro'));
+  };
+  intro();
 
   // Thin amber streaks run along random grid lines, at most two at a time.
   const box = document.querySelector<HTMLElement>('[data-streaks]');

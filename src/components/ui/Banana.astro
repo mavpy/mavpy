@@ -472,15 +472,17 @@ const { hero } = t(getLang(Astro.url));
       },
       { passive: true },
     );
-    // After the hero's intro and the typed line, so the text is where it stays.
-    document.fonts.ready.then(() =>
+    // Last of the hero's intro, after a pause (v3.21): 2s after its final step starts, ~0.6s
+    // after the trust strip is in.
+    const go = () =>
       setTimeout(
         () => {
           launch();
           requestAnimationFrame(frame);
         },
-        reduce ? 0 : 2200,
-      ),
-    );
+        reduce ? 0 : 2000,
+      );
+    if (document.documentElement.hasAttribute('data-intro-done')) go();
+    else addEventListener('mavpy:intro', go, { once: true });
   }
 </script>

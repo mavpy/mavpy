@@ -129,30 +129,62 @@ const shot = (name: string) =>
 </section>
 
 <script>
-  // Accordion (v3.20, Serhii): one case open at a time, opening and closing animate the panel's
-  // height and opacity (0.7s, soft in and out). Off-screen cases close at once, unanimated: when a
-  // case that has been on screen scrolls out of view, and when the open case is wholly above the
-  // screen as another opens. If the open case's bottom is still on screen, it animates shut and the
-  // scroll follows it frame by frame, so the row you tapped stays where it was. Whenever a case
-  // above the screen shrinks, the scroll moves by what it lost: what's on screen stays put (scroll
-  // anchoring is off on the list, [overflow-anchor:none], so every browser does the same).
+  // Accordion (v3.20–v3.21, Serhii): one case open at a time; opening and closing animate the
+  // panel's height and opacity (0.7s; Web Animations, so Safari too). Opening a case closes the
+  // open one and brings the tapped row up to just under the header, so the case reads from its
+  // start:
+  // - Desktop (1024+): the row glides there in the same 0.7s; the glide sets its place every
+  //   frame, so the case closing above can't push it. If the reader scrolls meanwhile (wheel), the
+  //   glide stops and the scroll only takes up what the case above loses.
+  // - Phones and tablets: no step-by-step scrolling (on iPhones it made the case wobble like jelly
+  //   for seconds). If the open case is above the screen, its visible end fades out (0.18s) and it
+  //   closes at once while the scroll takes up what it lost; then the tapped case opens and the
+  //   page gets there in one native smooth scroll.
+  // A case that has been on screen and is now off it closes, unanimated, once the scrolling has
+  // stopped and no finger is down; if it was above the screen, the scroll takes up what it lost.
+  // While this script scrolls, <html data-auto-scroll> is set and the phone header keeps its state
+  // (Header.astro), or it would slide in or out and move the place being scrolled to.
+  // Scroll anchoring is off on the list ([overflow-anchor:none]): every browser does the same.
   const cases = [...document.querySelectorAll<HTMLDetailsElement>('.case')];
+  const head = document.querySelector<HTMLElement>('[data-head]');
+  const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const desk = matchMedia('(width >= 64rem)');
+  const DURATION = 700;
+  const GAP = 12;
+  const ease = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2; // the panels' curve too
   const EASE = 'cubic-bezier(0.37, 0, 0.63, 1)';
   const panel = (d: HTMLDetailsElement) =>
     d.querySelector<HTMLElement>('[data-panel]')!;
+  const closing = (d: HTMLDetailsElement) => 'closing' in d.dataset;
 
-  // instant: the page has scroll-behavior: smooth. The browser rounds each step to whole pixels;
-  // `carry` keeps the rest for the next one, or the row drifts.
+  // Scrolling from the script. Each step is instant: smooth scrolling is off on <html> for the
+  // step (Safari ignores behavior: 'instant' and would smooth every step). The browser rounds to
+  // whole pixels; `carry` keeps the rest for the next step, or the row drifts.
   let carry = 0;
-  const scrollUp = (px: number) => {
+  let released = 0;
+  const scrollDown = (px: number) => {
     const y = scrollY;
-    scrollBy({ top: carry - px, behavior: 'instant' });
-    carry = carry - px - (scrollY - y);
+    root.style.scrollBehavior = 'auto';
+    scrollBy(0, px + carry);
+    root.style.scrollBehavior = '';
+    carry = px + carry - (scrollY - y);
+    hold(150); // the scroll event comes a frame later: the header must still see the flag then
   };
+  // Sets the flag for at most `ms`; a native smooth scroll lets go as soon as it ends (scrollend).
+  // Off-screen cases get their check then, as the scroll events that asked for it were skipped.
+  function hold(ms: number) {
+    root.setAttribute('data-auto-scroll', '');
+    clearTimeout(released);
+    released = window.setTimeout(letGo, ms);
+  }
+  function letGo() {
+    clearTimeout(released);
+    root.removeAttribute('data-auto-scroll');
+    later();
+  }
 
-  // Animates the panel from where it is now (or from shut, for a case that was closed) to open (1)
-  // or shut (0). No movement with reduced motion.
+  // The panel animates from where it is now (or from shut) to open (1) or shut (0).
   const animate = (d: HTMLDetailsElement, to: 0 | 1, fromShut = false) => {
     const p = panel(d);
     const from = fromShut
@@ -161,7 +193,11 @@ const shot = (name: string) =>
     p.getAnimations().forEach((a) => a.cancel());
     return p.animate(
       [from, { height: `${to ? p.scrollHeight : 0}px`, opacity: to }],
-      { duration: reduce.matches ? 0 : 700, easing: EASE, fill: 'forwards' },
+      {
+        duration: reduce.matches ? 0 : DURATION,
+        easing: EASE,
+        fill: 'forwards',
+      },
     );
   };
 
@@ -173,26 +209,17 @@ const shot = (name: string) =>
     run.onfinish = () => run.cancel(); // back to the natural height
   };
 
-  const close = (d: HTMLDetailsElement, keepAbove = false) => {
-    const run = animate(d, 0);
+  const close = (d: HTMLDetailsElement) => {
     d.dataset.closing = '';
-    let height = d.offsetHeight;
-    carry = 0;
-    const follow = () => {
-      if (keepAbove) scrollUp(height - d.offsetHeight);
-      height = d.offsetHeight;
-      if ('closing' in d.dataset) requestAnimationFrame(follow);
-    };
-    requestAnimationFrame(follow);
+    const run = animate(d, 0);
     run.onfinish = () => {
       delete d.dataset.closing;
       d.open = false;
       run.cancel();
-      if (keepAbove) scrollUp(height - d.offsetHeight);
     };
   };
 
-  const snapShut = (d: HTMLDetailsElement) => {
+  const shutNow = (d: HTMLDetailsElement) => {
     const above = d.getBoundingClientRect().top < 0;
     const height = d.offsetHeight;
     panel(d)
@@ -200,38 +227,116 @@ const shot = (name: string) =>
       .forEach((a) => a.cancel());
     delete d.dataset.closing;
     d.open = false;
-    if (above) scrollUp(height - d.offsetHeight);
+    if (above) scrollDown(d.offsetHeight - height);
   };
 
-  // Only a case that has been on screen and left it (the first one, open from the start, waits
-  // below the screen until you get there).
-  const seen = new WeakSet<Element>();
-  const watch = new IntersectionObserver((entries) => {
-    for (const { target, isIntersecting } of entries) {
-      const d = target as HTMLDetailsElement;
-      if (isIntersecting) seen.add(d);
-      else if (d.open && seen.has(d) && !('closing' in d.dataset)) snapShut(d);
-    }
-  });
+  let gliding = 0;
+  const glide = (d: HTMLDetailsElement, other?: HTMLDetailsElement) => {
+    const row = d.querySelector('summary')!;
+    const from = row.getBoundingClientRect().top;
+    const to = Math.max(0, head?.getBoundingClientRect().bottom ?? 0) + GAP;
+    const above = !!other && !!(other.compareDocumentPosition(d) & 4);
+    const start = performance.now();
+    const id = ++gliding;
+    let steer = true;
+    let otherHeight = other?.offsetHeight ?? 0;
+    const takeOver = () => (steer = false);
+    addEventListener('wheel', takeOver, { once: true, passive: true });
+    carry = 0;
+    const frame = (now: number) => {
+      if (id !== gliding) return;
+      const t = reduce.matches ? 1 : Math.min(1, (now - start) / DURATION);
+      if (steer)
+        scrollDown(
+          row.getBoundingClientRect().top - (from + (to - from) * ease(t)),
+        );
+      else if (above) scrollDown((other?.offsetHeight ?? 0) - otherHeight);
+      otherHeight = other?.offsetHeight ?? 0;
+      if (now - start < DURATION + 100) return requestAnimationFrame(frame);
+      gliding = 0;
+      removeEventListener('wheel', takeOver);
+    };
+    requestAnimationFrame(frame);
+  };
 
-  for (const d of cases) {
-    watch.observe(d);
+  // Phones and tablets: one native smooth scroll to the row's final place (the case above, if
+  // still closing, is counted as already shut).
+  const bringUp = (d: HTMLDetailsElement, other?: HTMLDetailsElement) => {
+    const row = d.querySelector('summary')!;
+    const to = Math.max(0, head?.getBoundingClientRect().bottom ?? 0) + GAP;
+    const lost =
+      other && other.compareDocumentPosition(d) & 4
+        ? panel(other).offsetHeight
+        : 0;
+    const top = row.getBoundingClientRect().top + scrollY - lost - to;
+    hold(reduce.matches ? 150 : 1500);
+    // Let go when the page is there (an earlier scrollend, e.g. from shutting a case above at
+    // once, doesn't count).
+    const arrived = () => {
+      const max = root.scrollHeight - innerHeight;
+      if (Math.abs(scrollY - Math.min(top, max)) > 2) return;
+      removeEventListener('scrollend', arrived);
+      letGo();
+    };
+    addEventListener('scrollend', arrived);
+    scrollTo({ top, behavior: reduce.matches ? 'auto' : 'smooth' });
+  };
+
+  const toggle = async (d: HTMLDetailsElement) => {
+    if (d.open && !closing(d)) return close(d);
+    // a closed case, or one still closing (it reopens from where it is)
+    let other = cases.find((c) => c !== d && c.open && !closing(c));
+    if (other && other.getBoundingClientRect().bottom <= 0) {
+      shutNow(other); // wholly above the screen
+      other = undefined;
+    } else if (
+      other &&
+      !desk.matches &&
+      other.getBoundingClientRect().top < 0
+    ) {
+      // its end shows above the tapped row: fade that out, then shut it at once
+      const fade = panel(other).animate([{ opacity: 0 }], {
+        duration: reduce.matches ? 0 : 180,
+        fill: 'forwards',
+      });
+      await fade.finished;
+      shutNow(other);
+      other = undefined;
+    } else if (other) close(other);
+    open(d);
+    if (desk.matches) glide(d, other);
+    else bringUp(d, other);
+  };
+
+  for (const d of cases)
     d.querySelector('summary')!.addEventListener('click', (e) => {
       e.preventDefault();
-      if (d.open && !('closing' in d.dataset)) return close(d);
-      // a closed case, or one still closing (reopens from where it is):
-      const other = cases.find(
-        (c) => c !== d && c.open && !('closing' in c.dataset),
-      );
-      const box = other?.getBoundingClientRect();
-      if (other && box) {
-        if (box.top >= 0)
-          close(other); // on screen: plain accordion
-        else if (box.bottom > 0)
-          close(other, true); // only its bottom shows: keep the tapped row still
-        else snapShut(other);
-      }
-      open(d);
+      toggle(d);
     });
+
+  // Off-screen cases close once the scrolling stops (and no finger is down).
+  const seen = new WeakSet<Element>();
+  const watch = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) seen.add(e.target);
+  });
+  cases.forEach((d) => watch.observe(d));
+  let touching = false;
+  let idle = 0;
+  const tidy = () => {
+    if (touching || gliding || root.hasAttribute('data-auto-scroll')) return;
+    for (const d of cases) {
+      const { top, bottom } = d.getBoundingClientRect();
+      const off = bottom <= 0 || top >= innerHeight;
+      if (d.open && !closing(d) && seen.has(d) && off) shutNow(d);
+    }
+  };
+  function later() {
+    clearTimeout(idle);
+    idle = window.setTimeout(tidy, 200);
   }
+  addEventListener('scroll', later, { passive: true });
+  addEventListener('touchstart', () => (touching = true), { passive: true });
+  addEventListener('touchend', () => ((touching = false), later()), {
+    passive: true,
+  });
 </script>

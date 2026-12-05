@@ -25,7 +25,8 @@ const bar =
 <header
   data-head
   data-hero
-  class="group/head sticky top-0 z-60 border-b border-black/[0.045] transition-[background-color,translate] duration-300 ease-mv data-stuck:bg-warm-50/94 data-stuck:backdrop-blur-[8px] max-tab:data-stuck:mb-[16px] max-tab:data-hidden:-translate-y-full motion-reduce:transition-none"
+  data-intro-step="4"
+  class="group/head sticky top-0 z-60 motion-safe:animate-head-in border-b border-black/[0.045] transition-[background-color,translate] duration-300 ease-mv data-stuck:bg-warm-50/94 data-stuck:backdrop-blur-[8px] max-tab:data-stuck:mb-[16px] max-tab:data-hidden:-translate-y-full motion-reduce:transition-none"
 >
   <Container class="flex h-head items-center justify-between max-tab:group-data-stuck/head:h-[56px]">
     <a href={home} aria-label={nav.home} class="flex items-center">
@@ -110,6 +111,7 @@ const bar =
   // (72 → 56px; a 16px margin keeps the page from jumping) and hides while scrolling down, back on
   // the first scroll up, so the page and the sticky CTA get the screen. Desktop: unchanged.
   const phone = matchMedia('(width < 37.5625rem)');
+  const root = document.documentElement;
   let lastY = scrollY;
   let navigating = false; // an in-page link is scrolling: the phone header stays out of the way
   const hero = document.getElementById('top');
@@ -121,6 +123,10 @@ const bar =
       'data-hero',
       !!hero && hero.getBoundingClientRect().bottom > head.offsetHeight,
     );
+    // A script is scrolling (the cases accordion): the phone header keeps its state, or each
+    // step would slide it in or out and move the place the script is scrolling to (v3.21: the
+    // case wobbled like jelly on phones).
+    if (root.hasAttribute('data-auto-scroll')) return void (lastY = y);
     const dy = y - lastY;
     if (Math.abs(dy) < 6 && y > 24) return; // ignore jitter and the iOS bounce
     lastY = y;

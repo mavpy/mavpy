@@ -84,6 +84,9 @@ const preloadFonts =
       // Before paint. 1) The New Year offer ends at promoEnd (src/data/promo.ts): from then on
       // <html data-promo-over> shows the January prices (promo-over: in the CSS). ?date=2027-01-01
       // previews any day. 2) utm_source is kept for this visit, so the form can send it as Source.
+      // 3) <html data-js>: scripts will run (the hero's typed line and the cards to reveal start
+      // hidden, v3.21).
+      document.documentElement.dataset.js = '';
       try {
         var q = new URLSearchParams(location.search);
         var d = q.get('date');
