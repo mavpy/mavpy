@@ -272,14 +272,15 @@ export const en = {
     // Phone pager (← 1 / 10 →).
     prev: 'Previous review',
     next: 'Next review',
-    // Real reviews. Display order follows the design (it starts the line at the third).
+    // Real reviews. The person's name is swapped for [the team] (brackets = edited quote,
+    // 2026-12-05, Nikita): the site speaks as the studio. Display order follows the design (it starts the line at the third).
     items: [
       {
         avatar: 'review-bram-spacem',
         name: 'Bram V.',
         project: 'Space’M Online · web design',
         quote:
-          'Serhii is strong in communication, super fast in delivering the scope, overdelivers and is a real professional. Gladly recommend.',
+          '[The MAVPY team] is strong in communication, super fast in delivering the scope, overdelivers and is a real professional. Gladly recommend.',
         lang: undefined as 'en' | undefined,
       },
       {
@@ -287,14 +288,14 @@ export const en = {
         name: 'Natalia M.',
         project: 'SRT · online booking',
         quote:
-          'Booking used to eat half my administrator’s day. Now it runs on its own and patients just show up. Serhii handled everything, I barely had to step in.',
+          'Booking used to eat half my administrator’s day. Now it runs on its own and patients just show up. [The team] handled everything, I barely had to step in.',
       },
       {
         avatar: 'review-ivan',
         name: 'Ivan V.',
         project: 'Doctor LOR · new site and booking',
         quote:
-          'We had visitors but almost no enquiries. Serhii didn’t just redesign, he asked why people were leaving first. That’s the difference. The form finally started filling.',
+          'We had visitors but almost no enquiries. [The team] didn’t just redesign, they asked why people were leaving first. That’s the difference. The form finally started filling.',
       },
       // Nikita's Upwork reviews (2026-12-04). TODO(photo): all seven avatars are Unsplash
       // stock placeholders, not the clients; replace before release (same file name in
@@ -304,49 +305,49 @@ export const en = {
         name: 'Aldo T.',
         project: 'Credience · Website uplift',
         quote:
-          'Nikita is so good at his job and listening to you that it is a joy to pay him more as he finds new things to fix that you didn’t even think needed fixing. He never fixes one thing and breaks another thing, he just keeps fixing things.',
+          '[The MAVPY team] is so good at the job and listening to you that it is a joy to pay them more as they find new things to fix that you didn’t even think needed fixing. They never fix one thing and break another thing, they just keep fixing things.',
       },
       {
         avatar: 'review-hans',
         name: 'Hans S.',
         project: 'Credience · SEO programming',
         quote:
-          'Whenever I need anything uplifted on any of my sites, I look at no one other than Nikita. He is that good, and I myself am a developer.',
+          'Whenever I need anything uplifted on any of my sites, I look at no one other than [the MAVPY team]. They are that good, and I myself am a developer.',
       },
       {
         avatar: 'review-wellb',
         name: 'WellB Lifestyle',
         project: 'iOS Safari checkout fix',
         quote:
-          'Nikita did an excellent job! He quickly understood the issue, demonstrated strong technical expertise, and delivered an effective solution with minimal guidance. Communication was quick, smooth and professional throughout.',
+          '[The team] did an excellent job! They quickly understood the issue, demonstrated strong technical expertise, and delivered an effective solution with minimal guidance. Communication was quick, smooth and professional throughout.',
       },
       {
         avatar: 'review-lightbeam',
         name: 'lightbeam',
         project: 'Next.js app',
         quote:
-          'Nikita is fantastic! A true talent for front-end engineering. Highly recommend!!',
+          '[MAVPY] is fantastic! A true talent for front-end engineering. Highly recommend!!',
       },
       {
         avatar: 'review-zach',
         name: 'Zach J.',
         project: 'Figma to Tailwind',
         quote:
-          'Really high quality and quick work. Nikita is really talented when it comes to web development.',
+          'Really high quality and quick work. [The team] is really talented when it comes to web development.',
       },
       {
         avatar: 'review-evoke',
         name: 'Evoke Mediaworks',
         project: 'HTML newsletter',
         quote:
-          'Nikita was extremely efficient and reliable in communication and speed in addition to delivering what was precisely needed. Highly recommend!',
+          '[The team] was extremely efficient and reliable in communication and speed in addition to delivering what was precisely needed. Highly recommend!',
       },
       {
         avatar: 'review-remzi',
         name: 'Remzi D.',
         project: 'Dirty Money · Website edit',
         quote:
-          'Great working with Nikita. Very professional and prompt in his response. Will definitely hire again.',
+          'Great working with [the MAVPY team]. Very professional and prompt in their response. Will definitely hire again.',
       },
     ],
   },
