@@ -151,12 +151,18 @@ const shot = (name: string) =>
     d.querySelector<HTMLElement>('[data-panel]')!;
   const closing = (d: HTMLDetailsElement) => 'closing' in d.dataset;
 
-  // instant: the page has scroll-behavior: smooth. The browser rounds each step to whole pixels;
-  // `carry` keeps the rest for the next one, or the row drifts.
+  // Each step must be instant, but the page has scroll-behavior: smooth, and Safari doesn't know
+  // behavior: 'instant' (it falls back to smooth): every frame then started its own smooth scroll
+  // and the case wobbled like jelly for seconds on iPhones (v3.21). So smooth is switched off on
+  // <html> for the step itself. The browser rounds each step to whole pixels; `carry` keeps the
+  // rest for the next one, or the row drifts.
+  const root = document.documentElement;
   let carry = 0;
   const scrollDown = (px: number) => {
     const y = scrollY;
-    scrollBy({ top: px + carry, behavior: 'instant' });
+    root.style.scrollBehavior = 'auto';
+    scrollBy(0, px + carry);
+    root.style.scrollBehavior = '';
     carry = px + carry - (scrollY - y);
   };
 

@@ -26,7 +26,6 @@ const contacts = [
     value: site.phone.display,
     href: site.phone.href,
   },
-  { Icon: ViberIcon, key: 'viber', value: `Viber`, href: site.viber.href },
   {
     Icon: TelegramIcon,
     key: 'telegram',
@@ -45,6 +44,7 @@ const contacts = [
     value: site.email,
     href: `mailto:${site.email}`,
   },
+  { Icon: ViberIcon, key: 'viber', value: `Viber`, href: site.viber.href }, // last (v3.21, Serhii): same number as the phone above
 ];
 const col = 'flex flex-col gap-3 max-desk:gap-0';
 const title =
@@ -56,8 +56,10 @@ const link =
 
 <footer class="overflow-hidden bg-ink pt-[max(88px,calc(160*var(--u)))] text-[max(15px,calc(17*var(--u)))] text-[#ededeb]">
   <Container>
-    <!-- Tablets (v3.21): logo and tagline on top, «Контакти» and «Навігація» side by side under it. -->
-    <div class="grid gap-g pb-[max(64px,calc(120*var(--u)))] tab:grid-cols-2 desk:grid-cols-[6fr_3fr_3fr]">
+    <!-- Tablets (v3.21): logo and tagline on top, «Контакти» and «Навігація» side by side under it.
+         Computers (v3.21): the three blocks spread across with equal gaps between them, the menu
+         ending at the right edge (was a 6/3/3 grid, which left the menu tight against the contacts). -->
+    <div class="grid gap-g pb-[max(64px,calc(120*var(--u)))] tab:grid-cols-2 desk:flex desk:justify-between">
       <div class="flex flex-col items-start tab:max-desk:col-span-2">
         <Logo
           aria-hidden="true"

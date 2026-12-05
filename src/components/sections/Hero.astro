@@ -123,7 +123,8 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
   </Container>
 </section>
 
-<div class="overflow-hidden border-y border-line bg-snow py-[calc(20*var(--u))]">
+<!-- Fades in after the hero's button (v3.21, Serhii: it was running from the first moment). -->
+<div class="overflow-hidden border-y border-line bg-snow py-[calc(20*var(--u))] [--d:3s] motion-safe:animate-fade-in">
   <ul
     aria-label={trust.label}
     class="flex w-max items-center marquee-always animate-marquee hover:[animation-play-state:paused]"
