@@ -12,7 +12,8 @@ import { getLang, t } from '../../i18n/utils';
 const { featured: f } = t(getLang(Astro.url));
 ---
 
-<section class="bg-warm-50 py-[max(80px,calc(140*var(--u)))]">
+<!-- bg-glow: gradient experiment (v3.22), the section right under the hero; was bg-warm-50. -->
+<section class="bg-glow py-[max(80px,calc(140*var(--u)))]">
   <Container>
     <div
       data-ri
