@@ -19,7 +19,13 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
 
 <!-- overflow-x only (v3.18.9): the banana tops out a little above the hero, over the header;
      its own layer clips it at the hero's bottom edge (it hides behind the trust strip). -->
-<section id="top" class="relative overflow-x-clip bg-warm-50">
+<!-- bg-glow: gradient experiment (v3.22); the glows sit right and up, so the button and text on
+     the left keep a light ground (computer: orange top right, the button bottom right on a light
+     patch). Was bg-warm-50. -->
+<section
+  id="top"
+  class="relative overflow-x-clip bg-glow [--glow-a-size:60%_80%] [--glow-a:36%_50%] [--glow-b:98%_18%] max-tab:[--glow-a-size:90%_55%] max-tab:[--glow-a:70%_30%] max-tab:[--glow-b:100%_70%]"
+>
   <div
     aria-hidden="true"
     data-intro-step="4"
