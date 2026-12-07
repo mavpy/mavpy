@@ -11,7 +11,7 @@ export const site = {
   },
   // Serhii's own account for now (v3.22): MAVPY has none of its own yet. Swap it here when it does.
   instagram: {
-    handle: '@website_therapist',
+    handle: 'website_therapist', // shown without «@» (Serhii, v3.22)
     href: 'https://www.instagram.com/website_therapist/',
   },
 };
