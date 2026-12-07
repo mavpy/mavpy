@@ -468,7 +468,6 @@ export const uk: Dict = {
       title: 'Зручніше без форми?',
       phone: 'Телефон',
       email: 'Email',
-      instagram: 'Instagram',
       telegram: 'Telegram',
     },
     name: 'Ім’я',
