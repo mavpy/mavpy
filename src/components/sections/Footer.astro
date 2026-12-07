@@ -8,7 +8,6 @@ import { Image } from 'astro:assets';
 import Logo from '../../assets/v3/logo-light.svg';
 import MailIcon from '../../assets/v3/icons/mail.svg';
 import PhoneIcon from '../../assets/v3/icons/phone.svg';
-import InstaIcon from '../../assets/v3/icons/insta.svg';
 import TelegramIcon from '../../assets/v3/icons/telegram.svg';
 import wordmark from '../../assets/v3/footer-wordmark.png';
 import Container from '../ui/Container.astro';
@@ -17,7 +16,8 @@ import { getLang, localizePath, navLinks, t } from '../../i18n/utils';
 
 const lang = getLang(Astro.url);
 const { nav, footer } = t(lang);
-// Same order as the contact block: phone, Telegram, Instagram, e-mail (no Viber since v3.22).
+// Phone, Telegram, e-mail. No Viber (v3.22); no Instagram (v3.22.1, Serhii: it's his own for now,
+// so only the contact block shows it).
 const contacts = [
   {
     Icon: PhoneIcon,
@@ -30,12 +30,6 @@ const contacts = [
     key: 'telegram',
     value: site.telegram.handle,
     href: `${site.telegram.href}?start=site_footer-${lang}`,
-  },
-  {
-    Icon: InstaIcon,
-    key: 'instagram',
-    value: site.instagram.handle,
-    href: site.instagram.href,
   },
   {
     Icon: MailIcon,
