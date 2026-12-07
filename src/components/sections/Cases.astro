@@ -151,7 +151,8 @@ const shot = (name: string) =>
   //   for seconds). If the open case is above the screen, its visible end fades out (0.18s) and it
   //   closes at once while the scroll takes up what it lost; then the tapped case opens and the
   //   page gets there in one native smooth scroll.
-  // A case that has been on screen and is now off it closes, unanimated, once the scrolling has
+  // A case that has been on screen and is now off it closes, unanimated (except the first, which
+  // stays open and comes back), once the scrolling has
   // stopped and no finger is down; if it was above the screen, the scroll takes up what it lost.
   // While this script scrolls, <html data-auto-scroll> is set and the phone header keeps its state
   // (Header.astro), or it would slide in or out and move the place being scrolled to.
@@ -180,6 +181,7 @@ const shot = (name: string) =>
     scrollBy(0, px + carry);
     root.style.scrollBehavior = '';
     carry = px + carry - (scrollY - y);
+    if (Math.abs(carry) > 2) carry = 0; // only fractions of a pixel carry over (not a clamped step)
     hold(150); // the scroll event comes a frame later: the header must still see the flag then
   };
   // Sets the flag for at most `ms`; a native smooth scroll lets go as soon as it ends (scrollend).
@@ -230,8 +232,8 @@ const shot = (name: string) =>
     };
   };
 
-  const shutNow = (d: HTMLDetailsElement) => {
-    const above = d.getBoundingClientRect().top < 0;
+  const shutNow = (d: HTMLDetailsElement, keepView = true) => {
+    const above = keepView && d.getBoundingClientRect().top < 0;
     const height = d.offsetHeight;
     panel(d)
       .getAnimations()
@@ -333,13 +335,33 @@ const shot = (name: string) =>
   cases.forEach((d) => watch.observe(d));
   let touching = false;
   let idle = 0;
+  // The first case stays open (v3.22.1, Serhii): it never closes this way, and when another case
+  // has closed off screen and none is left open, the first opens again, unanimated, with the scroll
+  // taking up its height if it is above the screen.
+  const off = (d: HTMLDetailsElement) => {
+    const { top, bottom } = d.getBoundingClientRect();
+    return bottom <= 0 || top >= innerHeight;
+  };
+  // What's on screen stays put: the element in the middle of the screen is put back where it was,
+  // once now and once more a frame later (a panel can settle after its image is laid out).
   const tidy = () => {
     if (touching || gliding || root.hasAttribute('data-auto-scroll')) return;
-    for (const d of cases) {
-      const { top, bottom } = d.getBoundingClientRect();
-      const off = bottom <= 0 || top >= innerHeight;
-      if (d.open && !closing(d) && seen.has(d) && off) shutNow(d);
-    }
+    const [first, ...rest] = cases;
+    const shut = rest.filter(
+      (d) => d.open && !closing(d) && seen.has(d) && off(d),
+    );
+    const reopen =
+      !!first && off(first) && !cases.some((d) => d.open && !shut.includes(d));
+    if (!shut.length && !reopen) return;
+    const anchor = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    const was = anchor?.getBoundingClientRect().top ?? 0;
+    const settle = () =>
+      anchor && scrollDown(anchor.getBoundingClientRect().top - was);
+    shut.forEach((d) => shutNow(d, false));
+    if (reopen) first.open = true;
+    carry = 0;
+    settle();
+    requestAnimationFrame(settle);
   };
   function later() {
     clearTimeout(idle);

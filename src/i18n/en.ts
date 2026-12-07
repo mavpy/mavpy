@@ -475,7 +475,6 @@ export const en = {
       title: 'Prefer to talk directly?',
       phone: 'Phone',
       email: 'Email',
-      instagram: 'Instagram',
       telegram: 'Telegram',
     },
     name: 'Name',

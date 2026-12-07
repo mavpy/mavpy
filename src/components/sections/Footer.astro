@@ -28,7 +28,7 @@ const contacts = [
   {
     Icon: TelegramIcon,
     key: 'telegram',
-    value: site.telegram.handle,
+    value: site.telegram.handle.replace(/^@/, ''), // without «@» (v3.22.1, Serhii)
     href: `${site.telegram.href}?start=site_footer-${lang}`,
   },
   {
