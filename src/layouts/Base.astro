@@ -35,7 +35,8 @@ const isDefaultHome =
 const enHome = localizePath('en');
 // Structured data for search engines: who runs the site. Organization, not LocalBusiness:
 // that one expects a street address, and the studio works remotely (Ukraine + worldwide).
-// No priceRange: prices change with offers. Telegram is a bot, not a profile, so not in sameAs.
+// No priceRange: prices change with offers. No sameAs for now (v3.22): Telegram is a bot, and the
+// Instagram on the site is Serhii's own, not the studio's; add the studio's profile when it exists.
 const home = new URL(localizePath(defaultLang), site).href;
 const jsonLd = JSON.stringify({
   '@context': 'https://schema.org',
@@ -50,7 +51,6 @@ const jsonLd = JSON.stringify({
       email: studio.email,
       telephone: studio.phone.href.replace('tel:', ''),
       areaServed: [{ '@type': 'Country', name: 'Ukraine' }, 'Worldwide'],
-      sameAs: [studio.instagram.href],
       contactPoint: {
         '@type': 'ContactPoint',
         contactType: 'sales',

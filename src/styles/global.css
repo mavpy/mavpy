@@ -171,30 +171,31 @@
 }
 
 /* Hero and Process backgrounds: a faint 80-unit grid. */
-/* Experiment (v3.22, 06.12, Serhii — may not ship): a soft mesh gradient after a Figma Community
-   reference (smoky blue ground, a yellow glow, an orange one), in MAVPY's colours and kept low in
-   contrast (round 2: not on the hero, where it fought the banana; softer). Pure CSS, no image. The
-   glows' centres and sizes are variables, so each place can move them. */
+/* Soft glow (v3.22, Serhii; after a Figma Community reference: a smoky blue ground with a yellow
+   and an orange glow, in MAVPY's colours). Kept calm: the glows are pale and see-through, and
+   --glow-k scales their strength per section (1 = full); --glow-ground is the ground colour. Pure
+   CSS, no image. The glows' centres and sizes are variables too. Used under the featured case and
+   behind the contact form (calmer still); tried on the hero, where it fought the banana. */
 @utility bg-glow {
   background:
     radial-gradient(
       var(--glow-a-size, 62% 78%) at var(--glow-a, 30% 60%),
-      rgb(255 224 160 / 0.85) 0%,
-      rgb(255 224 160 / 0.55) 34%,
+      rgb(255 224 160 / calc(0.85 * var(--glow-k, 1))) 0%,
+      rgb(255 224 160 / calc(0.55 * var(--glow-k, 1))) 34%,
       rgb(255 224 160 / 0) 72%
     ),
     radial-gradient(
       var(--glow-b-size, 58% 72%) at var(--glow-b, 86% 76%),
-      rgb(246 178 128 / 0.7) 0%,
-      rgb(246 178 128 / 0.4) 36%,
+      rgb(246 178 128 / calc(0.7 * var(--glow-k, 1))) 0%,
+      rgb(246 178 128 / calc(0.4 * var(--glow-k, 1))) 36%,
       rgb(246 178 128 / 0) 76%
     ),
     radial-gradient(
       90% 95% at 58% 58%,
-      rgb(250 214 160 / 0.45) 0%,
+      rgb(250 214 160 / calc(0.45 * var(--glow-k, 1))) 0%,
       rgb(250 214 160 / 0) 70%
     ),
-    #e1e7ea;
+    var(--glow-ground, #e1e7ea);
 }
 
 @utility bg-grid {

@@ -9,13 +9,9 @@ export const site = {
     handle: '@MavpyLeadsBot',
     href: 'https://t.me/MavpyLeadsBot',
   },
-  // Viber on the same number (Serhii, 2026-12-01). Opens the app on phones; desktops need Viber installed.
-  viber: {
-    handle: '+380 99 220 83 43',
-    href: 'viber://chat?number=%2B380992208343',
-  },
+  // Serhii's own account for now (v3.22): MAVPY has none of its own yet. Swap it here when it does.
   instagram: {
-    handle: '@mavpy_agency',
-    href: 'https://www.instagram.com/mavpy_agency/',
+    handle: '@website_therapist',
+    href: 'https://www.instagram.com/website_therapist/',
   },
 };

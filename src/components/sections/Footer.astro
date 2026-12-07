@@ -9,7 +9,6 @@ import Logo from '../../assets/v3/logo-light.svg';
 import MailIcon from '../../assets/v3/icons/mail.svg';
 import PhoneIcon from '../../assets/v3/icons/phone.svg';
 import InstaIcon from '../../assets/v3/icons/insta.svg';
-import ViberIcon from '../../assets/v3/icons/viber.svg';
 import TelegramIcon from '../../assets/v3/icons/telegram.svg';
 import wordmark from '../../assets/v3/footer-wordmark.png';
 import Container from '../ui/Container.astro';
@@ -18,7 +17,7 @@ import { getLang, localizePath, navLinks, t } from '../../i18n/utils';
 
 const lang = getLang(Astro.url);
 const { nav, footer } = t(lang);
-// Same order as the contact block (v3.18.2): phone, Viber, Telegram, Instagram, e-mail.
+// Same order as the contact block: phone, Telegram, Instagram, e-mail (no Viber since v3.22).
 const contacts = [
   {
     Icon: PhoneIcon,
@@ -44,7 +43,6 @@ const contacts = [
     value: site.email,
     href: `mailto:${site.email}`,
   },
-  { Icon: ViberIcon, key: 'viber', value: `Viber`, href: site.viber.href }, // last (v3.21, Serhii): same number as the phone above
 ];
 const col = 'flex flex-col gap-3 max-desk:gap-0';
 const title =

@@ -40,7 +40,7 @@ const shot = (name: string) =>
           open={i === 0}
           class="case group border-b border-white/16"
         >
-          <summary class="group/s relative grid cursor-pointer list-none items-center gap-[2px] py-[max(18px,calc(30*var(--u)))] max-desk:pr-[60px] desk:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] desk:gap-g desk:px-[max(16px,calc(24*var(--u)))] [&::-webkit-details-marker]:hidden">
+          <summary class="group/s relative grid cursor-pointer list-none items-center gap-[2px] py-[max(18px,calc(30*var(--u)))] max-desk:pr-[60px] tab:max-desk:pr-[180px] desk:py-[max(22px,calc(40*var(--u)))] desk:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] desk:gap-g desk:px-[max(16px,calc(24*var(--u)))] [&::-webkit-details-marker]:hidden">
             <span class="flex items-center gap-[14px] desk:gap-[max(16px,calc(40*var(--u)))]">
               <span class="font-mono text-[max(13px,calc(16*var(--u)))] max-tab:text-[14px] tab:max-desk:text-[15px] font-medium text-[#9a9a96]">
                 {String(i + 1).padStart(2, '0')}
@@ -48,6 +48,17 @@ const shot = (name: string) =>
               <h3 class="font-head text-[max(24px,calc(40*var(--u)))] leading-none font-bold tracking-[-0.01em] text-snow">
                 {c.name}
               </h3>
+              {/* Thumbnail of this case's own site (v3.22, Serhii): tablets (centred next to the round
+                  button) and computers, hidden while the case is open (its big screenshot is right
+                  below). Decorative. */}
+              <Image
+                src={shot(c.shot)}
+                alt=""
+                aria-hidden="true"
+                widths={[120, 240]}
+                sizes="120px"
+                class="ml-auto aspect-[5/4] w-[max(72px,calc(100*var(--u)))] shrink-0 rounded-[6px] border border-white/12 object-cover object-top transition-opacity duration-300 group-open:opacity-0 max-tab:hidden tab:max-desk:absolute tab:max-desk:top-1/2 tab:max-desk:right-[68px] tab:max-desk:-translate-y-1/2"
+              />
             </span>
             <span class="pl-[calc(2ch+14px)] text-[14px] text-[#c9c9c4] desk:pr-[64px] desk:pl-0 desk:text-[max(15px,calc(18*var(--u)))]">
               {c.kind}
