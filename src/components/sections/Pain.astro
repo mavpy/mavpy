@@ -34,12 +34,13 @@ const icons = [
 <section class="bg-snow py-[max(80px,calc(140*var(--u)))]">
   <Container>
     <SectionHead label={pain.label} title={pain.title} lead={pain.sub} />
-    <!-- v3.19: three in a row from 768px (were stacked below 1024; narrower, long UA words overflow). -->
+    <!-- v3.19: three in a row from 768px (were stacked below 1024; narrower, long UA words overflow).
+         v3.22.1 (Serhii): more air inside the cards: wider padding, gaps and line height. -->
     <ul class="grid gap-g min-[48rem]:grid-cols-3">
       {pain.cards.map(({ title, text }, i) => (
         <li
           data-ri
-          class="flex flex-col gap-[max(16px,calc(24*var(--u)))] rounded-[12px] border border-transparent bg-warm-50 p-[max(24px,calc(40*var(--u)))]"
+          class="flex flex-col gap-[max(20px,calc(32*var(--u)))] rounded-[12px] border border-transparent bg-warm-50 p-[max(28px,calc(52*var(--u)))]"
         >
           <svg
             class="pi"
@@ -47,10 +48,10 @@ const icons = [
             aria-hidden="true"
             set:html={icons[i]}
           />
-          <h3 class="font-head text-h3 leading-[1.05] font-bold tracking-[-0.005em] text-black">
+          <h3 class="font-head text-h3 leading-[1.15] font-bold tracking-[-0.005em] text-black">
             {title}
           </h3>
-          <p class="text-body leading-[1.5] text-text-2">{text}</p>
+          <p class="text-body leading-[1.65] text-text-2">{text}</p>
         </li>
       ))}
     </ul>
