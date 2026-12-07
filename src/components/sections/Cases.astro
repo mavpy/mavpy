@@ -22,9 +22,10 @@ const shot = (name: string) =>
   shots[`../../assets/v3/cases/${name}.jpg`].default;
 ---
 
+<!-- Darker (v3.22.1, Serhii): section #1c1c1c (was #2a2a2a), open case panel #2b2b2b (was #363636). -->
 <section
   id="cases"
-  class="bg-[#2a2a2a] py-[max(80px,calc(140*var(--u)))] text-[#ededeb]"
+  class="bg-[#1c1c1c] py-[max(80px,calc(140*var(--u)))] text-[#ededeb]"
 >
   <Container>
     <SectionHead
@@ -82,7 +83,7 @@ const shot = (name: string) =>
           </summary>
 
           <div data-panel class="overflow-hidden">
-            <div class="mb-[max(24px,calc(40*var(--u)))] grid items-stretch gap-g rounded-[16px] bg-[#363636] p-[14px] desk:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] desk:p-[max(16px,calc(24*var(--u)))]">
+            <div class="mb-[max(24px,calc(40*var(--u)))] grid items-stretch gap-g rounded-[16px] bg-[#2b2b2b] p-[14px] desk:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] desk:p-[max(16px,calc(24*var(--u)))]">
               <div class="overflow-hidden rounded-[12px] [--d:0.15s] group-open:motion-safe:animate-rise-in desk:relative desk:min-h-[calc(560*var(--u))]">
                 <Image
                   src={shot(c.shot)}
