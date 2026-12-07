@@ -171,15 +171,16 @@
 }
 
 /* Hero and Process backgrounds: a faint 80-unit grid. */
-/* Brand tint with grain (v3.22.1, Serhii; replaced the soft glow): one flat amber tint and a fine
-   film grain over it. The grain is an SVG noise tile drawn in CSS (no image file), warm brown and
-   see-through. Kept light so the amber buttons on it still stand out; --tint sets the
-   shade per section. */
+/* Brand tint with grain (v3.22.1, Serhii; replaced the soft glow): one flat, muted amber tint
+   (about a third of the brand amber's saturation, round 4) and a coarse film grain over it. The
+   grain is an SVG noise tile drawn in CSS (no image file): grey noise overlaid, so it lightens and
+   darkens around the tint and the average colour stays the tint. --tint sets the shade per
+   section; muted so the amber buttons on it still stand out. */
 @utility bg-tint {
-  background-color: var(--tint, #fff1d6);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.22 0 0 0 0 0 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
-  background-blend-mode: multiply;
+  background-color: var(--tint, #f5ecde);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0' intercept='.5'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 220px 220px;
+  background-blend-mode: overlay;
 }
 
 @utility bg-grid {
