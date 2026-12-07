@@ -474,7 +474,6 @@ export const en = {
     side: {
       title: 'Prefer to talk directly?',
       phone: 'Phone',
-      viber: 'Viber',
       email: 'Email',
       instagram: 'Instagram',
       telegram: 'Telegram',

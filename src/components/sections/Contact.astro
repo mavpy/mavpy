@@ -3,7 +3,7 @@
 // (8fr); below 1024px they stack, and on phones the form comes first.
 // v3.18.2 (the path «site → call», Serhii 2026-12-01): name, phone, the package (a dropdown; a
 // pricing card or «Not sure which one?» picks it) and one row of chips: when to call (only times we
-// can keep: src/data/flow-config.ts). No e-mail; Telegram and Viber are offered on «Done» instead of
+// can keep: src/data/flow-config.ts). No e-mail; Telegram is offered on «Done» instead of
 // a third question (form slimmed down the same evening). Next to the button: who calls.
 // After sending, the form turns into «Done»: who calls, when, from which number. No further steps.
 // Pages are static, so the form posts through the `contact` action from a script (JS required).
@@ -21,7 +21,6 @@ import PhoneIcon from '../../assets/v3/icons/phone.svg';
 import MailIcon from '../../assets/v3/icons/mail.svg';
 import InstaIcon from '../../assets/v3/icons/insta.svg';
 import TelegramIcon from '../../assets/v3/icons/telegram.svg';
-import ViberIcon from '../../assets/v3/icons/viber.svg';
 import serhii from '../../assets/v3/team/team-serhii.jpg';
 import { countries, dialCodes, flag } from '../../data/phone';
 import { site } from '../../data/site';
@@ -35,7 +34,7 @@ const messages = {
   ...contact.errors,
   when: contact.when,
 };
-// Same order as the footer: phone first, e-mail last (v3.18.2).
+// Same order as the footer: phone first, e-mail last (v3.18.2). No Viber since v3.22 (Serhii).
 const plaques = [
   {
     Icon: PhoneIcon,
@@ -43,13 +42,6 @@ const plaques = [
     label: contact.side.phone,
     value: site.phone.display,
     href: site.phone.href,
-  },
-  {
-    Icon: ViberIcon,
-    key: 'viber',
-    label: contact.side.viber,
-    value: site.viber.handle,
-    href: site.viber.href,
   },
   {
     Icon: TelegramIcon,
@@ -100,9 +92,10 @@ const link =
   'font-medium text-black underline decoration-line underline-offset-4 transition-colors hover:decoration-amber-500';
 ---
 
+<!-- bg-glow (v3.22): calmest, 20% strength on the sections' warm ground (halved in round 3); was bg-warm-100. -->
 <section
   id="contact"
-  class="scroll-mt-[max(72px,calc(108*var(--u)))] bg-warm-100 py-[max(80px,calc(140*var(--u)))]"
+  class="scroll-mt-[max(72px,calc(108*var(--u)))] bg-glow py-[max(80px,calc(140*var(--u)))] [--glow-ground:#efedea] [--glow-k:0.2]"
 >
   <Container>
     <SectionHead
@@ -386,10 +379,6 @@ const link =
               class={link}
             >
               Telegram
-            </a>
-            <span aria-hidden="true">·</span>
-            <a href={site.viber.href} data-contact="viber" class={link}>
-              Viber
             </a>
           </p>
         </div>

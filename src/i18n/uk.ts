@@ -467,7 +467,6 @@ export const uk: Dict = {
     side: {
       title: 'Зручніше без форми?',
       phone: 'Телефон',
-      viber: 'Viber',
       email: 'Email',
       instagram: 'Instagram',
       telegram: 'Telegram',

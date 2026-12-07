@@ -171,6 +171,34 @@
 }
 
 /* Hero and Process backgrounds: a faint 80-unit grid. */
+/* Soft glow (v3.22, Serhii; after a Figma Community reference: a smoky blue ground with a yellow
+   and an orange glow). In the brand's amber (amber-300, -400, -500; round 2: no peach, no blue),
+   on a warm ground. Kept calm: the glows are see-through, and
+   --glow-k scales their strength per section (1 = full); --glow-ground is the ground colour. Pure
+   CSS, no image. The glows' centres and sizes are variables too. Used under the featured case and
+   behind the contact form (calmer still); tried on the hero, where it fought the banana. */
+@utility bg-glow {
+  background:
+    radial-gradient(
+      var(--glow-a-size, 62% 78%) at var(--glow-a, 30% 60%),
+      rgb(255 203 100 / calc(0.85 * var(--glow-k, 1))) 0%,
+      rgb(255 203 100 / calc(0.55 * var(--glow-k, 1))) 34%,
+      rgb(255 203 100 / 0) 72%
+    ),
+    radial-gradient(
+      var(--glow-b-size, 58% 72%) at var(--glow-b, 86% 76%),
+      rgb(255 171 1 / calc(0.55 * var(--glow-k, 1))) 0%,
+      rgb(255 171 1 / calc(0.3 * var(--glow-k, 1))) 36%,
+      rgb(255 171 1 / 0) 76%
+    ),
+    radial-gradient(
+      90% 95% at 58% 58%,
+      rgb(255 189 58 / calc(0.35 * var(--glow-k, 1))) 0%,
+      rgb(255 189 58 / 0) 70%
+    ),
+    var(--glow-ground, #e1e7ea);
+}
+
 @utility bg-grid {
   background-image:
     linear-gradient(rgb(15 15 15 / 0.045) 1px, transparent 1px),

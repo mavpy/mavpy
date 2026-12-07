@@ -7,7 +7,6 @@ export const FLOW = {
   /** Who calls back; the photo is the team section's. */
   caller: 'serhii',
   phone: site.phone,
-  viber: site.viber.href,
   /** «Написати менеджеру» under the bot's call windows: Serhii's own Telegram. */
   serhiiTelegram: 'https://t.me/soloryn_s',
   workHours: { tz: 'Europe/Kyiv', days: [1, 2, 3, 4, 5], from: 9, to: 19 },
