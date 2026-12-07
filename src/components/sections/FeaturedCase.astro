@@ -12,8 +12,9 @@ import { getLang, t } from '../../i18n/utils';
 const { featured: f } = t(getLang(Astro.url));
 ---
 
-<!-- bg-tint (v3.22.1): the brand amber tint with grain; was a soft glow (v3.22), before that bg-warm-50. -->
-<section class="bg-tint py-[max(80px,calc(140*var(--u)))]">
+<!-- bg-tint (v3.22.1): light grey with the grain (Serhii picked it from four greys; the amber tint
+     didn't suit this block). Was a soft glow (v3.22), before that bg-warm-50. -->
+<section class="bg-tint py-[max(80px,calc(140*var(--u)))] [--tint:#e6e5e1]">
   <Container>
     <div
       data-ri
