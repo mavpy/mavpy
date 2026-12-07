@@ -171,13 +171,13 @@
 }
 
 /* Hero and Process backgrounds: a faint 80-unit grid. */
-/* Grey with grain (v3.22.1, Serhii): a flat light grey (#f2f1ee: picked from four greys, then made
-   lighter twice; it replaced a soft glow, then a muted amber) and a coarse film grain over it. The grain
+/* Grey with grain (v3.22.1, Serhii): a flat light grey (#ecebe7: picked from four greys, then tuned
+   by eye; it replaced a soft glow, then a muted amber) and a coarse film grain over it. The grain
    is an SVG noise tile drawn in CSS (no image file): grey noise overlaid, so it lightens and darkens
    around the colour and the average stays the colour. --tint can change the shade per section.
    Under the featured case and behind the contact form. */
 @utility bg-tint {
-  background-color: var(--tint, #f2f1ee);
+  background-color: var(--tint, #ecebe7);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0' intercept='.5'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   background-size: 220px 220px;
   background-blend-mode: overlay;
