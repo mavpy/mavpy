@@ -12,9 +12,9 @@ import { getLang, t } from '../../i18n/utils';
 const { featured: f } = t(getLang(Astro.url));
 ---
 
-<!-- bg-tint (v3.22.1): light grey with grain, as behind the form. Was a soft glow (v3.22),
-     before that bg-warm-50. -->
-<section class="bg-tint py-[max(80px,calc(140*var(--u)))]">
+<!-- bg-tint (v3.22.1): grey with grain, a shade darker than behind the form (#e8e7e3, round 8).
+     Was a soft glow (v3.22), before that bg-warm-50. -->
+<section class="bg-tint py-[max(80px,calc(140*var(--u)))] [--tint:#e8e7e3]">
   <Container>
     <div
       data-ri
