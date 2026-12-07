@@ -34,8 +34,8 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
   </div>
   <Banana />
 
-  <!-- More room (v3.22.1, Serhii): under the menu (50u → 90u), above the button row (104u → 140u)
-       and at the bottom (56u → 80u); phones 28/40/48 → 40/52/56px. -->
+  <!-- More room (v3.22.1, Serhii): under the menu (50u → 90u), above the button row (104u → 120u)
+       and at the bottom (56u → 80u); phones 28/40/48 → 40/44/56px. -->
   <Container class="relative pt-[40px] pb-[56px] desk:pt-[calc(90*var(--u))] desk:pb-[calc(80*var(--u))]">
     <!-- @container: «clients» is sized in cqw so it fills the container width exactly. -->
     <div class="@container relative flex flex-col desk:block">
@@ -106,7 +106,7 @@ const mask = 'overflow-x-visible overflow-y-clip'; // clips the slide-up, not th
       </p>
     </div>
 
-    <div class="mt-[52px] flex flex-col items-start gap-[16px] desk:mt-[calc(140*var(--u))] uk:desk:mt-[calc(170*var(--u))] desk:flex-row desk:items-center desk:justify-end desk:gap-[calc(64*var(--u))]">
+    <div class="mt-[44px] flex flex-col items-start gap-[16px] desk:mt-[calc(120*var(--u))] uk:desk:mt-[calc(150*var(--u))] desk:flex-row desk:items-center desk:justify-end desk:gap-[calc(64*var(--u))]">
       <p
         data-intro-step="4"
         data-solid

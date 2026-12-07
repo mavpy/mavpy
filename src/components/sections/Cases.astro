@@ -25,7 +25,8 @@ const shot = (name: string) =>
 <!-- Darker (v3.22.1, Serhii): section #1c1c1c (was #2a2a2a). An open case sits on one #262626 box
      that takes in its row too (number, name, description, round button), not only the panel; it fades
      in and out with the case. Rows have side padding so the text sits inside that box. Only the open
-     case is rounded (and has no line), so closed rows keep straight dividers. -->
+     case is rounded; it has no line above or below it (the row above drops its line too, and the
+     list its top line when the first case is open), so dividers only run between closed rows. -->
 <section
   id="cases"
   class="bg-[#1c1c1c] py-[max(80px,calc(140*var(--u)))] text-[#ededeb]"
@@ -37,12 +38,15 @@ const shot = (name: string) =>
       lead={cases.sub}
       dark
     />
-    <div data-cases class="border-t border-white/16 [overflow-anchor:none]">
+    <div
+      data-cases
+      class="border-t border-white/16 transition-[border-color] duration-500 [overflow-anchor:none] [&:has(>details:first-child[open])]:border-t-transparent"
+    >
       {cases.items.map((c, i) => (
         <details
           data-ri
           open={i === 0}
-          class="case group border-b border-white/16 transition-[background-color,border-color] duration-500 open:rounded-[16px] open:border-transparent [&[open]:not([data-closing])]:bg-[#262626]"
+          class="case group border-b border-white/16 transition-[background-color,border-color] duration-500 open:rounded-[16px] open:border-transparent [&:has(+details[open])]:border-transparent [&[open]:not([data-closing])]:bg-[#262626]"
         >
           <summary class="group/s relative grid cursor-pointer list-none items-center gap-[2px] px-[14px] py-[max(18px,calc(30*var(--u)))] max-desk:pr-[74px] tab:max-desk:pr-[194px] desk:py-[max(22px,calc(40*var(--u)))] desk:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] desk:gap-g desk:px-[max(16px,calc(24*var(--u)))] [&::-webkit-details-marker]:hidden">
             <span class="flex items-center gap-[14px] desk:gap-[max(16px,calc(40*var(--u)))]">
