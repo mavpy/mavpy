@@ -22,7 +22,11 @@ const shot = (name: string) =>
   shots[`../../assets/v3/cases/${name}.jpg`].default;
 ---
 
-<!-- Darker (v3.22.1, Serhii): section #1c1c1c (was #2a2a2a), open case panel #262626 (was #363636). -->
+<!-- Darker (v3.22.1, Serhii): section #1c1c1c (was #2a2a2a). An open case sits on one #262626 box
+     that takes in its row too (number, name, description, round button), not only the panel; it fades
+     in and out with the case. Rows have side padding so the text sits inside that box. Only the open
+     case is rounded; it has no line above or below it (the row above drops its line too, and the
+     list its top line when the first case is open), so dividers only run between closed rows. -->
 <section
   id="cases"
   class="bg-[#1c1c1c] py-[max(80px,calc(140*var(--u)))] text-[#ededeb]"
@@ -34,14 +38,17 @@ const shot = (name: string) =>
       lead={cases.sub}
       dark
     />
-    <div data-cases class="border-t border-white/16 [overflow-anchor:none]">
+    <div
+      data-cases
+      class="border-t border-white/16 transition-[border-color] duration-500 [overflow-anchor:none] [&:has(>details:first-child[open])]:border-t-transparent"
+    >
       {cases.items.map((c, i) => (
         <details
           data-ri
           open={i === 0}
-          class="case group border-b border-white/16"
+          class="case group border-b border-white/16 transition-[background-color,border-color] duration-500 open:rounded-[16px] open:border-transparent [&:has(+details[open])]:border-transparent [&[open]:not([data-closing])]:bg-[#262626]"
         >
-          <summary class="group/s relative grid cursor-pointer list-none items-center gap-[2px] py-[max(18px,calc(30*var(--u)))] max-desk:pr-[60px] tab:max-desk:pr-[180px] desk:py-[max(22px,calc(40*var(--u)))] desk:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] desk:gap-g desk:px-[max(16px,calc(24*var(--u)))] [&::-webkit-details-marker]:hidden">
+          <summary class="group/s relative grid cursor-pointer list-none items-center gap-[2px] px-[14px] py-[max(18px,calc(30*var(--u)))] max-desk:pr-[74px] tab:max-desk:pr-[194px] desk:py-[max(22px,calc(40*var(--u)))] desk:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] desk:gap-g desk:px-[max(16px,calc(24*var(--u)))] [&::-webkit-details-marker]:hidden">
             <span class="flex items-center gap-[14px] desk:gap-[max(16px,calc(40*var(--u)))]">
               <span class="font-mono text-[max(13px,calc(16*var(--u)))] max-tab:text-[14px] tab:max-desk:text-[15px] font-medium text-[#9a9a96]">
                 {String(i + 1).padStart(2, '0')}
@@ -58,7 +65,7 @@ const shot = (name: string) =>
                 aria-hidden="true"
                 widths={[120, 240]}
                 sizes="120px"
-                class="ml-auto aspect-[5/4] w-[max(72px,calc(100*var(--u)))] shrink-0 rounded-[6px] border border-white/12 object-cover object-top transition-opacity duration-300 group-open:opacity-0 max-tab:hidden tab:max-desk:absolute tab:max-desk:top-1/2 tab:max-desk:right-[68px] tab:max-desk:-translate-y-1/2"
+                class="ml-auto aspect-[5/4] w-[max(72px,calc(100*var(--u)))] shrink-0 rounded-[6px] border border-white/12 object-cover object-top transition-opacity duration-300 group-open:opacity-0 max-tab:hidden tab:max-desk:absolute tab:max-desk:top-1/2 tab:max-desk:right-[82px] tab:max-desk:-translate-y-1/2"
               />
             </span>
             <span class="pl-[calc(2ch+14px)] text-[14px] text-[#c9c9c4] desk:pr-[64px] desk:pl-0 desk:text-[max(15px,calc(18*var(--u)))]">
@@ -66,7 +73,7 @@ const shot = (name: string) =>
             </span>
             <span
               aria-hidden="true"
-              class="absolute top-1/2 right-0 flex size-[52px] -translate-y-1/2 items-center justify-center rounded-full border-[1.5px] border-white/50 text-snow transition-colors duration-150 group-hover/s:border-amber-500 group-hover/s:bg-amber-500 group-hover/s:text-black"
+              class="absolute top-1/2 right-[14px] flex size-[52px] desk:right-[max(16px,calc(24*var(--u)))] -translate-y-1/2 items-center justify-center rounded-full border-[1.5px] border-white/50 text-snow transition-colors duration-150 group-hover/s:border-amber-500 group-hover/s:bg-amber-500 group-hover/s:text-black"
             >
               <svg
                 width="18"
@@ -83,7 +90,7 @@ const shot = (name: string) =>
           </summary>
 
           <div data-panel class="overflow-hidden">
-            <div class="mb-[max(24px,calc(40*var(--u)))] grid items-stretch gap-g rounded-[16px] bg-[#262626] p-[14px] desk:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] desk:p-[max(16px,calc(24*var(--u)))]">
+            <div class="grid items-stretch gap-g rounded-[16px] p-[14px] pt-0 desk:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] desk:p-[max(16px,calc(24*var(--u)))] desk:pt-0">
               <div class="overflow-hidden rounded-[12px] [--d:0.15s] group-open:motion-safe:animate-rise-in desk:relative desk:min-h-[calc(560*var(--u))]">
                 <Image
                   src={shot(c.shot)}
