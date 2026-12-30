@@ -158,8 +158,8 @@ export const en = {
         name: 'Aurelia Dental',
         kind: 'Premium dentistry · Antalya',
         shot: 'case-aurelia-dental',
-        url: 'https://aurelia-dental.webflow.io/',
-        host: 'aurelia-dental.webflow.io',
+        url: 'https://aurelia-astro.vercel.app/',
+        host: 'aurelia-astro.vercel.app',
         facts: [
           'Patients from abroad choose a clinic remotely and fear pain and hidden costs.',
           'A calm, photo-led design and a fear-free promise. A <b>free online consultation</b> before the flight. Only <b>two actions</b>: book or consult.',

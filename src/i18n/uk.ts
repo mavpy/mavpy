@@ -141,8 +141,8 @@ export const uk: Dict = {
         name: 'Aurelia Dental',
         kind: 'Преміальна стоматологія · Анталія',
         shot: 'case-aurelia-dental',
-        url: 'https://aurelia-dental.webflow.io/',
-        host: 'aurelia-dental.webflow.io',
+        url: 'https://aurelia-astro.vercel.app/',
+        host: 'aurelia-astro.vercel.app',
         facts: [
           'Пацієнти з інших країн обирають клініку дистанційно й бояться болю та прихованих доплат.',
           'Спокійний дизайн із фото й обіцянка лікування без страху. <b>Безкоштовна онлайн-консультація</b> ще до перельоту. Лише <b>дві дії</b>: записатися або проконсультуватися.',
